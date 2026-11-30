@@ -83,6 +83,12 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.GOLD), "The Currency Complex",
+                        "The new gimmick of the game! The mobs can now drop custom currencies that you can use on the shops (buy/sell included)!",
+                        "It includes permanent currencies that persists through the runs, each of your Daily, Weekly and Monthly wins can now grant a permanent one and you can use it to convert an item to that permanent currencies.",
+                        "Each of the custom currencies has a tier, there are names to identify their tier: Scrap, Token, Shard, Crystal and Relic (I am still thinking of sprites, they currently use existing sprites as of now)"
+                ));
+
         changes.addButton( new ChangeButton(new GiftBox(),
                 "You can now gift everyone using the new item, the Gift Box. To craft one, you need to unlock the vault link recipe. To redeem them, click the \"redeem\" button" +
                         " on the vault link window."

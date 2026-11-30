@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -993,6 +994,7 @@ public abstract class Mob extends Char {
 	}
 
 	public void rollToDropLoot(){
+		CurrencyDrops.onMobDeath( this );
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);
 		if (stolen == null || !stolen.itemWasStolen()) {

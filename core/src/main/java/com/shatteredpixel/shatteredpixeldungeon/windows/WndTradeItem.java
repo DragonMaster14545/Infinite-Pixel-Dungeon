@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyTrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -60,6 +61,17 @@ public class WndTradeItem extends WndInfoItem {
 	private WndBag owner;
 
 	private boolean selling = false;
+
+	public interface SellCall {
+		void sell( Item item, Shopkeeper shop, String currencyId );
+	}
+
+	private static final SellCall SELLER = new SellCall() {
+		@Override
+		public void sell( Item item, Shopkeeper shop, String currencyId ) {
+			WndTradeItem.sell( item, shop, currencyId );
+		}
+	};
 
 	//selling
 	public WndTradeItem( final Item item, WndBag owner ) {
@@ -134,6 +146,16 @@ public class WndTradeItem extends WndInfoItem {
 
 		}
 
+		RedButton btnSellCurrency = new RedButton( Messages.get(CurrencyTrade.class, "sell_for"), 6 ) {
+			@Override
+			public void onClick() {
+				CurrencyTrade.chooseSell( item, finalShop, WndTradeItem.this, SELLER );
+			}
+		};
+		btnSellCurrency.setRect( 0, pos + 1, width, BTN_HEIGHT );
+		add( btnSellCurrency );
+		pos = btnSellCurrency.bottom();
+
 		resize( width, (int)pos );
 	}
 
@@ -165,6 +187,16 @@ public class WndTradeItem extends WndInfoItem {
 		add( btnBuy );
 
 		pos = btnBuy.bottom();
+
+		RedButton btnBuyCurrency = new RedButton( Messages.get(CurrencyTrade.class, "pay_with"), 6 ) {
+			@Override
+			public void onClick() {
+				CurrencyTrade.chooseBuy( heap, WndTradeItem.this );
+			}
+		};
+		btnBuyCurrency.setRect( 0, pos + 1, width, BTN_HEIGHT );
+		add( btnBuyCurrency );
+		pos = btnBuyCurrency.bottom();
 
 		final MasterThievesArmband.Thievery thievery = Dungeon.hero.buff(MasterThievesArmband.Thievery.class);
 		if (thievery != null && !thievery.isCursed() && thievery.chargesToUse(item) > 0) {
@@ -273,6 +305,10 @@ public class WndTradeItem extends WndInfoItem {
 	}
 
 	public static void sell( Item item, Shopkeeper shop ) {
+		sell( item, shop, null );
+	}
+
+	public static void sell( Item item, Shopkeeper shop, String currencyId ) {
 		
 		Hero hero = Dungeon.hero;
 		
@@ -288,7 +324,7 @@ public class WndTradeItem extends WndInfoItem {
 		//selling items in the sell interface doesn't spend time
 		hero.spend(-hero.cooldown());
 
-		new Gold( item.value() ).doPickUp( hero );
+		CurrencyTrade.payout( item, currencyId );
 
 		if (shop != null){
 			if (item instanceof IdealBag.Plutonium) {

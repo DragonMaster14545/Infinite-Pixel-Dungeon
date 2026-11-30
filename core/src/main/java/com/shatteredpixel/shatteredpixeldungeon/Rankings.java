@@ -26,6 +26,8 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 
 import java.math.BigInteger;
+
+import com.shatteredpixel.shatteredpixeldungeon.currency.RunReward;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -125,6 +127,7 @@ public enum Rankings {
 		rec.daily       = Dungeon.daily;
         rec.weekly       = Dungeon.weekly;
 		rec.monthly		= Dungeon.monthly;
+		RunReward.onSubmit( win );
 
 		Badges.validateHighScore( rec.score );
 		

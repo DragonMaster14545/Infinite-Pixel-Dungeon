@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
 import com.shatteredpixel.shatteredpixeldungeon.items.KeptItems;
 import com.shatteredpixel.shatteredpixeldungeon.items.Loadout;
 import com.shatteredpixel.shatteredpixeldungeon.items.RubyRewards;
@@ -382,6 +383,7 @@ public class Dungeon {
 		fireDamage = 1d;
 		luck = 1;
 		energy = BigInteger.ZERO;
+		Currencies.resetRun();
 		resetDamage = 1d;
 
 		droppedItems = new SparseArray<>();
@@ -942,6 +944,7 @@ public class Dungeon {
 
 			Big.put(bundle, GOLD, gold);
 			Big.put(bundle, ENERGY, energy);
+			Currencies.storeRun( bundle );
 			bundle.put( CYCLE, cycle);
 			bundle.put( RESPAWN_TIMER, respawn_timer);
 			bundle.put( ADDMOBS, additionalMobs);
@@ -1142,6 +1145,7 @@ public class Dungeon {
 
 		gold = Big.getBig(bundle, GOLD);
 		energy = Big.getBig(bundle, ENERGY);
+		Currencies.restoreRun( bundle );
 
 		cycle = bundle.getInt( CYCLE);
 		respawn_timer = bundle.getFloat(RESPAWN_TIMER);

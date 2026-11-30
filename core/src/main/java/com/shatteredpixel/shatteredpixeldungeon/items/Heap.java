@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
+import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ElmoParticle;
@@ -138,6 +139,7 @@ Heap implements Bundlable {
 
 
 		type = Type.HEAP;
+		CurrencyDrops.onHeapOpen( this, type );
 		ArrayList<Item> bonus = RingOfWealth.tryForBonusDrop(hero, BigInteger.ONE);
 		if (bonus != null && !bonus.isEmpty()) {
 			items.addAll(0, bonus);
