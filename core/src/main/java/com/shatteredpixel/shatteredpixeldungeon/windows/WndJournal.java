@@ -705,6 +705,18 @@ public class WndJournal extends WndTabbed {
 			if (editMode) editItem.hardLightBG(2f, 1.6f, 0.4f);
 			grid.addItem(editItem);
 
+			grid.addItem(tool(Icons.PREFS.get(), new Runnable() {
+				@Override
+				public void run() {
+					WndWikiPicker.manageCategories(new WndWikiPicker.Callback() {
+						@Override
+						public void onPick(int index, String label) {
+							updateList();
+						}
+					});
+				}
+			}));
+
 			LinkedHashMap<String, ArrayList<Wiki.Article>> groups = Wiki.grouped(query);
 			if (groups.isEmpty()) {
 				grid.addHeader(Messages.get(this, "empty"));
@@ -724,7 +736,12 @@ public class WndJournal extends WndTabbed {
 								if (editMode && art.custom) {
 									askEdit(art);
 								} else {
-									show(new WndText(new ItemSprite(art.icon), art.title, art.body));
+									show(new WndWikiArticle(art, new Runnable() {
+										@Override
+										public void run() {
+											WikiTab.this.updateList();
+										}
+									}));
 									Wiki.markRead(art);
 									hardLightBG(1, 1, 1);
 								}
@@ -780,18 +797,10 @@ public class WndJournal extends WndTabbed {
 				public void onSelect(boolean positive, String text) {
 					final String title = text == null ? "" : text.trim();
 					if (!positive || title.isEmpty()) return;
-					show(new WndTextInput(
-							title,
-							Messages.get(WikiTab.this, "category_body"),
-							lastCategory.isEmpty() ? Wiki.defaultCategory() : lastCategory,
-							120,
-							false,
-							Messages.get(WikiTab.this, "next"),
-							Messages.get(WikiTab.this, "cancel")) {
+					WndWikiPicker.pickCategory(title, lastCategory, new WndWikiPicker.Callback() {
 						@Override
-						public void onSelect(boolean positive, String text) {
-							if (!positive) return;
-							final String category = text == null || text.trim().isEmpty() ? Wiki.defaultCategory() : text.trim();
+						public void onPick(int index, String label) {
+							final String category = label == null || label.trim().isEmpty() ? Wiki.defaultCategory() : label.trim();
 							lastCategory = category;
 							show(new WndWikiIcon(new WndWikiIcon.Callback() {
 								@Override
@@ -849,18 +858,10 @@ public class WndJournal extends WndTabbed {
 							}
 						});
 					} else if (index == 1) {
-						show(new WndTextInput(
-								Messages.get(WikiTab.this, "edit_category"),
-								Messages.get(WikiTab.this, "category_body"),
-								article.category,
-								120,
-								false,
-								Messages.get(WikiTab.this, "save"),
-								Messages.get(WikiTab.this, "cancel")) {
+						WndWikiPicker.pickCategory(article.title, article.category, new WndWikiPicker.Callback() {
 							@Override
-							public void onSelect(boolean positive, String text) {
-								if (!positive) return;
-								Wiki.update(article, null, text == null ? "" : text, null, null);
+							public void onPick(int i, String label) {
+								Wiki.update(article, null, label == null ? "" : label, null, null);
 								updateList();
 							}
 						});

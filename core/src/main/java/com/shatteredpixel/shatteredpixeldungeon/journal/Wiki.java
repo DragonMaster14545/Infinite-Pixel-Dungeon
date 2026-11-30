@@ -26,6 +26,7 @@ public class Wiki {
 	private static final String CATEGORIES = "categories";
 	private static final String READ = "read";
 	private static final String ICONS = "icons";
+	private static final String PINNED = "pinned";
 
 	public static class Article {
 		public final String id;
@@ -47,6 +48,7 @@ public class Wiki {
 
 	private static final ArrayList<Article> customArticles = new ArrayList<>();
 	private static final HashSet<String> readIds = new HashSet<>();
+	private static final HashSet<String> pinnedIds = new HashSet<>();
 	private static boolean loaded = false;
 
 	public static String defaultCategory() {
@@ -64,6 +66,7 @@ public class Wiki {
 		loaded = true;
 		customArticles.clear();
 		readIds.clear();
+		pinnedIds.clear();
 
 		Bundle bundle;
 		try {
@@ -74,6 +77,8 @@ public class Wiki {
 
 		String[] readArr = bundle.contains(READ) ? bundle.getStringArray(READ) : null;
 		if (readArr != null) for (String r : readArr) readIds.add(r);
+		String[] pinArr = bundle.contains(PINNED) ? bundle.getStringArray(PINNED) : null;
+		if (pinArr != null) for (String p : pinArr) pinnedIds.add(p);
 
 		int[] icons = bundle.contains(ICONS) ? bundle.getIntArray(ICONS) : null;
 		String[] cats = bundle.contains(CATEGORIES) ? bundle.getStringArray(CATEGORIES) : null;
@@ -114,6 +119,7 @@ public class Wiki {
 		bundle.put(CATEGORIES, cats);
 		bundle.put(ICONS, icons);
 		bundle.put(READ, readIds.toArray(new String[0]));
+		bundle.put(PINNED, pinnedIds.toArray(new String[0]));
 
 		try {
 			FileUtils.bundleToFile(WIKI_FILE, bundle);
@@ -125,6 +131,58 @@ public class Wiki {
 	public static boolean isRead(Article article) {
 		load();
 		return readIds.contains(article.id);
+	}
+
+	public static boolean isPinned(Article article) {
+		load();
+		return pinnedIds.contains(article.id);
+	}
+
+	public static void setPinned(Article article, boolean pinned) {
+		load();
+		boolean changed = pinned ? pinnedIds.add(article.id) : pinnedIds.remove(article.id);
+		if (changed) save();
+	}
+
+	public static String pinnedLabel() {
+		String value = text("pinned");
+		return value == null || value.trim().isEmpty() ? "Pinned" : value;
+	}
+
+	public static ArrayList<String> categoryNames() {
+		ArrayList<String> out = new ArrayList<>();
+		for (Article a : articles()) {
+			if (!out.contains(a.category)) out.add(a.category);
+		}
+		return out;
+	}
+
+	public static LinkedHashMap<String, int[]> categoryCounts() {
+		LinkedHashMap<String, int[]> out = new LinkedHashMap<>();
+		for (Article a : articles()) {
+			int[] c = out.get(a.category);
+			if (c == null) {
+				c = new int[2];
+				out.put(a.category, c);
+			}
+			c[0]++;
+			if (a.custom) c[1]++;
+		}
+		return out;
+	}
+
+	public static int renameCategory(String from, String to) {
+		load();
+		String target = to == null || to.trim().isEmpty() ? defaultCategory() : to.trim();
+		int n = 0;
+		for (Article a : customArticles) {
+			if (a.category.equals(from)) {
+				a.category = target;
+				n++;
+			}
+		}
+		if (n > 0) save();
+		return n;
 	}
 
 	public static void markRead(Article article) {
@@ -153,7 +211,13 @@ public class Wiki {
 
 	public static LinkedHashMap<String, ArrayList<Article>> grouped(String query) {
 		LinkedHashMap<String, ArrayList<Article>> map = new LinkedHashMap<>();
-		for (Article a : search(query)) {
+		ArrayList<Article> found = search(query);
+		ArrayList<Article> pinned = new ArrayList<>();
+		for (Article a : found) {
+			if (isPinned(a)) pinned.add(a);
+		}
+		if (!pinned.isEmpty()) map.put(pinnedLabel(), pinned);
+		for (Article a : found) {
 			ArrayList<Article> list = map.get(a.category);
 			if (list == null) {
 				list = new ArrayList<>();
