@@ -9,6 +9,7 @@ import com.watabou.utils.FileUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 
 public class AnnouncementStore {
 
@@ -20,16 +21,23 @@ public class AnnouncementStore {
         public String title;
         public String body;
         public long time;
+        public String id = "";
+        public String link = "";
+        public ArrayList<String> labels = new ArrayList<>();
     }
 
     public static final int IDLE = 0, LOADING = 1, OK = 2, FAILED = 3;
 
     public static final String DEFAULT_URL = "https://infpixeldungeon.blogspot.com/feeds/posts/default?max-results=10";
     private static final String SEEN = "seen";
+    private static final String READ = "read";
     private static final long CHECK_DELAY = 1000L * 60 * 60;
 
     private static boolean loaded = false;
     private static long seen = 0;
+    private static final java.util.HashSet<String> read = new HashSet<>();
+    private static String cacheKey = null;
+    private static ArrayList<Entry> cache = null;
     private static long lastCheck = 0;
     private static String url = DEFAULT_URL;
     private static String text = "";
@@ -46,6 +54,11 @@ public class AnnouncementStore {
             seen = b.contains(SEEN) ? Long.parseLong(b.getString(SEEN)) : 0;
             text = b.contains(TEXT) ? b.getString(TEXT) : "";
             time = b.contains(TIME) ? Long.parseLong(b.getString(TIME)) : 0;
+            if (b.contains(READ)) {
+                for (String id : b.getString(READ).split("\n")) {
+                    if (!id.isEmpty()) read.add(id);
+                }
+            }
         } catch (IOException | RuntimeException e) {
         }
     }
@@ -55,6 +68,7 @@ public class AnnouncementStore {
         b.put(SEEN, String.valueOf(seen));
         b.put(TEXT, text);
         b.put(TIME, String.valueOf(time));
+        b.put(READ, String.join("\n", read));
         try {
             FileUtils.bundleToFile(FILE, b);
         } catch (IOException e) {
@@ -89,7 +103,30 @@ public class AnnouncementStore {
 
     public static synchronized boolean hasNew() {
         load();
+        if (FeedParser.looksLikeFeed(text)) return unreadCount() > 0;
         return versionOf(text) > seen;
+    }
+
+    public static synchronized boolean isRead(Entry e) {
+        load();
+        if (e.time <= 0) return true;
+        return e.time <= seen || read.contains(e.id);
+    }
+
+    public static synchronized void markRead(Entry e) {
+        load();
+        if (isRead(e)) return;
+        read.add(e.id);
+        save();
+    }
+
+    public static synchronized int unreadCount() {
+        load();
+        int n = 0;
+        for (Entry e : entries()) {
+            if (!isRead(e)) n++;
+        }
+        return n;
     }
 
     public static synchronized void markSeen() {
@@ -119,8 +156,16 @@ public class AnnouncementStore {
         return time;
     }
 
-    public static ArrayList<Entry> entries() {
+    public static synchronized ArrayList<Entry> entries() {
         String t = text();
+        if (t != null && t.equals(cacheKey) && cache != null) return new ArrayList<>(cache);
+        ArrayList<Entry> list = parseEntries(t);
+        cacheKey = t;
+        cache = list;
+        return new ArrayList<>(list);
+    }
+
+    private static ArrayList<Entry> parseEntries(String t) {
         ArrayList<Entry> list = new ArrayList<>();
         if (t == null || t.trim().isEmpty()) return list;
         if (FeedParser.looksLikeFeed(t)) return FeedParser.parse(t);
@@ -132,6 +177,7 @@ public class AnnouncementStore {
             Entry e = new Entry();
             String head = nl < 0 ? s : s.substring(0, nl);
             e.title = head.replaceFirst("^#+\\s*", "").trim();
+            e.id = e.title;
             e.body = nl < 0 ? "" : s.substring(nl + 1).trim();
             list.add(e);
         }

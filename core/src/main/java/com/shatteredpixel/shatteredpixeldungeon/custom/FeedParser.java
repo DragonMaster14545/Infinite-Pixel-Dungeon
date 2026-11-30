@@ -24,13 +24,29 @@ public class FeedParser {
             if (root == null) return list;
             if (root.getName().equals("feed")) {
                 for (XmlReader.Element e : root.getChildrenByName("entry")) {
-                    add(list, text(e, "title"), body(e, "content", "summary"), atomTime(text(e, "updated"), text(e, "published")));
+                    String link = "";
+                    for (XmlReader.Element l : e.getChildrenByName("link")) {
+                        String rel = l.getAttribute("rel", "alternate");
+                        if (rel.equals("alternate") && link.isEmpty()) link = l.getAttribute("href", "");
+                    }
+                    ArrayList<String> labels = new ArrayList<>();
+                    for (XmlReader.Element c : e.getChildrenByName("category")) {
+                        String term = c.getAttribute("term", "").trim();
+                        if (!term.isEmpty() && !labels.contains(term)) labels.add(term);
+                    }
+                    add(list, text(e, "title"), body(e, "content", "summary"), atomTime(text(e, "updated"), text(e, "published")), text(e, "id"), link, labels);
                 }
             } else {
                 XmlReader.Element channel = root.getChildByName("channel");
                 if (channel != null) {
                     for (XmlReader.Element e : channel.getChildrenByName("item")) {
-                        add(list, text(e, "title"), body(e, "description", "content:encoded"), rssTime(text(e, "pubDate")));
+                        ArrayList<String> labels = new ArrayList<>();
+                        for (XmlReader.Element c : e.getChildrenByName("category")) {
+                            if (c.getText() != null && !c.getText().trim().isEmpty() && !labels.contains(c.getText().trim())) labels.add(c.getText().trim());
+                        }
+                        String link = text(e, "link");
+                        String guid = text(e, "guid");
+                        add(list, text(e, "title"), body(e, "description", "content:encoded"), rssTime(text(e, "pubDate")), guid.isEmpty() ? link : guid, link, labels);
                     }
                 }
             }
@@ -40,11 +56,14 @@ public class FeedParser {
         return list;
     }
 
-    private static void add(ArrayList<AnnouncementStore.Entry> list, String title, String body, long time) {
+    private static void add(ArrayList<AnnouncementStore.Entry> list, String title, String body, long time, String id, String link, ArrayList<String> labels) {
         AnnouncementStore.Entry e = new AnnouncementStore.Entry();
         e.title = title.isEmpty() ? "-" : title;
         e.body = body;
         e.time = time;
+        e.id = id == null || id.isEmpty() ? e.title + "|" + time : id;
+        e.link = link == null ? "" : link;
+        e.labels = labels;
         list.add(e);
     }
 
