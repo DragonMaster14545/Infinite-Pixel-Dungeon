@@ -24,17 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.items.modules.HealthModule;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.ItemQuantifier;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.BattlePassScene;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndTasks;
 
 import java.util.ArrayList;
 
@@ -45,31 +37,13 @@ public class InfoPage extends Item {
         identify();
     }
 
-    private static final String AC_BATTLEPASS = "BATTLEPASS";
-    private static final String AC_TASKS = "TASKS";
-
-   @Override
+    @Override
     public ArrayList<String> actions(Hero hero ) {
         ArrayList<String> actions = super.actions( hero );
         actions.remove(AC_DROP);
         actions.remove(AC_THROW);
-        actions.add(AC_BATTLEPASS);
-        actions.add(AC_TASKS);
         return actions;
     }
-
-    @Override
-    public void execute(Hero hero, String action) {
-        super.execute(hero, action);
-        if (action.equals(AC_BATTLEPASS)){
-            ShatteredPixelDungeon.switchNoFade( BattlePassScene.class );
-        }
-
-        if (action.equals(AC_TASKS)){
-            GameScene.show(new WndTasks());
-        }
-    }
-
 
     @Override
     public boolean isIdentified() {
@@ -83,20 +57,7 @@ public class InfoPage extends Item {
 
     @Override
     public String desc() {
-        return Messages.get(this, "desc") +
-                Messages.get(this, "dungeon_luck", Dungeon.luck) +
-                Messages.get(this, "enemies_killed", Statistics.enemiesSlain) +
-                Messages.get(this, "sneak_attacks", Statistics.sneakAttacks) +
-                Messages.get(this, "thrown_attacks", Statistics.thrownAttacks) +
-                Messages.get(this, "upgrades_used", Statistics.upgradesUsed) +
-                Messages.get(this, "food_eaten", Statistics.foodEaten) +
-                Messages.get(this, "items_crafted", Statistics.itemsCrafted) +
-                Messages.get(this, "fire_damage", Dungeon.fireDamage) +
-                Messages.get(this, "ankhs_used", Statistics.ankhsUsed) +
-                Messages.get(this, "ring_cap", 10f * (1 + Dungeon.cycle + Dungeon.hero.upgrades.ringExpansion())) +
-                Messages.get(this, "health_multi", HealthModule.multi * 25) +
-                Messages.get(this, "itemquantifier_multi", ItemQuantifier.increaseCost()) +
-                Messages.get( this, "battlepass_desc");
+        return Messages.get(this, "desc");
     }
 
     @Override

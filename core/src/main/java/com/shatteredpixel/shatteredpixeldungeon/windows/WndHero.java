@@ -30,7 +30,14 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.items.modules.HealthModule;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ItemQuantifier;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.BattlePassScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -45,14 +52,18 @@ import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 
-import javax.swing.*;
 import java.util.ArrayList;
 import java.util.Locale;
 
 public class WndHero extends WndTabbed {
 	
-	private static final int WIDTH		= 120;
-	private static final int HEIGHT		= 120;
+	private static final int WIDTH_P	= 120;
+	private static final int HEIGHT_P	= 170;
+	private static final int WIDTH_L	= 160;
+	private static final int HEIGHT_L	= 130;
+
+	private final int WIDTH;
+	private final int HEIGHT;
 	
 	private StatsTab stats;
 	private BuffsTab buffs;
@@ -62,11 +73,15 @@ public class WndHero extends WndTabbed {
 	public WndHero() {
 		
 		super();
+
+		WIDTH = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		HEIGHT = PixelScene.landscape() ? HEIGHT_L : HEIGHT_P;
 		
 		resize( WIDTH, HEIGHT );
 
 		stats = new StatsTab();
 		add( stats );
+		stats.initialize();
 
 		buffs = new BuffsTab();
 		add( buffs );
@@ -119,9 +134,10 @@ public class WndHero extends WndTabbed {
 		private static final int GAP = 6;
 		
 		private float pos;
+		private Component content;
+		private ScrollPane pane;
 		
 		public StatsTab() {
-			initialize();
 		}
 
 		public void initialize(){
@@ -131,7 +147,9 @@ public class WndHero extends WndTabbed {
 			}
 			clear();
 
-			Hero hero = Dungeon.hero;
+			final Hero hero = Dungeon.hero;
+
+			int bx = WIDTH - 48;
 
 			IconTitle title = new IconTitle();
 			title.icon( HeroSprite.avatar(hero) );
@@ -142,8 +160,9 @@ public class WndHero extends WndTabbed {
 			else
 				title.label((hero.name() + "\n" + Messages.get(this, "title", hero.lvl, hero.className())).toUpperCase(Locale.ENGLISH));
 			title.color(Window.TITLE_COLOR);
-			title.setRect( 0, 0, WIDTH-16, 0 );
+			title.setRect( 0, 0, bx - 2, 0 );
 			add(title);
+
 			IconButton perkInfo = new IconButton(Icons.get(Icons.TALENT)){
 				@Override
                 public void onClick() {
@@ -152,29 +171,8 @@ public class WndHero extends WndTabbed {
 					GameScene.show(new WndPerks(hero.perks, false));
 				}
 			};
-			perkInfo.setRect(title.right()-16, 0, 16, 16);
+			perkInfo.setRect(bx, 0, 16, 16);
 			add(perkInfo);
-			IconButton upgradesInfo = new IconButton(Icons.get(Icons.PLUS)){
-				@Override
-                public void onClick() {
-					super.onClick();
-					hide();
-					GameScene.show(new WndUpgrades(hero.upgrades));
-				}
-			};
-			upgradesInfo.setRect(title.right(), 16, 16, 16);
-			add(upgradesInfo);
-			IconButton raritiesInfo = new IconButton(Icons.get(Icons.NEWS)){
-				@Override
-                public void onClick() {
-					super.onClick();
-					hide();
-					GameScene.show(new WndRarities());
-				}
-			};
-			raritiesInfo.setRect(title.right()-16, 16, 16, 16);
-			add(raritiesInfo);
-
 
 			IconButton infoButton = new IconButton(Icons.get(Icons.INFO)){
 				@Override
@@ -193,32 +191,87 @@ public class WndHero extends WndTabbed {
 				}
 
 			};
-			infoButton.setRect(title.right(), 0, 16, 16);
+			infoButton.setRect(bx + 16, 0, 16, 16);
 			add(infoButton);
 
-			pos = title.bottom() + 2*GAP;
+			IconButton battlePass = new IconButton(Icons.get(Icons.BADGES)){
+				@Override
+                public void onClick() {
+					super.onClick();
+					ShatteredPixelDungeon.switchNoFade( BattlePassScene.class );
+				}
+
+				@Override
+				protected String hoverText() {
+					return Messages.get(StatsTab.class, "battlepass");
+				}
+			};
+			battlePass.setRect(bx + 32, 0, 16, 16);
+			add(battlePass);
+
+			IconButton raritiesInfo = new IconButton(Icons.get(Icons.NEWS)){
+				@Override
+                public void onClick() {
+					super.onClick();
+					hide();
+					GameScene.show(new WndRarities());
+				}
+			};
+			raritiesInfo.setRect(bx, 16, 16, 16);
+			add(raritiesInfo);
+
+			IconButton upgradesInfo = new IconButton(Icons.get(Icons.PLUS)){
+				@Override
+                public void onClick() {
+					super.onClick();
+					hide();
+					GameScene.show(new WndUpgrades(hero.upgrades));
+				}
+			};
+			upgradesInfo.setRect(bx + 16, 16, 16, 16);
+			add(upgradesInfo);
+
+			IconButton tasksInfo = new IconButton(new ItemSprite(ItemSpriteSheet.INFO_PAGE)){
+				@Override
+                public void onClick() {
+					super.onClick();
+					hide();
+					GameScene.show(new WndTasks());
+				}
+
+				@Override
+				protected String hoverText() {
+					return Messages.get(StatsTab.class, "tasks");
+				}
+			};
+			tasksInfo.setRect(bx + 32, 16, 16, 16);
+			add(tasksInfo);
+
+			float headerBottom = Math.max(title.bottom(), 32);
+
+			content = new Component();
+			pane = new ScrollPane(content);
+			add(pane);
+
+			pos = 0;
 
 			int strBonus = hero.STR() - hero.STR;
 			if (strBonus > 0)           statSlot( Messages.get(this, "str"), hero.STR + " + " + strBonus );
 			else if (strBonus < 0)      statSlot( Messages.get(this, "str"), hero.STR + " - " + -strBonus );
-			else                        statSlot( Messages.get(this, "str"), BigInteger.valueOf(hero.STR()) );
-			if ((hero.shielding().compareTo(BigInteger.ZERO) > 0))   statSlot( Messages.get(this, "health"), hero.HP + "+" + hero.shielding() + "/" + hero.HT );
-			else                        statSlot( Messages.get(this, "health"), (hero.HP) + "/" + hero.HT );
-			statSlot( Messages.get(this, "exp"), hero.exp + "/" + hero.maxExp() );
+			else                        statSlot( Messages.get(this, "str"), String.valueOf(hero.STR()) );
+			if ((hero.shielding().compareTo(BigInteger.ZERO) > 0))   statSlot( Messages.get(this, "health"), Big.fmt(hero.HP) + "+" + Big.fmt(hero.shielding()) + "/" + Big.fmt(hero.HT) );
+			else                        statSlot( Messages.get(this, "health"), Big.fmt(hero.HP) + "/" + Big.fmt(hero.HT) );
+			statSlot( Messages.get(this, "exp"), Big.fmt(hero.exp) + "/" + Big.fmt(hero.maxExp()) );
 
 			pos += GAP;
 
-			statSlot( Messages.get(this, "gold"), Statistics.goldCollected );
-			statSlot( Messages.get(this, "depth"), BigInteger.valueOf(Statistics.deepestFloor) );
+			statSlot( Messages.get(this, "gold"), Big.fmt(Statistics.goldCollected) );
+			statSlot( Messages.get(this, "depth"), String.valueOf(Statistics.deepestFloor) );
 			if (Dungeon.monthly) {
 				statSlot(Messages.get(this, Dungeon.monthlyReplay ? "monthly_replay_for" : "monthly_for"), "_" + Dungeon.customSeedText + "_");
 			} else if (Dungeon.weekly) {
-                if (!Dungeon.weeklyReplay) {
-                    statSlot("_Weekly For_", "_" + Dungeon.customSeedText + "_");
-                } else {
-                    statSlot("_Weekly Replay For_", "_" + Dungeon.customSeedText + "_");
-                }
-            } else if (Dungeon.daily){
+				statSlot(Messages.get(this, Dungeon.weeklyReplay ? "weekly_replay_for" : "weekly_for"), "_" + Dungeon.customSeedText + "_");
+			} else if (Dungeon.daily){
 				if (!Dungeon.dailyReplay) {
 					statSlot(Messages.get(this, "daily_for"), "_" + Dungeon.customSeedText + "_");
 				} else {
@@ -231,24 +284,55 @@ public class WndHero extends WndTabbed {
 			}
 
 			pos += GAP;
+
+			RenderedTextBlock run = PixelScene.renderTextBlock( Messages.get(this, "run_title"), 8 );
+			run.hardlight( Window.TITLE_COLOR );
+			run.setPos(0, pos);
+			content.add( run );
+			pos += GAP + run.height();
+
+			statSlot( Messages.get(this, "turns"), String.valueOf((long)(Statistics.duration + Actor.now())) );
+			statSlot( Messages.get(this, "luck"), String.valueOf(Dungeon.luck) );
+			statSlot( Messages.get(this, "enemies_killed"), String.valueOf(Statistics.enemiesSlain) );
+			statSlot( Messages.get(this, "sneak_attacks"), String.valueOf(Statistics.sneakAttacks) );
+			statSlot( Messages.get(this, "thrown_attacks"), String.valueOf(Statistics.thrownAttacks) );
+			statSlot( Messages.get(this, "upgrades_used"), Big.fmt(Statistics.upgradesUsed) );
+			statSlot( Messages.get(this, "food_eaten"), String.valueOf(Statistics.foodEaten) );
+			statSlot( Messages.get(this, "items_crafted"), String.valueOf(Statistics.itemsCrafted) );
+			statSlot( Messages.get(this, "fire_damage"), num(Dungeon.fireDamage) );
+			statSlot( Messages.get(this, "ankhs_used"), String.valueOf(Statistics.ankhsUsed) );
+			statSlot( Messages.get(this, "health_multi"), num(HealthModule.multi * 25) );
+			statSlot( Messages.get(this, "itemquantifier_multi"), num(ItemQuantifier.increaseCost()) );
+
+			pos += GAP;
+
+			content.setSize(WIDTH, pos);
+			float top = headerBottom + GAP;
+			pane.setRect(0, top, WIDTH, HEIGHT - top);
+			pane.setSize(pane.width(), pane.height());
+			pane.scrollTo(0, 0);
+		}
+
+		private String num(double v) {
+			if (v == Math.rint(v) && Math.abs(v) < 1e15) return String.valueOf((long) v);
+			return String.format(Locale.ENGLISH, "%.2f", v);
 		}
 
 		private void statSlot( String label, String value ) {
 			
 			RenderedTextBlock txt = PixelScene.renderTextBlock( label, 8 );
+			txt.maxWidth( (int)(WIDTH * 0.55f - 2) );
 			txt.setPos(0, pos);
-			add( txt );
+			content.add( txt );
+			float labelH = txt.height();
 			
 			txt = PixelScene.renderTextBlock( value, 8 );
+			txt.maxWidth( (int)(WIDTH * 0.45f - 4) );
 			txt.setPos(WIDTH * 0.55f, pos);
 			PixelScene.align(txt);
-			add( txt );
+			content.add( txt );
 			
-			pos += GAP + txt.height();
-		}
-		
-		private void statSlot(String label, BigInteger value ) {
-			statSlot( label, value.toString() );
+			pos += GAP + Math.max(labelH, txt.height());
 		}
 		
 		public float height() {
