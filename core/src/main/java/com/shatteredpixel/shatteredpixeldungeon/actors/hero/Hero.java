@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -325,8 +326,8 @@ public class Hero extends Char {
 	
 	public void updateHT( boolean boostHP ){
 		BigInteger curHT = HT;
-		
-		HT = BigInteger.valueOf(20 + 5L*(lvl-1) + HTBoost);
+
+		HT = Modifiers.baseHt(lvl, HTBoost);
 		HT = HT.add(BigInteger.valueOf(RingOfMight.HTMultiplier(this)));
 		
 		if (buff(ElixirOfMight.HTBoost.class) != null){
@@ -337,9 +338,11 @@ public class Hero extends Char {
 		if (extender >= 1) {
 			HT = HT.add(Big.of((25 * extender)));
 		}
+
+		HT = Modifiers.scaleMaxHp(HT);
 		
 		if (boostHP){
-			HP = HP.add(HT.subtract(curHT).max(BigInteger.ZERO));
+			HP = Modifiers.levelHeal( HP.add(HT.subtract(curHT).max(BigInteger.ZERO)) );
 		}
 		HP = HP.min(HT);
 	}
@@ -347,6 +350,7 @@ public class Hero extends Char {
 	public int STR() {
 		int strBonus = 0;
 
+		strBonus += Modifiers.strengthBonus();
 		strBonus += RingOfMight.strengthBonus( this );
 		
 		AdrenalineSurge buff = buff(AdrenalineSurge.class);
@@ -759,6 +763,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 				armDr = armDr.subtract(BigInteger.valueOf(2).multiply((belongings.armor().STRReq().subtract(BigInteger.valueOf(STR())))));
 			}
 			if (belongings.armor().masteryPotionBonus) armDr = Big.trunc(Big.dec(armDr).multiply(Big.dec(1.2f)));
+			armDr = Modifiers.heroArmor(armDr);
 			if ((armDr.compareTo(BigInteger.ZERO) > 0)) dr = dr.add(armDr);
 		}
 		if (belongings.weapon() != null && !RingOfForce.fightingUnarmed(this))  {
@@ -898,7 +903,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 			return 0;
 		}
 
-		float delay = 1f;
+		float delay = 1f / Modifiers.get(Modifiers.HERO_ATTACK_SPEED);
 
 		if ( buff(Adrenaline.class) != null) delay /= 1.5f;
 
@@ -2133,6 +2138,8 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 	
 	public void earnExp( BigInteger exp, Class source ) {
 
+		exp = Modifiers.exp(exp);
+
 		this.exp = this.exp.add(exp);
 		this.totalExp = this.totalExp.add(exp);
         this.totalExp_Transmutation = this.totalExp_Transmutation.add(exp);
@@ -2274,9 +2281,9 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 	public static BigInteger maxExp( int lvl ){
 		HeroClass heroClass = Dungeon.hero == null ? GamesInProgress.selectedClass: Dungeon.hero.heroClass;
 		if (Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)) {
-            return Big.of(((20 + lvl * 20L) * 1.5d));
+            return Modifiers.expNeeded(Big.of(((20 + lvl * 20L) * 1.5d)));
         } else {
-            return BigInteger.valueOf(20 + lvl * 20L);
+            return Modifiers.expNeeded(BigInteger.valueOf(20 + lvl * 20L));
         }
 	}
 
@@ -2349,7 +2356,8 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 		if (belongings.armor() != null){
 			stealth = belongings.armor().stealthFactor(this, stealth);
 		}
-		
+
+		stealth += Modifiers.stealthBonus();
 		return stealth;
 	}
 	
@@ -2371,7 +2379,7 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 			interrupt();
 
 			if (ankh.isBlessed()) {
-				this.HP = HT ;
+				this.HP = Modifiers.reviveHp(HT);
 
 				PotionOfHealing.cure(this);
 				Buff.prolong(this, Invulnerability.class, Invulnerability.DURATION);
@@ -2384,6 +2392,7 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 				Catalog.countUse(Ankh.class);
 
 				ankh.detach(belongings.backpack);
+				Modifiers.onRevive(this);
 
 				for (Char ch : Actor.chars()) {
 					if (ch instanceof DriedRose.GhostHero) {
@@ -2699,6 +2708,7 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 		boolean circular = pointsInTalent(Talent.WIDE_SEARCH) == 1;
 		int distance = isClass(HeroClass.ROGUE) ? 2 : 1;
 		if (heroClass == HeroClass.ROGUE) distance++;
+		distance = Modifiers.searchDistance(distance);
 		
 		boolean foresight = buff(Foresight.class) != null;
 		boolean foresightScan = foresight && !Dungeon.level.mapped[pos];

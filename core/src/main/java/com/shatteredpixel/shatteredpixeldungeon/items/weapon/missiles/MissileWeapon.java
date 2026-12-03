@@ -23,6 +23,8 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
 
 import java.math.BigInteger;
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -434,10 +436,10 @@ abstract public class MissileWeapon extends Weapon {
 		//30% chance to be cursed
 		//10% chance to be enchanted
 		float effectRoll = Random.Float();
-		if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+		if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * Modifiers.get(Modifiers.CURSE_CHANCE)) {
 			enchant(Enchantment.randomCurse());
 			cursed = true;
-		} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
+		} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier() * Modifiers.get(Modifiers.ENCHANT_CHANCE))){
 			enchant();
 		}
 
@@ -565,7 +567,7 @@ abstract public class MissileWeapon extends Weapon {
 		if (owner instanceof Hero) {
 			int exStr = ((Hero)owner).STR() - STRReq();
 			if (exStr > 0) {
-				damage = damage.add(Hero.heroDamageIntRange( BigInteger.ZERO, BigInteger.valueOf(exStr) ));
+				damage = Modifiers.thrown( damage.add(Hero.heroDamageIntRange( BigInteger.ZERO, BigInteger.valueOf(exStr) )) );
 			}
 			if (owner.buff(Momentum.class) != null && owner.buff(Momentum.class).freerunning()) {
 				damage = Big.round(Big.dec(damage).multiply(Big.dec((1f + 0.15f * ((Hero) owner).pointsInTalent(Talent.PROJECTILE_MOMENTUM)))));

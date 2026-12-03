@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -58,7 +59,7 @@ public class PotionOfHealing extends Potion {
 		} else {
 			//starts out healing 30 hp, equalizes with hero health total at level 11
 			Healing healing = Buff.affect(ch, Healing.class);
-			healing.setHeal(BigInteger.valueOf(Big.toInt(((Big.dec(0.8f).multiply(Big.dec(ch.HT)).add(Big.dec(14)))).toBigInteger())), 0.25f, BigInteger.ZERO);
+			healing.setHeal(Modifiers.potionHeal( BigInteger.valueOf(Big.toInt(((Big.dec(0.8f).multiply(Big.dec(ch.HT)).add(Big.dec(14)))).toBigInteger())) ), 0.25f, BigInteger.ZERO);
 			healing.applyVialEffect();
 			if (ch == Dungeon.hero){
 				GLog.p( Messages.get(PotionOfHealing.class, "heal") );

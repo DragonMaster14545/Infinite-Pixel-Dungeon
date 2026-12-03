@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -140,7 +141,7 @@ public abstract class RegularLevel extends Level {
 		if (feeling == Feeling.LARGE){
 			standards = (int)Math.ceil(standards * 1.5f);
 		}
-		standards = Math.round(standards * Dungeon.hero.getStandardRoomMultiplier());
+		standards = Math.round(standards * Dungeon.hero.getStandardRoomMultiplier()* Modifiers.get(Modifiers.ROOM_COUNT));
 		for (int i = 0; i < standards; i++) {
 			StandardRoom s;
 			do {
@@ -158,7 +159,7 @@ public abstract class RegularLevel extends Level {
 		if (feeling == Feeling.LARGE){
 			specials++;
 		}
-		specials = Math.round(specials * Dungeon.hero.getSpecialRoomMultiplier());
+		specials = Math.round(specials * Dungeon.hero.getSpecialRoomMultiplier() * Modifiers.get(Modifiers.SPECIAL_ROOMS));
 		SpecialRoom.initForFloor();
 		for (int i = 0; i < specials; i++) {
 			SpecialRoom s = SpecialRoom.createRoom();
@@ -169,7 +170,7 @@ public abstract class RegularLevel extends Level {
 		int secrets = SecretRoom.secretsForFloor(Dungeon.depth);
 		//one additional secret for secret levels
 		if (feeling == Feeling.SECRETS) secrets++;
-		secrets = Math.round(secrets * Dungeon.hero.getSecretRoomMultiplier());
+		secrets = Math.round(secrets * Dungeon.hero.getSecretRoomMultiplier() * Modifiers.get(Modifiers.SECRET_ROOMS));
 		for (int i = 0; i < secrets; i++) {
 			initRooms.add(SecretRoom.createRoom());
 		}
@@ -202,7 +203,7 @@ public abstract class RegularLevel extends Level {
 	protected abstract Painter painter();
 	
 	protected int nTraps() {
-		return Math.round(Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) + Dungeon.cycle * 5 )*Dungeon.hero.getTrapMultiplier());
+		return Math.round(Random.NormalIntRange( 2, 3 + (Dungeon.depth/5) + Dungeon.cycle * 5 )*Dungeon.hero.getTrapMultiplier() * Modifiers.get(Modifiers.TRAPS));
 	}
 	
 	protected Class<?>[] trapClasses(){
@@ -220,6 +221,7 @@ public abstract class RegularLevel extends Level {
 		if (feeling == Feeling.LARGE){
 			mobs = (int)Math.ceil(mobs * 1.33f);
 		}
+		mobs = Math.round(mobs * Modifiers.enemyCountFactor());
 		return mobs;
 	}
 	
@@ -381,6 +383,7 @@ public abstract class RegularLevel extends Level {
         nItems += Dungeon.hero.upgrades.extraLoots();
 
 		nItems = Math.round(nItems * Dungeon.hero.getLootMultiplier());
+		nItems = Math.round(nItems * Modifiers.lootFactor());
         if (Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)) {
             nItems /= 2;
         }

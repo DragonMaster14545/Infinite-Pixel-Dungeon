@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -227,7 +228,7 @@ public class Shopkeeper extends NPC {
 	public static BigInteger sellPrice(Item item){
 		BigInteger i = item.value().multiply(BigInteger.valueOf(5)).multiply((Dungeon.escalatingDepth().divide(BigInteger.valueOf(5)).add(BigInteger.ONE)));
 		if (item.wereOofed) i = i.multiply(BigInteger.valueOf(5));
-		return i;
+		return Modifiers.shopPrice(i);
 	}
 
 	public static WndBag sell() {

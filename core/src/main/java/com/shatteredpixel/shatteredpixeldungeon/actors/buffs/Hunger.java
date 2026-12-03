@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -122,7 +123,8 @@ public class Hunger extends Buff implements Hero.Doom {
 				hungerDelay *= 1.5f;
 			}
 			hungerDelay /= SaltCube.hungerGainMultiplier();
-			
+
+			hungerDelay = Modifiers.scaleDelay(hungerDelay, Modifiers.hungerRate());
 			spend( hungerDelay );
 
 		} else {

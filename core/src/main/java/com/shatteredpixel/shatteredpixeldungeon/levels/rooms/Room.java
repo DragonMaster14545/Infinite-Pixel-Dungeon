@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.rooms;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -84,7 +85,7 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 
 	protected float sizeMultiplier(){
 		java.util.Random r = new java.util.Random(Big.toLong(BigInteger.valueOf(initialTop).multiply(BigInteger.valueOf(initialLeft))));
-		return Dungeon.hero.getRoomMinSizeMultiplier() + r.nextFloat() * (Dungeon.hero.getRoomMaxAdditionalSizeMultiplier());
+		return Dungeon.hero.getRoomMinSizeMultiplier() + r.nextFloat() * (Dungeon.hero.getRoomMaxAdditionalSizeMultiplier() * Modifiers.get(Modifiers.ROOM_SIZE));
 	}
 	
 	public boolean setSize(){

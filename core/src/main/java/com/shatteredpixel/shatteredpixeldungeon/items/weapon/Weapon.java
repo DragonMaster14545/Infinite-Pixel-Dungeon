@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -331,7 +332,7 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 	}
 
 	public int STRReq(){
-		return STRReq(level());
+		return STRReq(level()) + Modifiers.strReqBonus();
 	}
 
 	public abstract int STRReq(BigInteger lvl);
@@ -424,10 +425,10 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 			//30% chance to be cursed
 			//10% chance to be enchanted
 			float effectRoll = Dungeon.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * Modifiers.get(Modifiers.CURSE_CHANCE)) {
 				enchant(Enchantment.randomCurse());
 				cursed = true;
-			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
+			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier() * Modifiers.get(Modifiers.ENCHANT_CHANCE))){
 				enchant();
 			}
 

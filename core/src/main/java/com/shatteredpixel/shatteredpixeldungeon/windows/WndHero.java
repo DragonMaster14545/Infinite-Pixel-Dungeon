@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -292,6 +293,7 @@ public class WndHero extends WndTabbed {
 			pos += GAP + run.height();
 
 			statSlot( Messages.get(this, "turns"), String.valueOf((long)(Statistics.duration + Actor.now())) );
+			statSlot( Messages.get(this, "modifiers"), Modifiers.multiplierText() );
 			statSlot( Messages.get(this, "luck"), String.valueOf(Dungeon.luck) );
 			statSlot( Messages.get(this, "enemies_killed"), String.valueOf(Statistics.enemiesSlain) );
 			statSlot( Messages.get(this, "sneak_attacks"), String.valueOf(Statistics.sneakAttacks) );

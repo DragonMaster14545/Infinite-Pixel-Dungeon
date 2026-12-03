@@ -362,6 +362,8 @@ public class HeroSelectScene extends PixelScene {
 			btnOptions.icon().hardlight(1f, 1.5f, 0.67f);
 		} else if (IntStream.range(0, SPDSettings.challenges().length).anyMatch(i -> SPDSettings.challenges()[i])){
 			btnOptions.icon().hardlight(2f, 1.33f, 0.5f);
+		} else if (Modifiers.anyActive()){
+			btnOptions.icon().hardlight(2f, 0f, 0f);
 		} else {
 			btnOptions.icon().resetColor();
 		}
@@ -1013,6 +1015,24 @@ public class HeroSelectScene extends PixelScene {
 			challengeButton.icon(Icons.get(IntStream.range(0, SPDSettings.challenges().length).anyMatch(i -> SPDSettings.challenges()[i]) ? Icons.CHALLENGE_COLOR : Icons.CHALLENGE_GREY));
 			add(challengeButton);
 			buttons.add(challengeButton);
+
+			StyledButton modifiersButton = new StyledButton(Chrome.Type.BLANK, Modifiers.buttonLabel(), 6){
+				@Override
+				public void onClick() {
+					ShatteredPixelDungeon.scene().addToFront(new WndModifiers(true){
+						@Override
+						public void onBackPressed() {
+							super.onBackPressed();
+							icon(Modifiers.anyActive() ? Icons.get(Icons.CHALLENGE_COLOR) : Icons.get(Icons.CHALLENGE_GREY));
+							updateOptionsColor();
+						}
+					});
+				}
+			};
+			modifiersButton.leftJustify = true;
+			modifiersButton.icon(Modifiers.anyActive() ? Icons.get(Icons.CHALLENGE_COLOR) : Icons.get(Icons.CHALLENGE_GREY));
+			add(modifiersButton);
+			buttons.add(modifiersButton);
 
 			for (int i = 1; i < buttons.size(); i++){
 				ColorBlock spc = new ColorBlock(1, 1, 0xFF000000);

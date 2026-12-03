@@ -83,6 +83,11 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(Icons.get(Icons.CHALLENGE_COLOR), "Modifiers",
+                "We now added modifiers to the game! Aside from challenges, you can now have tweaks from your dungeon using modifiers, which typically changes your score multiplier (after all of the computations) depending on how difficult your set modifiers." +
+                        "\n\nYou can also save presets for future runs! :P"
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.GOLD), "The Currency Complex",
                         "The new gimmick of the game! The mobs can now drop custom currencies that you can use on the shops (buy/sell included)!",
                         "It includes permanent currencies that persists through the runs, each of your Daily, Weekly and Monthly wins can now grant a permanent one and you can use it to convert an item to that permanent currencies.",

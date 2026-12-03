@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -90,6 +91,9 @@ public class WndScoreBreakdown extends Window {
         if (Statistics.weeklyMultiplier > 1) {
             pos = statSlot(this, Messages.get(this, "weekly_multiplier"), Statistics.weeklyMultiplier + "x", pos, false);
         }
+		if (Modifiers.anyActive()) {
+			pos = statSlot(this, Messages.get(this, "modifier_multiplier"), Modifiers.multiplierText(), pos, false);
+		}
 		pos = statSlot(this, Messages.get(this, "total"), num.format(Statistics.totalScore), pos, false);
 
 		if (Dungeon.initialVersion <= 453){

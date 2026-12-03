@@ -339,6 +339,7 @@ public class Dungeon {
 
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
+		Modifiers.loadFromSettings();
 		mobsToChampion = -1;
 
 		Actor.clear();
@@ -403,6 +404,7 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
+		Modifiers.attach( hero );
 		BattlePass.onRunStart();
 	}
 
@@ -783,13 +785,13 @@ public class Dungeon {
 
 	public static boolean posNeeded() {
 		//2 POS each floor set
-		int posLeftThisSet = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()) - (LimitedDrops.STRENGTH_POTIONS.count - (depth / 5) * 2);
+		int posLeftThisSet = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.STRENGTH_POTIONS)) - (LimitedDrops.STRENGTH_POTIONS.count - (depth / 5) * 2);
 		if (posLeftThisSet <= 0) return false;
 
 		int floorThisSet = (depth % 5);
 
 		//pos drops every two floors, (numbers 1-2, and 3-4) with a 50% chance for the earlier one each time.
-		int targetPOSLeft = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()) - floorThisSet/2;
+		int targetPOSLeft = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.STRENGTH_POTIONS)) - floorThisSet/2;
 		if (floorThisSet % 2 == 1 && Random.Int(2) == 0) targetPOSLeft --;
 
 		if (targetPOSLeft < posLeftThisSet) return true;
@@ -803,7 +805,7 @@ public class Dungeon {
 		if (isChallenged(Challenges.NO_SCROLLS)){
 			return false;
 		} else {
-			souLeftThisSet = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()) - (LimitedDrops.UPGRADE_SCROLLS.count - (depth / 5) * 2);
+			souLeftThisSet = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.UPGRADE_SCROLLS)) - (LimitedDrops.UPGRADE_SCROLLS.count - (depth / 5) * 2);
 		}
 		if (souLeftThisSet <= 0) return false;
 
@@ -937,6 +939,7 @@ public class Dungeon {
             bundle.put( MONTHLY_REPLAY, monthlyReplay );
             bundle.put( LAST_PLAYED, lastPlayed = Game.realTime);
 			bundle.put( CHALLENGES, challenges );
+			Modifiers.saveToBundle( bundle );
 			bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
 			bundle.put( HERO, hero );
 			bundle.put( DEPTH, depth );
@@ -1084,6 +1087,7 @@ public class Dungeon {
             System.arraycopy(Dungeon.challenges, 0, newChallenges, 0, Dungeon.challenges.length);
             Dungeon.challenges = newChallenges;
 		}
+		Modifiers.loadFromBundle( bundle );
 		Dungeon.mobsToChampion = bundle.getInt( MOBS_TO_CHAMPION );
 
 		Dungeon.level = null;

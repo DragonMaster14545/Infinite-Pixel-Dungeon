@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -380,7 +381,7 @@ public class Ring extends KindofMisc {
 		for (RingBuff buff : target.buffs(type)) {
 			bonus = bonus.add(buff.buffedLvl());
 		}
-		return BigInteger.valueOf(200_000_000_000L).min(bonus);
+		return BigInteger.valueOf(200_000_000_000L).min(Modifiers.ring(bonus));
 	}
 
 	//just used for ring descriptions

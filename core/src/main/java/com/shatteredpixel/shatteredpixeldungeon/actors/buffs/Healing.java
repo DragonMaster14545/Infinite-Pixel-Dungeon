@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -92,6 +93,7 @@ public class Healing extends Buff {
 
 	public void setHeal(BigInteger amount, float percentPerTick, BigInteger flatPerTick){
 		//multiple sources of healing do not overlap, but do combine the best of their properties
+		amount = Modifiers.healAll(amount);
 		healingLeft = healingLeft.max(amount);
 		percentHealPerTick = Math.max(percentHealPerTick, percentPerTick);
 		flatHealPerTick = flatHealPerTick.max(flatPerTick);

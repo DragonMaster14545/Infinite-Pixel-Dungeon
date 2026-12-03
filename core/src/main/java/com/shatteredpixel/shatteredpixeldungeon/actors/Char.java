@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConquestZone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ElementZone;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -380,6 +381,7 @@ public abstract class Char extends Actor {
 		if (enemy == null) return false;
 		
 		boolean visibleFight = Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[enemy.pos];
+		Modifiers.alertNear(this);
 
 		if (enemy.isInvulnerable(getClass())) {
 
@@ -454,6 +456,8 @@ public abstract class Char extends Actor {
 				dmg *= 1.5f;
 			}
 
+			dmg *= Modifiers.attackFactor(this);
+
 			for (ChampionEnemy buff : buffs(ChampionEnemy.class)){
 				dmg *= buff.meleeDamageFactor();
 			}
@@ -512,6 +516,7 @@ public abstract class Char extends Actor {
 			}
 
 			enemy.damage( effectiveDamage, this );
+			Modifiers.afterHit(this, enemy, effectiveDamage);
 
 			if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);
 			if (buff(FrostImbue.class) != null) buff(FrostImbue.class).proc(enemy);
@@ -599,6 +604,8 @@ public abstract class Char extends Actor {
 	public static boolean hit( Char attacker, Char defender, float accMulti, boolean magic ) {
 		float acuStat = attacker.attackSkill( defender ).floatValue();
 		float defStat = defender.defenseSkill( attacker ).floatValue();
+		acuStat *= Modifiers.accuracyFactor(attacker);
+		defStat *= Modifiers.evasionFactor(defender);
 
 		if (defender instanceof Hero && ((Hero) defender).damageInterrupt){
 			((Hero) defender).interrupt();
@@ -711,6 +718,7 @@ public abstract class Char extends Actor {
 		for (ChampionEnemy buff : buffs(ChampionEnemy.class)){
 			speed *= buff.speedFactor();
 		}
+		speed *= Modifiers.speedFactor(this);
 		return speed;
 	}
 
@@ -741,6 +749,8 @@ public abstract class Char extends Actor {
 		if (!isAlive() || (dmg.compareTo(BigInteger.ZERO) < 0)) {
 			return;
 		}
+
+		dmg = Modifiers.takenDamage(this, dmg, src);
 
 		if(isInvulnerable(src.getClass())){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));

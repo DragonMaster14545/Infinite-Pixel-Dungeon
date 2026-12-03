@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -84,6 +85,12 @@ public class Regeneration extends Buff {
 			regen /= SaltCube.healthRegenMultiplier();
 			regen = 1d / regen;
 
+			if (Modifiers.regenRate() <= 0f) {
+				spend(REGENERATION_DELAY);
+				return true;
+			}
+			regen *= Modifiers.regenRate();
+
 			//if other trinkets ever get buffs like this should probably make the buff attaching
 			// behaviour more like wands/rings/artifacts
 			if (ChaoticCenser.averageTurnsUntilGas() != -1){
@@ -121,7 +128,7 @@ public class Regeneration extends Buff {
 	}
 	
 	public BigInteger regencap(){
-		return target.HT;
+		return Modifiers.regenCap(target.HT);
 	}
 
 	public static boolean regenOn(){

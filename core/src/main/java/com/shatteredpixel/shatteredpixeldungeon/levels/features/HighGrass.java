@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels.features;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -151,6 +152,7 @@ public class HighGrass {
 				lootChance = Big.div(Big.dec(1), (Big.dec(6f).subtract(Big.div(Big.dec(naturalismLevel), Big.dec(2f))))).floatValue();
 
 				//grassy levels spawn half as much dew
+				lootChance *= Modifiers.get(Modifiers.DEW_CHANCE);
 				if (Dungeon.level != null && Dungeon.level.feeling == Level.Feeling.GRASS){
 					lootChance /= 2;
 				}

@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -608,10 +609,10 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 			//30% chance to be cursed
 			//15% chance to be inscribed
 			float effectRoll = Dungeon.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * Modifiers.get(Modifiers.CURSE_CHANCE)) {
 				inscribe(Glyph.randomCurse());
 				cursed = true;
-			} else if (effectRoll >= 1f - (0.15f * ParchmentScrap.enchantChanceMultiplier())){
+			} else if (effectRoll >= 1f - (0.15f * ParchmentScrap.enchantChanceMultiplier() * Modifiers.get(Modifiers.ENCHANT_CHANCE))){
 				inscribe();
 			}
 		tier += Dungeon.cycle * 5;
@@ -622,7 +623,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	}
 
 	public BigInteger STRReq(){
-		return STRReq(level());
+		return STRReq(level()).add(BigInteger.valueOf(Modifiers.strReqBonus()));
 	}
 
 	public BigInteger STRReq(BigInteger lvl){

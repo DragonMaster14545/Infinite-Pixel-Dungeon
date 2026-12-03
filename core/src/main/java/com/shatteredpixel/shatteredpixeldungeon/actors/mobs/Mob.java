@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -177,6 +178,10 @@ public abstract class Mob extends Char {
 			double percent = Big.div(Big.dec(HP), Big.dec(HT.doubleValue())).doubleValue();
 			HT = Big.round(Big.dec(HT).multiply(Big.dec(AscensionChallenge.statModifier(this))));
 			HP = Big.round(Big.dec(HT).multiply(Big.dec(percent)));
+
+			Modifiers.onMobAdded(this);
+			if (Modifiers.alwaysHunting() && alignment == Alignment.ENEMY) state = HUNTING;
+
 			firstAdded = false;
 		}
 	}
@@ -687,7 +692,7 @@ public abstract class Mob extends Char {
 	}
 	
 	public float attackDelay() {
-		float delay = 1f;
+		float delay = 1f / Modifiers.get(Modifiers.ENEMY_ATTACK_SPEED);
 		if ( buff(Adrenaline.class) != null) delay /= 1.5f;
 		return delay;
 	}
@@ -792,7 +797,7 @@ public abstract class Mob extends Char {
 
 	@Override
 	public BigInteger drRoll() {
-		return super.drRoll().add(cycledDrRoll());
+		return Modifiers.enemyArmor(this, super.drRoll().add(cycledDrRoll()));
 	}
 
 	public final boolean surprisedBy(Char enemy ){
@@ -998,7 +1003,7 @@ public abstract class Mob extends Char {
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);
 		if (stolen == null || !stolen.itemWasStolen()) {
-			if (Random.Float() < lootChance()) {
+			if (Random.Float() < lootChance() * Modifiers.get(Modifiers.ENEMY_LOOT)) {
 				Item loot = createLoot();
 				if (loot != null) {
 					Dungeon.level.drop(loot, pos).sprite.drop();

@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -69,6 +70,7 @@ public class Gold extends Item {
 	public boolean doPickUp(Hero hero, int pos, float time) {
 
 		Catalog.setSeen(getClass());
+		quantity = Modifiers.gold(quantity);
 		Dungeon.gold = Dungeon.gold.add(quantity);
 		Statistics.goldCollected = Statistics.goldCollected.add(quantity);
 		Tasks.onGoldCollected( quantity );

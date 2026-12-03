@@ -25,6 +25,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard;
@@ -122,7 +123,7 @@ public abstract class ChampionEnemy extends Buff {
             case 9:             buffCls = Frozen.class;      break;
 		}
 
-		if (Dungeon.mobsToChampion <= 0 && Dungeon.isChallenged(Challenges.CHAMPION_ENEMIES)) {
+		if (Dungeon.mobsToChampion <= 0 && Dungeon.isChallenged(Challenges.CHAMPION_ENEMIES) || Modifiers.rollChampion()) {
 			Buff.affect(m, buffCls);
 			m.state = m.WANDERING;
 		}

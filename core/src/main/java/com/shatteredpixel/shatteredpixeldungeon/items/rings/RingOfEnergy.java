@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -80,11 +81,11 @@ public class RingOfEnergy extends Ring {
 	}
 
 	public static float wandChargeMultiplier( Char target ){
-		return (float) Math.min(energyMultiplier(target), 1e6d);
+		return (float) Math.min(energyMultiplier(target), 1e6d) * Modifiers.wandRecharge();
 	}
 
 	public static float artifactChargeMultiplier( Char target ){
-		return (float) Math.min(energyMultiplier(target), 1e6d);
+		return (float) Math.min(energyMultiplier(target), 1e6d) * Modifiers.artifactRecharge();
 	}
 
 	public static float armorChargeMultiplier( Char target ){

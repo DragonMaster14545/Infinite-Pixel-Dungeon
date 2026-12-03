@@ -29,6 +29,7 @@ import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.MonthlyRun;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -229,7 +230,7 @@ public abstract class Level implements Bundlable {
 		//TODO maybe just make this part of RegularLevel?
 		if (!Dungeon.bossLevel() && Dungeon.branch == 0) {
 
-			for (int i = 0; i < Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier(); i++) addItemToSpawn(Generator.random(Generator.Category.FOOD));
+			for (int i = 0; i < Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.FOOD_COUNT); i++) addItemToSpawn(Generator.random(Generator.Category.FOOD));
 
 			if (Dungeon.posNeeded()) {
 				Dungeon.LimitedDrops.STRENGTH_POTIONS.count++;
@@ -271,7 +272,7 @@ public abstract class Level implements Bundlable {
 			if (Dungeon.depth > 1) {
 				//50% chance of getting a level feeling
 				//~7.15% chance for each feeling
-				switch (Random.Int( 14 )) {
+				switch (Modifiers.feeling(Random.Int( 14 ))) {
 					case 0:
 						feeling = Feeling.CHASM;
 						break;
@@ -329,7 +330,7 @@ public abstract class Level implements Bundlable {
 		createMobs();
 		createItems();
 
-		if (Dungeon.isChallenged(Challenges.DANCE_FLOOR)) {
+		if (Dungeon.isChallenged(Challenges.DANCE_FLOOR) || Modifiers.danceFloor()) {
 			GameScene.add(Blob.seed(0, BigInteger.ONE, DanceFloor.class, this));
 		}
 
@@ -788,7 +789,8 @@ public abstract class Level implements Bundlable {
 		} else {
 			cooldown = TIME_TO_RESPAWN;
 		}
-		return cooldown / DimensionalSundial.spawnMultiplierAtCurrentTime();
+		if (Modifiers.respawnRate() <= 0f) return 1000000f;
+		return cooldown / DimensionalSundial.spawnMultiplierAtCurrentTime() / Modifiers.respawnRate();
 	}
 
 	public boolean spawnMob(int disLimit){
@@ -1371,6 +1373,7 @@ public abstract class Level implements Bundlable {
 			if (c instanceof Hero){
 				viewDist *= 1f + 0.25f*((Hero) c).pointsInTalent(Talent.FARSIGHT);
 				viewDist *= EyeOfNewt.visionRangeMultiplier();
+				viewDist *= Modifiers.get(Modifiers.VISION);
 			}
 			
 			ShadowCaster.castShadow( cx, cy, width(), fieldOfView, blocking, Math.round(viewDist) );

@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -87,6 +88,7 @@ public class Dewdrop extends Item {
 	public static boolean consumeDew(int quantity, Hero hero, boolean force){
 		//20 drops for a full heal
 		int heal = Big.toInt(Big.round(Big.dec(hero.HT).multiply(Big.dec(0.05f)).multiply(Big.dec(quantity))));
+		heal *= (int) Modifiers.get(Modifiers.DEW_EFFECT);
 
 		BigInteger effect = hero.HT.subtract(hero.HP).min(BigInteger.valueOf(heal));
 		BigInteger shield = BigInteger.ZERO;

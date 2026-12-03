@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -59,7 +60,7 @@ public class MimicTooth extends Trinket {
 	}
 
 	public static float mimicChanceMultiplier(){
-		return mimicChanceMultiplier(trinketLevel(MimicTooth.class));
+		return mimicChanceMultiplier(trinketLevel(MimicTooth.class)) * Modifiers.get(Modifiers.MIMIC);
 	}
 
 	public static float mimicChanceMultiplier( int level ){

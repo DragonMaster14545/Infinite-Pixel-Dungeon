@@ -124,6 +124,7 @@ public enum Rankings {
 		}
 		rec.score       = calculateScore();
 		rec.customSeed  = Dungeon.customSeedText;
+		rec.modifiers = Modifiers.encode();
 		rec.daily       = Dungeon.daily;
         rec.weekly       = Dungeon.weekly;
 		rec.monthly		= Dungeon.monthly;
@@ -280,6 +281,7 @@ public enum Rankings {
 		Statistics.totalScore = BigInteger.valueOf(Statistics.progressScore).add(Statistics.treasureScore).add(BigInteger.valueOf(Statistics.exploreScore)).add(BigInteger.valueOf(Statistics.totalBossScore)).add(BigInteger.valueOf(Statistics.totalQuestScore));
 
 		Statistics.totalScore = Statistics.totalScore.multiply(Big.of((Statistics.winMultiplier * Statistics.chalMultiplier * Statistics.cycleMultiplier * Statistics.weeklyMultiplier * Statistics.monthlyMultiplier)));
+		Statistics.totalScore = Statistics.totalScore.multiply(Big.of(Modifiers.multiplier()));
 
 		return Statistics.totalScore;
 	}
@@ -626,6 +628,7 @@ public enum Rankings {
 
 		private static final String DATE    = "date";
 		private static final String VERSION = "version";
+		private static final String MODIFIERS = "modifiers";
 
 		public Class cause;
 		public boolean win;
@@ -651,6 +654,8 @@ public enum Rankings {
 
 		public String date;
 		public String version;
+
+		public String modifiers = "";
 
 		public String desc(){
 			if (win){
@@ -688,6 +693,7 @@ public enum Rankings {
 			monthly		= bundle.getBoolean( MONTHLY );
 			note         = bundle.contains( NOTE ) ? bundle.getString( NOTE ) : "";
 			hallPage     = bundle.getInt( HALL_PAGE );
+			modifiers = bundle.contains( MODIFIERS ) ? bundle.getString( MODIFIERS ) : "";
 
 			heroClass	= bundle.getEnum( CLASS, HeroClass.class );
 			armorTier	= bundle.getInt( TIER );
@@ -722,6 +728,7 @@ public enum Rankings {
 			bundle.put( MONTHLY, monthly );
 			bundle.put( NOTE, note == null ? "" : note );
 			bundle.put( HALL_PAGE, hallPage );
+			bundle.put( MODIFIERS, modifiers == null ? "" : modifiers );
 
 			bundle.put( CLASS, heroClass );
 			bundle.put( TIER, armorTier );

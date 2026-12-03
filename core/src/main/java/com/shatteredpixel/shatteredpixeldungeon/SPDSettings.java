@@ -42,6 +42,14 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 public class SPDSettings extends GameSettings {
+
+	//Modifiers
+	public static final String KEY_MODIFIERS = "modifiers";
+	public static final String KEY_MODIFIER_PRESETS = "modifier_presets";
+	public static void modifiers( String value ) { put( KEY_MODIFIERS, value ); }
+	public static String modifiers() { return getString( KEY_MODIFIERS, "" ); }
+	public static void modifierPresets( String value ) { put( KEY_MODIFIER_PRESETS, value ); }
+	public static String modifierPresets() { return getString( KEY_MODIFIER_PRESETS, "" ); }
 	
 	//Version info
 	
