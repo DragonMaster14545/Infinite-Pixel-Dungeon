@@ -934,7 +934,7 @@ public abstract class Mob extends Char {
             EXP = Big.trunc((Big.dec(EXP).multiply(Big.dec(Math.pow(1.015f, Dungeon.hero.buff(ElixirOfDivineInspiration.DivineInspiration.class).stacks)))));
         }
 
-		if (buff(DanceFloor.RewardBoost.class) != null) {
+		if (buff(DanceFloor.RewardBoost.class) != null || Dungeon.hero.buff(DanceFloor.RewardBoost.class) != null) {
 			EXP = EXP.multiply(BigInteger.valueOf(2));
 		}
 
@@ -1105,7 +1105,7 @@ public abstract class Mob extends Char {
 			Lucky.showFlare(sprite);
 		}
 
-		if (buff(DanceFloor.RewardBoost.class) != null) {
+		if (buff(DanceFloor.RewardBoost.class) != null || Dungeon.hero.buff(DanceFloor.RewardBoost.class) != null) {
 			Dungeon.level.drop(Lucky.genLoot(), pos).sprite.drop();
 			Lucky.showFlare(sprite);
 		}

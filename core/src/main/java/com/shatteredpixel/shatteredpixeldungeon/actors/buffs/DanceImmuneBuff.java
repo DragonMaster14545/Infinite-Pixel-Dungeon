@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.noosa.Image;
 
@@ -67,6 +68,21 @@ public class DanceImmuneBuff extends FlavourBuff {
 	@Override
 	public void tintIcon(Image icon) {
 		icon.hardlight(0, 1, 1);
+	}
+
+	@Override
+	public String iconTextDisplay() {
+		return Integer.toString(Math.max(1, (int) Math.ceil(visualcooldown())));
+	}
+
+	@Override
+	public String toString() {
+		return Messages.get(this, "name");
+	}
+
+	@Override
+	public String desc() {
+		return Messages.get(this, "desc", Math.max(1, (int) Math.ceil(visualcooldown())));
 	}
 
 	@Override

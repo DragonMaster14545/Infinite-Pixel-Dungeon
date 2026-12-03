@@ -85,7 +85,8 @@ public class InfPDChanges {
 
         changes.addButton( new ChangeButton(Icons.get(Icons.CHALLENGE_COLOR), "Modifiers",
                 "We now added modifiers to the game! Aside from challenges, you can now have tweaks from your dungeon using modifiers, which typically changes your score multiplier (after all of the computations) depending on how difficult your set modifiers." +
-                        "\n\nYou can also save presets for future runs! :P"
+                        "\n\nYou can also save presets for future runs! :P",
+                        "Also we revamped Dance Dance challenge, pleaase check the description of the challenge."
         ));
 
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.GOLD), "The Currency Complex",
@@ -119,7 +120,8 @@ public class InfPDChanges {
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
-                "_-_ Fixed some artifacts not charging at high levels with a ring of energy above +200B \n"
+                "_-_ Fixed some artifacts not charging at high levels with a ring of energy above +200B \n" +
+                            "_-_ Fixed Dance Dance blobs doesn't show"
         ));
 
         changes = new ChangeInfo("A", false, "");
