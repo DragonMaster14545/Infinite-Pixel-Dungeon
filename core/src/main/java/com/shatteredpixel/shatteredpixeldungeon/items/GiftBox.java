@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundlable;
@@ -47,7 +48,21 @@ public class GiftBox extends ShulkerBox {
 	private static final int NONCE = 8;
 	private static final int MAC = 32;
 
+	public static final long POINTS_PER_RUBY = 20;
+
 	private String giftId = newGiftId();
+
+
+	public BigInteger rubyCost() {
+		BigInteger points = BigInteger.ZERO;
+		for (Item i : contents) {
+			BigInteger lvl = i.level().max( BigInteger.ZERO );
+			points = points.add( i.quantity().multiply( lvl.add( BigInteger.ONE ) ) );
+		}
+		if (points.signum() <= 0) return BigInteger.ZERO;
+		BigInteger per = BigInteger.valueOf( POINTS_PER_RUBY );
+		return points.add( per ).subtract( BigInteger.ONE ).divide( per ).max( BigInteger.ONE );
+	}
 
 	private static String newGiftId() {
 		return Long.toHexString( UUID.randomUUID().getMostSignificantBits() ) + Long.toHexString( UUID.randomUUID().getLeastSignificantBits() );
@@ -120,12 +135,14 @@ public class GiftBox extends ShulkerBox {
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( "gift_id", giftId );
+		bundle.put( "gifted", boxGifted );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		if (bundle.contains( "gift_id" )) giftId = bundle.getString( "gift_id" );
+		if (bundle.contains( "gifted" )) boxGifted = bundle.getBoolean( "gifted" );
 	}
 
 	public static boolean isEquipment( Item item ) {
@@ -206,6 +223,7 @@ public class GiftBox extends ShulkerBox {
 		}
 		Bundle b = new Bundle();
 		b.put( "custom_name", customName );
+		b.put( "boxGifted", boxGifted );
 		b.put( "magic", MAGIC );
 		b.put( "id", giftId );
 		b.put( "items", contents );
@@ -238,12 +256,21 @@ public class GiftBox extends ShulkerBox {
 	}
 
 	private void share( final Hero hero ) {
-		if (DeviceCompat.isDebug()) {
+		if (!DeviceCompat.isDebug()) {
 			GLog.i( Messages.get( GiftBox.class, "debug_build" ) );
+			return;
+		}
+		if (boxGifted) {
+			GLog.i( "This box is already redeemed, why do you want sharing it again?" );
 			return;
 		}
 		if (contents.isEmpty()) {
 			GLog.i( Messages.get( GiftBox.class, "share_empty" ) );
+			return;
+		}
+		final BigInteger cost = rubyCost();
+		if (RubyBank.get().compareTo( cost ) < 0) {
+			GLog.w( Messages.get( GiftBox.class, "share_poor", Big.fmt( cost ), Big.fmt( RubyBank.get() ) ) );
 			return;
 		}
 		final boolean picker = Game.platform.supportsFilePicker();
@@ -253,7 +280,8 @@ public class GiftBox extends ShulkerBox {
 		opts.add( Messages.get( GiftBox.class, "share_cancel" ) );
 		final GiftBox self = this;
 		GameScene.show( new WndOptions( Messages.get( GiftBox.class, "share_title" ),
-				Messages.get( GiftBox.class, "share_body" ),
+				Messages.get( GiftBox.class, "share_body" ) + "\n\n"
+						+ Messages.get( GiftBox.class, "share_cost", Big.fmt( cost ), Big.fmt( RubyBank.get() ) ),
 				opts.toArray( new String[0] ) ) {
 			@Override
 			protected void onSelect( int index ) {
@@ -262,7 +290,13 @@ public class GiftBox extends ShulkerBox {
 				if (index != fileIdx && index != clipIdx) return;
 				final String data = self.encode();
 				if (data == null) {
+					boxGifted = false;
 					GLog.n( Messages.get( GiftBox.class, "share_failed" ) );
+					return;
+				}
+				if (!RubyBank.spend( cost )) {
+					boxGifted = false;
+					GLog.w( Messages.get( GiftBox.class, "share_poor", Big.fmt( cost ), Big.fmt( RubyBank.get() ) ) );
 					return;
 				}
 				if (index == fileIdx) {
@@ -275,6 +309,8 @@ public class GiftBox extends ShulkerBox {
 										self.destroy( hero );
 										GLog.p( Messages.get( GiftBox.class, "shared_file" ) );
 									} else {
+										RubyBank.add( cost );
+										boxGifted = false;
 										GLog.w( Messages.get( GiftBox.class, "share_kept" ) );
 									}
 								}
@@ -283,6 +319,8 @@ public class GiftBox extends ShulkerBox {
 					try {
 						Gdx.app.getClipboard().setContents( data );
 					} catch (Throwable t) {
+						RubyBank.add( cost );
+						boxGifted = false;
 						GLog.n( Messages.get( GiftBox.class, "share_failed" ) );
 						return;
 					}
@@ -367,6 +405,7 @@ public class GiftBox extends ShulkerBox {
 			box.boxId = b.getLong("boxid");
 			box.customColor = b.getBoolean("custom_color");
 			box.color = b.getInt("color");
+			box.boxGifted = true;
 			if (id == null || id.isEmpty()) throw new IOException();
 			for (Bundlable x : b.getCollection( "items" ) ) {
 				if (x instanceof Item && !( x instanceof Bag ) && !( x instanceof ShulkerBox )) {

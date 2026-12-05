@@ -54,6 +54,7 @@ public class ShulkerBox extends Item {
     protected ArrayList<Item> contents = new ArrayList<>();
 
     protected int pinned = 0;
+    public boolean boxGifted = false;
 
     public int pinnedCount() {
         return Math.max(0, Math.min(pinned, contents.size()));
@@ -718,6 +719,7 @@ public class ShulkerBox extends Item {
         String desc = super.desc();
 
 		if (Dungeon.level != null || Dungeon.hero != null) {
+            if (this instanceof GiftBox && this.boxGifted) desc += "\n\n" + Messages.get(GiftBox.class, "giftedbox");
             if (Badges.isUnlocked( Badges.Badge.KIT_UNLOCKED )) desc += "\n\n" + Messages.get(this, "desc_lore");
             desc += "\n\n" + Messages.get(this, "desc_id",
                     Long.toHexString(boxId).toUpperCase(), contents.size(), capacity());
