@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HungryCharm;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -65,9 +66,10 @@ public class CurrencyItem extends Item {
 
 	@Override
 	public boolean doPickUp( Hero hero, int pos, float time ) {
-		Currencies.add( currencyId, amount );
+		BigInteger gain = HungryCharm.boost( hero, currencyId, amount );
+		Currencies.add( currencyId, gain );
 		GameScene.pickUp( this, pos );
-		hero.sprite.showStatus( Currencies.color( currencyId ), "+" + Big.fmt( amount ) + " " + Currencies.displayName( currencyId ) );
+		hero.sprite.showStatus( Currencies.color( currencyId ), "+" + Big.fmt( gain ) + " " + Currencies.displayName( currencyId ) );
 		if (time > 0) hero.spendAndNext( TIME_TO_PICK_UP );
 		Sample.INSTANCE.play( Assets.Sounds.GOLD, 1, 1, Random.Float( 0.9f, 1.1f ) );
 		return true;

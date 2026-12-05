@@ -10,13 +10,16 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import com.shatteredpixel.shatteredpixeldungeon.currency.RunReward;
+import com.watabou.input.PointerEvent;
 import com.watabou.noosa.ColorBlock;
+import com.watabou.noosa.PointerArea;
 
 public class WndWallet extends Window {
 
 	private static final int W = 128;
-	private static final int PAGE = 7;
-	private static final int ROW = 14;
+	private static final int PAGE = 6;
+	private static final int ROW = 20;
 	private static final int GAP = 2;
 
 	public WndWallet( int page ) {
@@ -46,12 +49,39 @@ public class WndWallet extends Window {
 
 			RenderedTextBlock name = PixelScene.renderTextBlock( Currencies.displayName( id ), 6 );
 			name.hardlight( rgb );
-			name.setPos( 7, y + (ROW - name.height()) / 2f );
+			name.setPos( 7, y + 2 );
 			add( name );
+
+			boolean perm = Currencies.isPermanent( id );
+			int tier = RunReward.tierOf( id );
+			String tag;
+			if (!perm) {
+				tag = Messages.get( this, "tag_run" );
+			} else if (tier >= 0) {
+				tag = Messages.get( this, "tag_permanent_tier", Messages.get( RunReward.class, "tier_" + tier ) );
+			} else {
+				tag = Messages.get( this, "tag_permanent" );
+			}
+			RenderedTextBlock label = PixelScene.renderTextBlock( tag, 5 );
+			label.hardlight( perm ? (tier >= 0 ? RunReward.tierColor( tier ) : 0xFFCC44) : 0x888888 );
+			label.setPos( 7, y + 11 );
+			add( label );
 
 			RenderedTextBlock amount = PixelScene.renderTextBlock( Big.fmt( Currencies.get( id ) ), 6 );
 			amount.setPos( W - amount.width(), y + (ROW - amount.height()) / 2f );
 			add( amount );
+
+			if (!Currencies.isBuiltin( id )) {
+				final String cid = id;
+				PointerArea area = new PointerArea( 0, y, W, ROW ) {
+					@Override
+					protected void onClick( PointerEvent event ) {
+						hide();
+						GameScene.show( new WndCurrencyActions( cid, p ) );
+					}
+				};
+				add( area );
+			}
 
 			y += ROW;
 		}
@@ -63,6 +93,13 @@ public class WndWallet extends Window {
 			add( none );
 			y = none.bottom();
 		}
+
+		RenderedTextBlock hint = PixelScene.renderTextBlock( Messages.get( this, "hint" ), 5 );
+		hint.hardlight( 0x888888 );
+		hint.maxWidth( W );
+		hint.setPos( 0, y + GAP );
+		add( hint );
+		y = hint.bottom();
 
 		y += GAP * 2;
 		float third = (W - GAP * 2) / 3f;
@@ -98,6 +135,17 @@ public class WndWallet extends Window {
 		next.setRect( (third + GAP) * 2, y, third, 16 );
 		add( next );
 		y += 16 + GAP;
+
+		RedButton log = new RedButton( Messages.get( this, "log" ), 7 ) {
+			@Override
+			public void onClick() {
+				hide();
+				GameScene.show( new WndCurrencyLog( null, p ) );
+			}
+		};
+		log.setRect( 0, y, W, 14 );
+		add( log );
+		y += 14 + GAP;
 
 		resize( W, (int) y );
 	}

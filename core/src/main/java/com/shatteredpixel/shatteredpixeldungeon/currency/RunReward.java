@@ -28,6 +28,7 @@ public class RunReward {
 		{ 5f, 15f, 35f, 30f, 15f }
 	};
 
+	public static final int MAX_NAME = 20;
 	public static final int[] TIER_AMOUNT = { 500, 100, 25, 7, 2 };
 	public static final int[] TIER_COLOR = { 0xB8B8B8, 0x4FD04F, 0x4F8FFF, 0xB04FFF, 0xFFA500 };
 
@@ -44,6 +45,8 @@ public class RunReward {
 	private static final ArrayList<Integer> tiers = new ArrayList<>();
 	private static final ArrayList<Double> values = new ArrayList<>();
 	private static final ArrayList<Integer> colors = new ArrayList<>();
+	private static final ArrayList<Integer> kinds = new ArrayList<>();
+	private static final ArrayList<Long> stamps = new ArrayList<>();
 	private static final HashSet<String> claimed = new HashSet<>();
 	private static boolean loading = false;
 	private static String lastMessage = null;
@@ -61,6 +64,8 @@ public class RunReward {
 			tiers.clear();
 			values.clear();
 			colors.clear();
+			kinds.clear();
+			stamps.clear();
 			claimed.clear();
 			if (FileUtils.fileExists( FILE )) {
 				Bundle b = FileUtils.bundleFromFile( FILE );
@@ -72,6 +77,8 @@ public class RunReward {
 						tiers.add( b.getInt( TIER + id ) );
 						values.add( Double.parseDouble( b.getString( VALUE + id ) ) );
 						colors.add( b.getInt( HUE + id ) );
+						kinds.add( b.contains( "kind_" + id ) ? b.getInt( "kind_" + id ) : -1 );
+						stamps.add( b.contains( "date_" + id ) ? Long.parseLong( b.getString( "date_" + id ) ) : 0L );
 					}
 				}
 				String[] cl = b.getStringArray( CLAIMED );
@@ -83,6 +90,8 @@ public class RunReward {
 			tiers.clear();
 			values.clear();
 			colors.clear();
+			kinds.clear();
+			stamps.clear();
 		}
 		for (int i = 0; i < ids.size(); i++) define( i );
 		loading = false;
@@ -104,6 +113,8 @@ public class RunReward {
 			b.put( TIER + id, tiers.get( i ) );
 			b.put( VALUE + id, Double.toString( values.get( i ) ) );
 			b.put( HUE + id, colors.get( i ) );
+			b.put( "kind_" + id, kinds.get( i ) );
+			b.put( "date_" + id, Long.toString( stamps.get( i ) ) );
 		}
 		try {
 			FileUtils.bundleToFile( FILE, b );
@@ -116,7 +127,6 @@ public class RunReward {
 		if (!win) return;
 		if (Dungeon.daily && !Dungeon.dailyReplay) grant( DAILY, Dungeon.seed );
 		if (Dungeon.weekly && !Dungeon.weeklyReplay) grant( WEEKLY, Dungeon.seed );
-		if (Dungeon.monthly && !Dungeon.monthlyReplay) grant( MONTHLY, Dungeon.seed );
 	}
 
 	public static String grant( int kind, long periodSeed ) {
@@ -153,6 +163,8 @@ public class RunReward {
 		tiers.add( tier );
 		values.add( rel );
 		colors.add( color );
+		kinds.add( kind );
+		stamps.add( System.currentTimeMillis() );
 		claimed.add( claimKey );
 		define( ids.size() - 1 );
 
@@ -167,7 +179,88 @@ public class RunReward {
 		return id;
 	}
 
+	public static int kindOf( String id ) {
+		ensure();
+		int i = ids.indexOf( id );
+		return i < 0 ? -1 : kinds.get( i );
+	}
+
+	public static long stampOf( String id ) {
+		ensure();
+		int i = ids.indexOf( id );
+		return i < 0 ? 0L : stamps.get( i );
+	}
+
+	public static double valueOf( String id ) {
+		ensure();
+		int i = ids.indexOf( id );
+		return i < 0 ? 0 : values.get( i );
+	}
+
+	private static void ensure() {
+		Currencies.ensureLoaded();
+	}
+
+	public static boolean isReward( String id ) {
+		ensure();
+		return ids.contains( id );
+	}
+
+	public static String nameOf( String id ) {
+		ensure();
+		int i = ids.indexOf( id );
+		return i < 0 ? null : names.get( i );
+	}
+
+	public static String nounOf( String id ) {
+		int t = tierOf( id );
+		return t < 0 ? "" : CurrencyMarket.TIER_NOUN[t];
+	}
+
+	public static String prefixOf( String id ) {
+		String name = nameOf( id );
+		if (name == null) return "";
+		String noun = nounOf( id );
+		if (!noun.isEmpty() && name.endsWith( " " + noun )) {
+			return name.substring( 0, name.length() - noun.length() - 1 );
+		}
+		return name;
+	}
+
+	public static boolean rename( String id, String prefix ) {
+		ensure();
+		int i = ids.indexOf( id );
+		if (i < 0 || prefix == null) return false;
+		String clean = prefix.replaceAll( "[\\r\\n\\t]", " " ).trim();
+		if (clean.isEmpty() || clean.length() > MAX_NAME) return false;
+		String noun = nounOf( id );
+		String old = names.get( i );
+		names.set( i, noun.isEmpty() ? clean : clean + " " + noun );
+		define( i );
+		save();
+		CurrencyLog.add( "rename", id, BigInteger.ZERO, old );
+		return true;
+	}
+
+	public static boolean remove( String id ) {
+		ensure();
+		int i = ids.indexOf( id );
+		if (i < 0 || Currencies.get( id ).signum() > 0) return false;
+		CurrencyLog.add( "remove", id, BigInteger.ZERO, null );
+		ids.remove( i );
+		names.remove( i );
+		tiers.remove( i );
+		values.remove( i );
+		colors.remove( i );
+		kinds.remove( i );
+		stamps.remove( i );
+		save();
+		Currencies.forget( id );
+		return true;
+	}
+
 	public static int tierOf( String id ) {
+		ensure();
 		for (int i = 0; i < ids.size(); i++) if (ids.get( i ).equals( id )) return tiers.get( i );
 		return -1;
 	}

@@ -44,11 +44,17 @@ public class Currencies {
 	}
 
 	public static CurrencyDef def( String id ) {
+		ensureLoaded();
 		return defs.get( id );
 	}
 
 	public static boolean isBuiltin( String id ) {
 		return GOLD.equals( id ) || ENERGY.equals( id ) || RUBY.equals( id );
+	}
+
+	public static void ensureLoaded() {
+		perm();
+		if (Dungeon.hero != null) CurrencyMarket.ensure();
 	}
 
 	public static int defaultColor( String id ) {
@@ -72,6 +78,7 @@ public class Currencies {
 	}
 
 	public static String displayName( String id ) {
+		ensureLoaded();
 		String key = "currency_" + id;
 		String text = Messages.get( Currencies.class, key );
 		if (text != null && !text.equals( Messages.NO_TEXT_FOUND )) return text;
@@ -84,11 +91,13 @@ public class Currencies {
 		if (GOLD.equals( id )) return 0xFFD700;
 		if (ENERGY.equals( id )) return 0x44CCFF;
 		if (RUBY.equals( id )) return 0xFF3355;
+		ensureLoaded();
 		CurrencyDef d = defs.get( id );
 		return d != null ? d.color : defaultColor( id );
 	}
 
 	public static int sprite( String id ) {
+		ensureLoaded();
 		CurrencyDef d = defs.get( id );
 		return d != null ? d.sprite : ItemSpriteSheet.GOLD;
 	}
@@ -134,6 +143,7 @@ public class Currencies {
 	}
 
 	public static boolean isPermanent( String id ) {
+		ensureLoaded();
 		if (isBuiltin( id )) return RUBY.equals( id );
 		CurrencyDef d = defs.get( id );
 		if (d != null) return d.permanent;
@@ -150,6 +160,8 @@ public class Currencies {
 
 	public static void set( String id, BigInteger value ) {
 		BigInteger v = value == null || value.signum() < 0 ? BigInteger.ZERO : value;
+		boolean logged = !isBuiltinTemp( id ) && !CurrencyLog.muted();
+		BigInteger before = logged ? get( id ) : null;
 		if (GOLD.equals( id )) {
 			Dungeon.gold = v;
 		} else if (ENERGY.equals( id )) {
@@ -164,6 +176,16 @@ public class Currencies {
 		} else {
 			run.put( id, v );
 		}
+		if (logged) logChange( id, before, v );
+	}
+
+	private static boolean isBuiltinTemp( String id ) {
+		return GOLD.equals( id ) || ENERGY.equals( id );
+	}
+
+	private static void logChange( String id, BigInteger before, BigInteger after ) {
+		BigInteger d = after.subtract( before );
+		if (d.signum() != 0) CurrencyLog.add( d.signum() > 0 ? "earn" : "spend", id, d.abs(), null );
 	}
 
 	public static void add( String id, BigInteger amount ) {
@@ -187,6 +209,7 @@ public class Currencies {
 	}
 
 	public static ArrayList<String> ids( boolean includeBuiltin, boolean includeZero ) {
+		ensureLoaded();
 		TreeSet<String> set = new TreeSet<>();
 		for (String id : defs.keySet()) set.add( id );
 		for (String id : run.keySet()) set.add( id );
@@ -227,6 +250,15 @@ public class Currencies {
 	public static void resetRun() {
 		run.clear();
 		CurrencyMarket.reset();
+	}
+
+	public static void forget( String id ) {
+		if (isBuiltin( id )) return;
+		HashMap<String, BigInteger> p = perm();
+		defs.remove( id );
+		run.remove( id );
+		p.remove( id );
+		savePermanent();
 	}
 
 	public static void reloadPermanent() {
