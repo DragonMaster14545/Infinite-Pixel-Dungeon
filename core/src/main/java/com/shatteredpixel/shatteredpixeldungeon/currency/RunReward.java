@@ -127,6 +127,7 @@ public class RunReward {
 		if (!win) return;
 		if (Dungeon.daily && !Dungeon.dailyReplay) grant( DAILY, Dungeon.seed );
 		if (Dungeon.weekly && !Dungeon.weeklyReplay) grant( WEEKLY, Dungeon.seed );
+		if (Dungeon.monthly && !Dungeon.monthlyReplay) grant( MONTHLY, Dungeon.seed );
 	}
 
 	public static String grant( int kind, long periodSeed ) {
