@@ -180,6 +180,7 @@ public abstract class Level implements Bundlable {
 	
 	public Feeling feeling = Feeling.NONE;
 	public String floorModText = null;
+	public String floorModData = null;
 	
 	public int entrance;
 	public int exit;
@@ -222,6 +223,8 @@ public abstract class Level implements Bundlable {
 	private static final String BLOBS		= "blobs";
 	private static final String FEELING		= "feeling";
 	private static final String FLOOR_MOD	= "floor_mod";
+	private static final String FLOOR_MOD_DATA	= "floor_mod_data";
+
 
 	public void create() {
 
@@ -456,9 +459,11 @@ public abstract class Level implements Bundlable {
 
 		feeling = bundle.getEnum( FEELING, Feeling.class );
 		floorModText = bundle.contains( FLOOR_MOD ) ? bundle.getString( FLOOR_MOD ) : null;
+		floorModData = bundle.contains( FLOOR_MOD_DATA ) ? bundle.getString( FLOOR_MOD_DATA ) : null;
 		if (feeling == Feeling.DARK) {
 			viewDistance = Math.round(5 * viewDistance / 8f);
 		}
+		FloorMod.restoreView( this );
 
 		if (bundle.contains( "mobs_to_spawn" )) {
 			for (Class<? extends Mob> mob : bundle.getClassArray("mobs_to_spawn")) {
@@ -497,6 +502,7 @@ public abstract class Level implements Bundlable {
 		bundle.put( BLOBS, blobs.values() );
 		bundle.put( FEELING, feeling );
 		if (floorModText != null) bundle.put( FLOOR_MOD, floorModText );
+		if (floorModData != null) bundle.put( FLOOR_MOD_DATA, floorModData );
 		bundle.put( "mobs_to_spawn", mobsToSpawn.toArray(new Class[0]));
 		bundle.put( "mobs_to_spawn_arena", mobsToSpawnArena.toArray(new Class[0]));
 		bundle.put( "respawner", respawner );
@@ -799,6 +805,7 @@ public abstract class Level implements Bundlable {
 		PathFinder.buildDistanceMap(Dungeon.hero.pos, BArray.or(passable, avoid, null));
 
 		Mob mob = createMob();
+		FloorMod.applyToSpawned( this, mob );
 		mob.state = mob.WANDERING;
 		int tries = 30;
 		do {

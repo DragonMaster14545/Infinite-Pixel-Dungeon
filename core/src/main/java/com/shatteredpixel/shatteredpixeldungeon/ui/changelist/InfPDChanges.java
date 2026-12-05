@@ -116,7 +116,8 @@ public class InfPDChanges {
 
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
                 "_-_ Equipments' value can now be multiplied by rarity\n" +
-                            "_-_ Revamped Battlepass UI and infinite tier rewards now changes items after each claim"
+                            "_-_ Revamped Battlepass UI and infinite tier rewards now changes items after each claim\n" +
+                            "_-_ Expanded Floor Mods on mobs, and mobs can now infinitely have modifiers within chance"
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
