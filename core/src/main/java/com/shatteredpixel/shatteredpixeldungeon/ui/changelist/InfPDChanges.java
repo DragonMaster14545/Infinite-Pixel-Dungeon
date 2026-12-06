@@ -127,7 +127,10 @@ public class InfPDChanges {
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
                 "_-_ Fixed some artifacts not charging at high levels with a ring of energy above +200B \n" +
-                            "_-_ Fixed Dance Dance blobs doesn't show"
+                            "_-_ Fixed Dance Dance blobs doesn't show its description\n" +
+                            "_-_ Fixed some refreshing windows crashes when clicking the invisible part of it\n" +
+                            "_-_ Fixed Ring of Might's incorrect description\n" +
+                            "_-_ Fixed Laserised enchantment doesn't descend into floors when defeating a boss with a weapon with its enchantment"
         ));
 
         changes = new ChangeInfo("A", false, "");
