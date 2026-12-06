@@ -260,6 +260,7 @@ public class GnollGeomancer extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		BigInteger hpBracket = HT.divide(BigInteger.valueOf(3));
 
 		BigInteger curbracket = HP.divide(hpBracket);
@@ -683,7 +684,7 @@ public class GnollGeomancer extends Mob {
 
 		Sample.INSTANCE.play(Assets.Sounds.MISS);
 		((MissileSprite)source.sprite.parent.recycle( MissileSprite.class )).
-				reset( from, rockPath.collisionPos, new GnollGeomancer.Boulder(), new Callback() {
+				reset( from, rockPath.collisionPos, new Boulder(), new Callback() {
 					@Override
 					public void call() {
 						Splash.at(rockPath.collisionPos, 0x555555, 15);
@@ -698,7 +699,7 @@ public class GnollGeomancer extends Mob {
 
 						if (ch != null && !(ch instanceof GnollGeomancer)){
 							BigInteger dmg = Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(6)), Dungeon.getCycleMultiplier(BigInteger.valueOf(12)));
-							ch.damage(dmg, new GnollGeomancer.Boulder());
+							ch.damage(dmg, new Boulder());
 
                             if (ch == Dungeon.hero){
                                 Statistics.questScores[2] -= 100;

@@ -439,6 +439,7 @@ public class YogDzewa extends Mob {
 
 	@Override
 	public void damage( BigInteger dmg, Object src ) {
+		if (!isAlive()) return;
 		BigInteger preHP = HP;
 		super.damage( dmg, src );
 

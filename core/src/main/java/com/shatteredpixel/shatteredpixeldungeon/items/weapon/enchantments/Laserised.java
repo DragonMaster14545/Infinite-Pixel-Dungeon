@@ -128,6 +128,7 @@ public class Laserised extends Weapon.Enchantment {
         }
 
         for (Char ch : chars) {
+            if (!ch.isAlive()) continue;
             ch.damage( damage, this );
             ch.sprite.centerEmitter().burst( PurpleParticle.BURST, Random.IntRange( 1, 2 ) );
             ch.sprite.flash();

@@ -477,6 +477,7 @@ public class DM300 extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		if (!BossHealthBar.isAssigned()){
 			notice();
 		}

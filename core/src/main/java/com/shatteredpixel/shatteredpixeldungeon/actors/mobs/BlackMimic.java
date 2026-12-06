@@ -528,6 +528,7 @@ public class BlackMimic extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		switch (pylonsActivated){
 			case 1: dmg = Big.trunc(Big.dec(dmg).multiply(Big.dec(0.66d))); break;
 			case 2: dmg = Big.trunc(Big.dec(dmg).multiply(Big.dec(0.33d))); break;

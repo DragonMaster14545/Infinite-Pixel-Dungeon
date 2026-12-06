@@ -460,6 +460,7 @@ public class DwarfKing extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		//hero counts as unarmed if they aren't attacking with a weapon and aren't benefiting from force
 		if (src == Dungeon.hero && (!RingOfForce.fightingUnarmed(Dungeon.hero) || Dungeon.hero.buff(RingOfForce.Force.class) != null)){
 			Statistics.qualifiedForBossChallengeBadge = false;

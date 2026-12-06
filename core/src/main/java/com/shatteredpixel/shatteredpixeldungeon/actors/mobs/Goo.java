@@ -269,6 +269,7 @@ public class Goo extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		if (!BossHealthBar.isAssigned()){
 			BossHealthBar.assignBoss( this );
 			Dungeon.level.seal();

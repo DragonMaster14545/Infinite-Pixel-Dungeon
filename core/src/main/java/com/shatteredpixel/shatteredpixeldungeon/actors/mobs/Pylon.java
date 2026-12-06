@@ -220,6 +220,7 @@ public class Pylon extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		if ((dmg.compareTo(BigInteger.valueOf(15 + Dungeon.cycle * 60L)) >= 0) && Dungeon.cycle < 2){
 			//takes 15/16/17/18/19/20 dmg at 15/17/20/24/29/36 incoming dmg
 			dmg = BigInteger.valueOf(14 + Dungeon.cycle * 60L + (int)(Math.sqrt(BigInteger.valueOf(8).multiply((dmg.subtract(BigInteger.valueOf(14)))).add(BigInteger.ONE).doubleValue()) - 1)/2);
