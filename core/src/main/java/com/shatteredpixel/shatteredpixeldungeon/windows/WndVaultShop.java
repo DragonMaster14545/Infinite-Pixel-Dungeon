@@ -190,6 +190,7 @@ public class WndVaultShop extends Window {
 	}
 
 	private void refresh() {
+		if (isDestroyed()) return;
 		title.text(Messages.get(WndVaultShop.class, "title", VaultStore.boxes().size(), link.slots()));
 		gold.text(Messages.get(WndVaultShop.class, "gold", Big.fmt(Dungeon.gold)));
 		energy.text(Messages.get(WndVaultShop.class, "energy", Big.fmt(Dungeon.energy)));

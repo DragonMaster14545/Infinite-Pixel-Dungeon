@@ -162,12 +162,14 @@ public class WndPrismBox extends Window {
 	}
 
 	private void updateInfo() {
+		if (isDestroyed()) return;
 		info.text(Messages.get(PrismBox.class, "info",
 				lock.lives(), lock.lockedCount(), lock.dialCount(), lock.attempts(),
 				lock.burning(), lock.hot(), lock.warm()));
 	}
 
 	private void refresh() {
+		if (isDestroyed()) return;
 		colorBlock.hardlight(lock.rgb());
 		hex.text(String.format("#%06X", lock.rgb()));
 

@@ -360,7 +360,7 @@ public class RenderedTextBlock extends Component {
 	}
 
 	private synchronized void build(){
-		if (tokens == null) return;
+		if (tokens == null || members == null) return;
 
 		clear();
 		words = new ArrayList<>();
@@ -521,7 +521,7 @@ public class RenderedTextBlock extends Component {
 	@Override
 	public void update(){
 		super.update();
-		if (wordEffect.isEmpty()) return;
+		if (wordEffect == null || wordEffect.isEmpty()) return;
 
 		animTime += Game.elapsed;
 

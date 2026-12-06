@@ -66,6 +66,7 @@ public class WndHardNotification extends WndTitledMessage{
 	@Override
 	public void update() {
 		super.update();
+		if (isDestroyed()) return;
 
 		incTime += Game.elapsed;
 		if (timeLeft <= 0 && !btnOkay.active){

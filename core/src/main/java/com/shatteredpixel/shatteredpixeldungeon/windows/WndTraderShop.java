@@ -138,6 +138,7 @@ public class WndTraderShop extends Window {
 	@Override
 	public void update() {
 		super.update();
+		if (isDestroyed()) return;
 
 		if (TraderStock.ensureCurrent()) {
 			GLog.i( Messages.get( this, "restocked" ) );
@@ -147,6 +148,7 @@ public class WndTraderShop extends Window {
 	}
 
 	private void updateTimer() {
+		if (isDestroyed()) return;
 		long seconds = ( TraderStock.msLeft() + 999 ) / 1000;
 		if (seconds == shownSeconds) return;
 		shownSeconds = seconds;
@@ -154,6 +156,7 @@ public class WndTraderShop extends Window {
 	}
 
 	private void refresh() {
+		if (isDestroyed()) return;
 		gold.text( Messages.get( this, "gold", Big.fmt(Dungeon.gold) ) );
 		energy.text( Messages.get( this, "energy", Big.fmt(Dungeon.energy) ) );
 		rubies.text( Messages.get( this, "ruby", Big.fmt(RubyBank.get()) ) );

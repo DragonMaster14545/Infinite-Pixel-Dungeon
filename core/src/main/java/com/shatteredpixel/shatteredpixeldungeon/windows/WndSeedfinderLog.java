@@ -205,6 +205,7 @@ public class WndSeedfinderLog extends WndTabbed {
     }
 
     private void updateText() {
+        if (isDestroyed()) return;
         if (selectedCategory == ITEMS) {
             text.text(result.main[selectedIndex+offset]);
         } else if (selectedCategory == ROOMS) {
@@ -214,6 +215,7 @@ public class WndSeedfinderLog extends WndTabbed {
     }
 
     private void updateTabs() {
+        if (isDestroyed()) return;
         if (!tabs.isEmpty()) {
             for (Tab tab : tabs) {
                 remove(tab);

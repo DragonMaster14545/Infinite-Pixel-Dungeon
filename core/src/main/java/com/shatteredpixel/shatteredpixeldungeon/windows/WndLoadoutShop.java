@@ -70,6 +70,7 @@ public class WndLoadoutShop extends Window {
         RedButton reroll = new RedButton(Messages.get(this, "reroll", Loadout.REROLL_COST)) {
             @Override
             public void onClick() {
+                if (isDestroyed()) return;
                 if (RubyBank.spend(java.math.BigInteger.valueOf(Loadout.REROLL_COST))) {
                     Loadout.reroll();
                     Sample.INSTANCE.play(Assets.Sounds.EVOKE);
@@ -85,13 +86,18 @@ public class WndLoadoutShop extends Window {
         RedButton close = new RedButton(Messages.get(this, "close")) {
             @Override
             public void onClick() {
-                hide();
+                WndLoadoutShop.this.hide();
             }
         };
         close.setRect(half + GAP, y, half, BTN_H);
         add(close);
 
         refresh();
+    }
+
+    @Override
+    public void onBackPressed() {
+        super.onBackPressed();
     }
 
     private static String safeTitle(Item item) {
@@ -125,6 +131,7 @@ public class WndLoadoutShop extends Window {
     @Override
     public void update() {
         super.update();
+        if (isDestroyed()) return;
         checkTimer += Game.elapsed;
         if (checkTimer >= 1f) {
             checkTimer = 0f;
@@ -137,6 +144,7 @@ public class WndLoadoutShop extends Window {
     }
 
     private void updateStatus() {
+        if (isDestroyed()) return;
         long ms = Loadout.msLeft();
         long hours = ms / 3600000L;
         long minutes = (ms % 3600000L) / 60000L;
@@ -145,6 +153,7 @@ public class WndLoadoutShop extends Window {
     }
 
     private void refresh() {
+        if (isDestroyed()) return;
         updateStatus();
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         content.clear();
@@ -175,6 +184,7 @@ public class WndLoadoutShop extends Window {
                     : Messages.get(this, "buy", Big.fmt(entry.price)), 7) {
                 @Override
                 public void onClick() {
+                    if (isDestroyed()) return;
                     String err;
                     try {
                         err = Loadout.buy(entry);

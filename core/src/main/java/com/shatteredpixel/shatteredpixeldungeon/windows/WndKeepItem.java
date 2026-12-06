@@ -95,6 +95,7 @@ public class WndKeepItem extends Window {
     }
 
     private void refresh() {
+        if (isDestroyed()) return;
         status.text(Messages.get(this, "status", Big.fmt(RubyBank.get()), keptNow, KeptItems.MAX_PER_ENDING));
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         content.clear();

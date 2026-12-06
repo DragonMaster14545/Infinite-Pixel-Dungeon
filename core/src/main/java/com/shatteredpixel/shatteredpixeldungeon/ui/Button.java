@@ -44,6 +44,7 @@ public class Button extends Component {
 	protected float pressTime;
 	protected boolean clickReady;
 
+	private boolean destroyed = false;
 	@Override
 	protected void createChildren() {
 		hotArea = new PointerArea( 0, 0, 0, 0 ) {
@@ -66,6 +67,7 @@ public class Button extends Component {
 			}
 			@Override
 			protected void onClick( PointerEvent event ) {
+				if (destroyed) return;
 				if (clickReady) {
 					killTooltip();
 					switch (event.button){
@@ -212,6 +214,7 @@ public class Button extends Component {
 	
 	@Override
 	public synchronized void destroy () {
+		destroyed = true;
 		super.destroy();
 		KeyEvent.removeKeyListener( keyListener );
 		killTooltip();

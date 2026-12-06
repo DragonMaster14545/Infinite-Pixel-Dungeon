@@ -60,6 +60,7 @@ public class WndKeptItems extends Window {
         RedButton all = new RedButton(Messages.get(this, "all")) {
             @Override
             public void onClick() {
+                if (isDestroyed()) return;
                 while (!KeptItems.stored().isEmpty()) claim(0);
                 hide();
             }
@@ -80,6 +81,7 @@ public class WndKeptItems extends Window {
     }
 
     private void claim(int index) {
+        if (isDestroyed()) return;
         Item item = KeptItems.take(index);
         if (item == null) return;
         item.keptBound = true;
@@ -89,6 +91,7 @@ public class WndKeptItems extends Window {
     }
 
     private void refresh() {
+        if (isDestroyed()) return;
         ArrayList<Item> list = KeptItems.stored();
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         content.clear();
@@ -114,6 +117,7 @@ public class WndKeptItems extends Window {
             RedButton btn = new RedButton(Messages.get(this, "claim"), 7) {
                 @Override
                 public void onClick() {
+                    if (isDestroyed()) return;
                     claim(index);
                     if (KeptItems.stored().isEmpty()) hide(); else refresh();
                 }

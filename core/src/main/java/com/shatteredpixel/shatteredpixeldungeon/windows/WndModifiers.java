@@ -156,6 +156,7 @@ public class WndModifiers extends Window {
     }
 
     private void rebuild(String newFilter) {
+        if (isDestroyed()) return;
         if (editable) Modifiers.saveToSettings();
         hide();
         ShatteredPixelDungeon.scene().addToFront(new WndModifiers(editable, newFilter));
@@ -204,6 +205,7 @@ public class WndModifiers extends Window {
     }
 
     private void refreshAll() {
+        if (isDestroyed()) return;
         for (Row row : rows) row.refresh();
         total.text(Messages.get(this, "total", Modifiers.multiplierText()));
         total.setPos(2, height - FOOTER + 4);

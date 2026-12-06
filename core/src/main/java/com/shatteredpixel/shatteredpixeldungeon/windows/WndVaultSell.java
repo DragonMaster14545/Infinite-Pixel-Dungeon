@@ -142,6 +142,7 @@ public class WndVaultSell extends Window {
 	}
 
 	private void refresh() {
+		if (isDestroyed()) return;
 		gold.text( Messages.get( this, "gold", Big.fmt(Dungeon.gold) ) );
 		energy.text( Messages.get( this, "energy", Big.fmt(Dungeon.energy) ) );
 

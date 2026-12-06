@@ -177,7 +177,14 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		offset(newXOfs, newYOfs);
 	}
 
+	private boolean destroyed = false;
+
+	public boolean isDestroyed() {
+		return destroyed;
+	}
+
 	public void hide() {
+		if (destroyed) return;
 		if (parent != null) {
 			parent.erase(this);
 		}
@@ -186,6 +193,8 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 	
 	@Override
 	public void destroy() {
+		if (destroyed) return;
+		destroyed = true;
 		super.destroy();
 		
 		Camera.remove( camera );

@@ -84,9 +84,9 @@ public class AmuletScene extends PixelScene {
 				btnExit.enable(false);
 				btnStay.enable(false);
 
-				WndKeepItem.offer(new Runnable() {
-					@Override
-					public void run() {
+				//WndKeepItem.offer(new Runnable() {
+					//@Override
+					//public void run() {
 						Dungeon.win( Amulet.class );
 						Dungeon.deleteGame( GamesInProgress.curSlot, true );
 						Badges.saveGlobal();
@@ -111,8 +111,8 @@ public class AmuletScene extends PixelScene {
 								new String[]{Assets.Music.THEME_2, Assets.Music.THEME_1},
 								new float[]{1, 1},
 								false);
-					}
-				});
+					//}
+				//});
 			}
 		};
 		btnExit.icon(new ItemSprite(ItemSpriteSheet.AMULET));
