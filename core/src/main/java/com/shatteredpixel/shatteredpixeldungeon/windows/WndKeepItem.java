@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
@@ -95,10 +96,19 @@ public class WndKeepItem extends Window {
     }
 
     private void refresh() {
+        ListRefresh.defer(this, new Runnable() {
+            @Override
+            public void run() {
+                build();
+            }
+        });
+    }
+
+    private void build() {
         if (isDestroyed()) return;
         status.text(Messages.get(this, "status", Big.fmt(RubyBank.get()), keptNow, KeptItems.MAX_PER_ENDING));
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
-        content.clear();
+        ListRefresh.clear(content);
         float cy = 0;
         for (final Item item : candidates) {
             ItemSlot slot = new ItemSlot(item) {

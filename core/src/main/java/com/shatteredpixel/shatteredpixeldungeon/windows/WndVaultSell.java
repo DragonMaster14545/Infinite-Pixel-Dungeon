@@ -21,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
@@ -142,12 +143,21 @@ public class WndVaultSell extends Window {
 	}
 
 	private void refresh() {
+	    ListRefresh.defer(this, new Runnable() {
+	        @Override
+	        public void run() {
+	            build();
+	        }
+	    });
+	}
+
+	private void build() {
 		if (isDestroyed()) return;
 		gold.text( Messages.get( this, "gold", Big.fmt(Dungeon.gold) ) );
 		energy.text( Messages.get( this, "energy", Big.fmt(Dungeon.energy) ) );
 
 		float scrollY = content.camera != null ? content.camera.scroll.y : 0;
-		content.clear();
+		ListRefresh.clear(content);
 		ArrayList<Item> items = sellable();
 
 		float cy = 0;

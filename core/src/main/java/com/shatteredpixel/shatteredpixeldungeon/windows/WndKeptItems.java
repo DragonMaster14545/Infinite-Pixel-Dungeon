@@ -10,6 +10,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.ui.Component;
@@ -91,10 +92,19 @@ public class WndKeptItems extends Window {
     }
 
     private void refresh() {
+        ListRefresh.defer(this, new Runnable() {
+            @Override
+            public void run() {
+                build();
+            }
+        });
+    }
+
+    private void build() {
         if (isDestroyed()) return;
         ArrayList<Item> list = KeptItems.stored();
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
-        content.clear();
+        ListRefresh.clear(content);
         float cy = 0;
         for (int i = 0; i < list.size(); i++) {
             final int index = i;

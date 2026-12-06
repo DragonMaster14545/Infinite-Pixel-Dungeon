@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
@@ -156,13 +157,22 @@ public class WndTraderShop extends Window {
 	}
 
 	private void refresh() {
+	    ListRefresh.defer(this, new Runnable() {
+	        @Override
+	        public void run() {
+	            build();
+	        }
+	    });
+	}
+
+	private void build() {
 		if (isDestroyed()) return;
 		gold.text( Messages.get( this, "gold", Big.fmt(Dungeon.gold) ) );
 		energy.text( Messages.get( this, "energy", Big.fmt(Dungeon.energy) ) );
 		rubies.text( Messages.get( this, "ruby", Big.fmt(RubyBank.get()) ) );
 
 		float scrollY = content.camera != null ? content.camera.scroll.y : 0;
-		content.clear();
+		ListRefresh.clear(content);
 		ArrayList<TraderStock.Offer> offers = TraderStock.offers();
 
 		float bw = ( WIDTH - GAP ) / 2f;

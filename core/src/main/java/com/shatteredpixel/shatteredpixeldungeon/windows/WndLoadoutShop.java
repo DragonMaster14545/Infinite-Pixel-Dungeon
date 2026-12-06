@@ -11,6 +11,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.watabou.noosa.Game;
@@ -153,10 +154,19 @@ public class WndLoadoutShop extends Window {
     }
 
     private void refresh() {
+        ListRefresh.defer(this, new Runnable() {
+            @Override
+            public void run() {
+                build();
+            }
+        });
+    }
+
+    private void build() {
         if (isDestroyed()) return;
         updateStatus();
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
-        content.clear();
+        ListRefresh.clear(content);
         ArrayList<Loadout.Entry> list = Loadout.stock();
         float cy = 0;
         for (final Loadout.Entry entry : list) {

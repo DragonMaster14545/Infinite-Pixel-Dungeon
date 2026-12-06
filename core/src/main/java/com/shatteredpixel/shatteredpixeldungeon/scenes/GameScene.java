@@ -582,9 +582,9 @@ public class GameScene extends PixelScene {
 			addToFront(new TrinketCatalyst.WndTrinket(cata));
 		}
 
-		//if (KeptItems.consumePending()) {
-		//	addToFront(new WndKeptItems());
-		//}
+		if (KeptItems.consumePending()) {
+			addToFront(new WndKeptItems());
+		}
 
 		if (Loadout.consumePending()) {
 			Loadout.deliver(Dungeon.hero);
