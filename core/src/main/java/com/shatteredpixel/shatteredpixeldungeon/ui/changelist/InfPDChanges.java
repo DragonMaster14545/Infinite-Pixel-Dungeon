@@ -22,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.SackOfHolding;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.UtilityBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.ExperienceBomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.emblem.CommonEmblem;
+import com.shatteredpixel.shatteredpixeldungeon.items.fishingrods.BasicFishingRod;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfDivineInspiration;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
@@ -82,6 +83,10 @@ public class InfPDChanges {
         changes = new ChangeInfo("B", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
+
+        changes.addButton( new ChangeButton(new BasicFishingRod(),
+                "You can now multicast fishing rods! This change allows you to farm more items in a short window period of time. The hook count increases every after 100 levels."
+        ));
 
         changes.addButton( new ChangeButton(Icons.get(Icons.CHALLENGE_COLOR), "Modifiers",
                 "We now added modifiers to the game! Aside from challenges, you can now have tweaks from your dungeon using modifiers, which typically changes your score multiplier (after all of the computations) depending on how difficult your set modifiers." +

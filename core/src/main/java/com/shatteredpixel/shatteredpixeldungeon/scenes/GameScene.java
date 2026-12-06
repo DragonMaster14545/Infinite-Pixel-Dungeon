@@ -1263,7 +1263,9 @@ private static float waterOfs = 0;
 	public static boolean interfaceBlockingHero(){
 		if (scene == null) return false;
 
-		if (showingWindow()) return true;
+		for (Gizmo g : scene.members){
+			if (g instanceof Window && ((Window) g).blocksInput()) return true;
+		}
 
 		if (scene.inventory != null && scene.inventory.isSelecting()){
 			return true;

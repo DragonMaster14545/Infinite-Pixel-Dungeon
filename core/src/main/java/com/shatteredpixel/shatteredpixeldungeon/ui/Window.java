@@ -183,6 +183,10 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		return destroyed;
 	}
 
+	public boolean blocksInput() {
+		return true;
+	}
+
 	public void hide() {
 		if (destroyed) return;
 		if (parent != null) {

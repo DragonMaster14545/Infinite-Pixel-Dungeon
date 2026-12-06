@@ -43,6 +43,7 @@ import java.util.Collection;
 
 public class Hook extends NPC {
     public int tries;
+    public int owner = 0;
     public ArrayList<Item> items = new ArrayList<>();
     public int tier = 1;
     public BigInteger power = BigInteger.ZERO;
@@ -58,6 +59,7 @@ public class Hook extends NPC {
     public void storeInBundle(Bundle bundle) {
         super.storeInBundle(bundle);
         bundle.put("tries", tries);
+        bundle.put("owner", owner);
         bundle.put("items", items);
         bundle.put("tier", tier);
         Big.put(bundle, "power", power);
@@ -67,6 +69,7 @@ public class Hook extends NPC {
     public void restoreFromBundle(Bundle bundle) {
         super.restoreFromBundle(bundle);
         tries = bundle.getInt("tries");
+        owner = bundle.getInt("owner");
         tier = bundle.getInt("tier");
         power = Big.getBig(bundle, "power");
         items = new ArrayList<>((Collection<Item>) ((Collection<?>) bundle.getCollection("items")));
