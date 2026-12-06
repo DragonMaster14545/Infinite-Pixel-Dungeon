@@ -84,10 +84,10 @@ public class RingOfMight extends Ring {
 	public String statsInfo() {
 		if (isIdentified()){
 			String info = Messages.get(this, "stats",
-					soloBuffedBonus().subtract(BigInteger.ONE), (soloBuffedBonus().subtract(BigInteger.ONE)).multiply(BigInteger.valueOf(2)));
+					soloBuffedBonus(), (soloBuffedBonus()).multiply(BigInteger.valueOf(2)));
 			if (isEquipped(Dungeon.hero) && (soloBuffedBonus().compareTo(combinedBuffedBonus(Dungeon.hero)) != 0)){
 				info += "\n\n" + Messages.get(this, "combined_stats",
-						combinedBuffedBonus(Dungeon.hero).subtract(BigInteger.ONE), (combinedBuffedBonus(Dungeon.hero).subtract(BigInteger.ONE)).multiply(BigInteger.valueOf(2)));
+						combinedBuffedBonus(Dungeon.hero), (combinedBuffedBonus(Dungeon.hero)).multiply(BigInteger.valueOf(2)));
 			}
 			return info;
 		} else {
@@ -97,14 +97,14 @@ public class RingOfMight extends Ring {
 
 	@Override
 	public String upgradeStat1(BigInteger level) {
-		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3))).subtract(BigInteger.ONE);
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
 		return level.add(BigInteger.ONE).toString();
 	}
 
 	@Override
 	public String upgradeStat2(BigInteger level) {
-		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3))).subtract(BigInteger.ONE);
-		return level.multiply(BigInteger.valueOf(2)).toString();
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return level.add(BigInteger.ONE).multiply(BigInteger.valueOf(2)).toString();
 	}
 
 	@Override
