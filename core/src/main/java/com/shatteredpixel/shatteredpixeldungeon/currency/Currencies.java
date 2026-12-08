@@ -233,12 +233,14 @@ public class Currencies {
 		}
 		bundle.put( "cur_ids", ids.toArray( new String[0] ) );
 		CurrencyMarket.store( bundle );
+		StockMarket.storeRun( bundle );
 	}
 
 	public static void restoreRun( Bundle bundle ) {
 		run.clear();
 		CurrencyMarket.reset();
 		CurrencyMarket.restore( bundle );
+		StockMarket.restoreRun( bundle );
 		String[] ids = bundle.contains( "cur_ids" ) ? bundle.getStringArray( "cur_ids" ) : null;
 		if (ids == null) return;
 		for (String id : ids) {
@@ -250,6 +252,7 @@ public class Currencies {
 	public static void resetRun() {
 		run.clear();
 		CurrencyMarket.reset();
+		StockMarket.resetRun();
 	}
 
 	public static void forget( String id ) {

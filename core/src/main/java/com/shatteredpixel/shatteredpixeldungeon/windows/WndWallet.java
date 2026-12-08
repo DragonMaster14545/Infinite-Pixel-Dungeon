@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import java.util.ArrayList;
 
 import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
+import com.shatteredpixel.shatteredpixeldungeon.currency.StockMarket;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -145,6 +146,28 @@ public class WndWallet extends Window {
 		};
 		log.setRect( 0, y, W, 14 );
 		add( log );
+		y += 14 + GAP;
+
+		RedButton stocksRun = new RedButton( Messages.get( this, "stocks_run" ), 7 ) {
+			@Override
+			public void onClick() {
+				hide();
+				GameScene.show( new WndStocks( StockMarket.RUN ) );
+			}
+		};
+		stocksRun.setRect( 0, y, W, 14 );
+		add( stocksRun );
+		y += 14 + GAP;
+
+		RedButton stocksPerm = new RedButton( Messages.get( this, "stocks_perm" ), 7 ) {
+			@Override
+			public void onClick() {
+				hide();
+				GameScene.show( new WndStocks( StockMarket.PERM ) );
+			}
+		};
+		stocksPerm.setRect( 0, y, W, 14 );
+		add( stocksPerm );
 		y += 14 + GAP;
 
 		resize( W, (int) y );

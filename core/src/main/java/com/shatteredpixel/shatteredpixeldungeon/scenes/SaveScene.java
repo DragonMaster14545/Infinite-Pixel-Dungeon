@@ -59,7 +59,11 @@ public class SaveScene extends PixelScene {
             "journal.dat",
             "badges.dat",
             "rankings.dat",
-            "wiki.dat"
+            "wiki.dat",
+            "stocks.dat",
+            "currencies.dat",
+            "currency_log.dat",
+            "vaultBoxes.dat"
     };
 
     private static final String EXPORT_BLOB_FILE = "save_export.txt";
