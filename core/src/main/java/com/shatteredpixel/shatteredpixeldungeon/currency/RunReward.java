@@ -180,6 +180,22 @@ public class RunReward {
 		return id;
 	}
 
+	public static boolean importDef( String id, String name, int tier, double value, int color, int kind, long stamp ) {
+		ensure();
+		if (id == null || id.isEmpty() || ids.contains( id )) return false;
+		if (tier < 0 || tier >= CurrencyMarket.TIER_SPRITE.length) return false;
+		ids.add( id );
+		names.add( name == null || name.isEmpty() ? id : name );
+		tiers.add( tier );
+		values.add( value );
+		colors.add( color & 0xFFFFFF );
+		kinds.add( kind );
+		stamps.add( stamp );
+		define( ids.size() - 1 );
+		save();
+		return true;
+	}
+
 	public static int kindOf( String id ) {
 		ensure();
 		int i = ids.indexOf( id );

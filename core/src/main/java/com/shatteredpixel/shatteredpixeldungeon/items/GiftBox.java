@@ -20,7 +20,10 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndCurrencyPick;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndTextInput;
+import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
@@ -40,6 +43,8 @@ import java.util.UUID;
 public class GiftBox extends ShulkerBox {
 
 	public static final String AC_SHARE = "SHARE";
+	public static final String AC_CURRENCY = "CURRENCY";
+	private static final String PACK = "giftpack_";
 
 	private static final String MAGIC = "InfPD";
 	private static final String CLIP = "InfPD:";
@@ -51,6 +56,7 @@ public class GiftBox extends ShulkerBox {
 	public static final long POINTS_PER_RUBY = 20;
 
 	private String giftId = newGiftId();
+	private GiftPack pack = new GiftPack();
 
 
 	public BigInteger rubyCost() {
@@ -71,6 +77,7 @@ public class GiftBox extends ShulkerBox {
 	@Override
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
+		actions.add( AC_CURRENCY );
 		if (hero.belongings.backpack.contains( this )) actions.add( AC_SHARE );
 		return actions;
 	}
@@ -79,6 +86,10 @@ public class GiftBox extends ShulkerBox {
 	public void execute( Hero hero, String action ) {
 		if (action.equals( AC_SHARE )) {
 			share( hero );
+			return;
+		}
+		if (action.equals( AC_CURRENCY )) {
+			currencyMenu();
 			return;
 		}
 		super.execute( hero, action );
@@ -127,7 +138,10 @@ public class GiftBox extends ShulkerBox {
     @Override
 	public Item duplicate() {
 		GiftBox dupe = (GiftBox) super.duplicate();
-		if (dupe != null) dupe.giftId = newGiftId();
+		if (dupe != null) {
+			dupe.giftId = newGiftId();
+			dupe.pack = new GiftPack();
+		}
 		return dupe;
 	}
 
@@ -136,6 +150,7 @@ public class GiftBox extends ShulkerBox {
 		super.storeInBundle( bundle );
 		bundle.put( "gift_id", giftId );
 		bundle.put( "gifted", boxGifted );
+		pack.store( bundle, PACK );
 	}
 
 	@Override
@@ -143,6 +158,7 @@ public class GiftBox extends ShulkerBox {
 		super.restoreFromBundle( bundle );
 		if (bundle.contains( "gift_id" )) giftId = bundle.getString( "gift_id" );
 		if (bundle.contains( "gifted" )) boxGifted = bundle.getBoolean( "gifted" );
+		pack.restore( bundle, PACK );
 	}
 
 	public static boolean isEquipment( Item item ) {
@@ -230,6 +246,7 @@ public class GiftBox extends ShulkerBox {
 		b.put( "boxid", boxId );
 		b.put( "custom_color", customColor );
 		b.put( "color", color );
+		pack.store( b, PACK );
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
         Bundle.write( b, out, false );
         return seal( new String( out.toByteArray(), StandardCharsets.UTF_8 ) );
@@ -238,6 +255,7 @@ public class GiftBox extends ShulkerBox {
 	private void destroy( Hero hero ) {
 		for (Item i : new ArrayList<>( contents )) Dungeon.quickslot.clearItem( i );
 		contents.clear();
+		pack.clear();
 		pinned = 0;
 		Bag owner = ownerOf( hero.belongings.backpack );
 		if (owner != null) detachAll( owner );
@@ -256,7 +274,7 @@ public class GiftBox extends ShulkerBox {
 	}
 
 	private void share( final Hero hero ) {
-		if (DeviceCompat.isDebug()) {
+		if (!DeviceCompat.isDebug()) {
 			GLog.i( Messages.get( GiftBox.class, "debug_build" ) );
 			return;
 		}
@@ -264,7 +282,7 @@ public class GiftBox extends ShulkerBox {
 			GLog.i( "This box is already redeemed, why do you want sharing it again?" );
 			return;
 		}
-		if (contents.isEmpty()) {
+		if (contents.isEmpty() && pack.isEmpty()) {
 			GLog.i( Messages.get( GiftBox.class, "share_empty" ) );
 			return;
 		}
@@ -406,6 +424,7 @@ public class GiftBox extends ShulkerBox {
 			box.customColor = b.getBoolean("custom_color");
 			box.color = b.getInt("color");
 			box.boxGifted = true;
+			box.pack.restore( b, PACK );
 			if (id == null || id.isEmpty()) throw new IOException();
 			for (Bundlable x : b.getCollection( "items" ) ) {
 				if (x instanceof Item && !( x instanceof Bag ) && !( x instanceof ShulkerBox )) {
@@ -418,7 +437,7 @@ public class GiftBox extends ShulkerBox {
 			GLog.w( Messages.get( GiftBox.class, "redeem_bad" ) );
 			return;
 		}
-		if (box.contents.isEmpty()) {
+		if (box.contents.isEmpty() && box.pack.isEmpty()) {
 			GLog.w( Messages.get( GiftBox.class, "redeem_bad" ) );
 			return;
 		}
@@ -441,6 +460,102 @@ public class GiftBox extends ShulkerBox {
 		VaultStore.sync();
 		GLog.p( Messages.get( GiftBox.class, "redeem_done", box.contents.size() ) );
 		if (after != null) after.run();
+	}
+
+	private void currencyMenu() {
+		final GiftBox self = this;
+		if (boxGifted) {
+			if (pack.isEmpty()) {
+				GLog.i( Messages.get( GiftBox.class, "currency_none" ) );
+				return;
+			}
+			GameScene.show( new WndOptions( Messages.get( GiftBox.class, "currency_title" ),
+					Messages.get( GiftBox.class, "currency_body_claim" ) + "\n\n" + pack.summary(),
+					Messages.get( GiftBox.class, "currency_claim" ),
+					Messages.get( GiftBox.class, "currency_close" ) ) {
+				@Override
+				protected void onSelect( int index ) {
+					if (index != 0) return;
+					int n = self.pack.claimAll();
+					GLog.p( Messages.get( GiftBox.class, "currency_claimed", n ) );
+					if (!self.pack.isEmpty()) GLog.w( Messages.get( GiftBox.class, "currency_left" ) );
+				}
+			} );
+			return;
+		}
+		String body = Messages.get( GiftBox.class, "currency_body_edit" );
+		if (!pack.isEmpty()) body += "\n\n" + pack.summary();
+		GameScene.show( new WndOptions( Messages.get( GiftBox.class, "currency_title" ), body,
+				Messages.get( GiftBox.class, "currency_add" ),
+				Messages.get( GiftBox.class, "currency_return" ),
+				Messages.get( GiftBox.class, "currency_close" ) ) {
+			@Override
+			protected void onSelect( int index ) {
+				if (index == 0) {
+					self.pickCurrency();
+				} else if (index == 1) {
+					if (self.pack.isEmpty()) return;
+					self.pack.returnAll();
+					GLog.i( Messages.get( GiftBox.class, "currency_returned" ) );
+				}
+			}
+		} );
+	}
+
+	private void pickCurrency() {
+		final GiftBox self = this;
+		ArrayList<WndCurrencyPick.Option> options = new ArrayList<>();
+		for (String id : Currencies.ids( true, false )) {
+			WndCurrencyPick.Option o = new WndCurrencyPick.Option();
+			o.id = id;
+			o.color = Currencies.color( id );
+			o.enabled = true;
+			o.label = Messages.get( GiftBox.class, "pick_row", Currencies.displayName( id ),
+					Big.fmt( Currencies.get( id ) ), Big.fmt( pack.amountOf( id ) ) );
+			options.add( o );
+		}
+		GameScene.show( new WndCurrencyPick( Messages.get( GiftBox.class, "pick_title" ),
+				Messages.get( GiftBox.class, "pick_body" ), options, new WndCurrencyPick.Picker() {
+			@Override
+			public void onPick( final String id ) {
+				self.askAmount( id );
+			}
+		} ) );
+	}
+
+	private void askAmount( final String id ) {
+		final GiftBox self = this;
+		final BigInteger held = Currencies.get( id );
+		GameScene.show( new WndTextInput( Currencies.displayName( id ),
+				Messages.get( GiftBox.class, "amount_body", Big.fmt( held ) ), "", 40, false,
+				Messages.get( GiftBox.class, "amount_ok" ), Messages.get( GiftBox.class, "amount_cancel" ) ) {
+			@Override
+			public void onSelect( boolean positive, String text ) {
+				if (!positive || text == null) return;
+				BigInteger amount;
+				String t = text.trim();
+				try {
+					amount = t.equalsIgnoreCase( Messages.get( GiftBox.class, "amount_all" ) ) ? held : Big.parse( t );
+				} catch (RuntimeException e) {
+					GLog.w( Messages.get( GiftBox.class, "amount_bad" ) );
+					return;
+				}
+				if (amount.signum() <= 0) {
+					GLog.w( Messages.get( GiftBox.class, "amount_bad" ) );
+					return;
+				}
+				if (!Currencies.canAfford( id, amount )) {
+					GLog.w( Messages.get( GiftBox.class, "amount_poor", Big.fmt( held ) ) );
+					return;
+				}
+				if (!self.pack.add( id, amount )) {
+					GLog.w( Messages.get( GiftBox.class, "pack_full" ) );
+					return;
+				}
+				Currencies.spend( id, amount );
+				GLog.p( Messages.get( GiftBox.class, "currency_added", Currencies.fmt( id, amount ) ) );
+			}
+		} );
 	}
 
 	private void add( Item item ) {
