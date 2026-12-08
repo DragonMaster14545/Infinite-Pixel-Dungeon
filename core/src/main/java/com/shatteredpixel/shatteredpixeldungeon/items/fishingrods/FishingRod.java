@@ -96,8 +96,8 @@ public abstract class FishingRod extends Item {
     }
 
     public int maxCasts() {
-        int extra = Big.toInt(BigInteger.valueOf(3).min(level().divide(BigInteger.valueOf(100))));
-        return 12 + extra;
+        int extra = Big.toInt(BigInteger.valueOf(27).min(level().divide(BigInteger.valueOf(100))));
+        return 3 + extra;
     }
 
     public boolean canCast() {
@@ -122,11 +122,6 @@ public abstract class FishingRod extends Item {
         if (count > 0) actions.add(AC_UNCAST);
         actions.add(AC_RODS);
         return actions;
-    }
-
-    @Override
-    public String defaultAction() {
-        return canCast() ? AC_CAST : AC_UNCAST;
     }
 
     public double fishingPower(){

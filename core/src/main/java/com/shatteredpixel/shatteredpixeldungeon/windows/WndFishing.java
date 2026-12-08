@@ -30,10 +30,14 @@ public class WndFishing extends Window {
 	private static final int TITLE_H = 12;
 	private static final int TOOLBAR = 28;
 	private static final int SCREEN_MARGIN = 3;
+	private static final int MAX_HOOK_ROWS = 3;
+	private static final int ARROW_W = 18;
 
 	private static WndFishing INSTANCE = null;
+	private static int selected = 0;
 
 	private ScrollPane pane;
+	private int paneY;
 	private int viewH;
 
 	public static void open() {
@@ -60,35 +64,68 @@ public class WndFishing extends Window {
 		PixelScene.align( title );
 		add( title );
 
-		pane = new ScrollPane( new Component() );
-		add( pane );
-		Component content = pane.content();
-		int y = 0;
-
 		final Hero hero = Dungeon.hero;
-		ArrayList<FishingRod> rods = FishingRod.rods( hero );
+		final ArrayList<FishingRod> rods = FishingRod.rods( hero );
+		if (selected >= rods.size()) selected = rods.size() - 1;
+		if (selected < 0) selected = 0;
+
+		int y = TITLE_H;
+		int hookBottom;
 
 		if (rods.isEmpty()) {
 			RenderedTextBlock none = PixelScene.renderTextBlock( Messages.get( this, "none" ), 6 );
 			none.maxWidth( WIDTH );
 			none.setPos( 0, y );
-			content.add( none );
+			add( none );
 			y = (int) Math.ceil( none.bottom() ) + GAP;
-		}
+			paneY = y;
+			viewH = 0;
+			hookBottom = y;
+		} else {
+			final FishingRod rod = rods.get( selected );
 
-		final int third = (WIDTH - GAP * 2) / 3;
-		final int x1 = third + GAP;
-		final int x2 = (third + GAP) * 2;
-		final int hookSpacing = (WIDTH - HOOK_W * HOOKS_PER_ROW) / (HOOKS_PER_ROW - 1);
+			RedButton prev = new RedButton( "<", 7 ) {
+				@Override
+				public void onClick() {
+					selected = (selected + rods.size() - 1) % rods.size();
+					refresh();
+				}
+			};
+			prev.enable( rods.size() > 1 );
+			prev.setRect( 0, y, ARROW_W, BTN_H );
+			add( prev );
 
-		for (final FishingRod rod : rods) {
+			RedButton next = new RedButton( ">", 7 ) {
+				@Override
+				public void onClick() {
+					selected = (selected + 1) % rods.size();
+					refresh();
+				}
+			};
+			next.enable( rods.size() > 1 );
+			next.setRect( WIDTH - ARROW_W, y, ARROW_W, BTN_H );
+			add( next );
+
 			RenderedTextBlock name = PixelScene.renderTextBlock(
-					Messages.get( this, "rod", rod.name(), rod.castCount(), rod.maxCasts() ), 6 );
-			name.maxWidth( WIDTH );
-			name.setPos( 0, y );
+					Messages.get( this, "pick", rod.name(), selected + 1, rods.size() ), 6 );
+			name.maxWidth( WIDTH - ARROW_W * 2 - GAP * 2 );
+			name.setPos( ARROW_W + GAP + (int) ((WIDTH - ARROW_W * 2 - GAP * 2 - name.width()) / 2f),
+					y + (BTN_H - name.height()) / 2f );
 			PixelScene.align( name );
-			content.add( name );
-			y = (int) Math.ceil( name.bottom() ) + GAP;
+			add( name );
+			y += BTN_H + GAP;
+
+			RenderedTextBlock info = PixelScene.renderTextBlock(
+					Messages.get( this, "rod", rod.name(), rod.castCount(), rod.maxCasts() ), 6 );
+			info.maxWidth( WIDTH );
+			info.setPos( 0, y );
+			PixelScene.align( info );
+			add( info );
+			y = (int) Math.ceil( info.bottom() ) + GAP;
+
+			final int third = (WIDTH - GAP * 2) / 3;
+			final int x1 = third + GAP;
+			final int x2 = (third + GAP) * 2;
 
 			RedButton cast = new RedButton( Messages.get( this, "cast" ), 6 ) {
 				@Override
@@ -99,7 +136,7 @@ public class WndFishing extends Window {
 			};
 			cast.enable( rod.canCast() );
 			cast.setRect( 0, y, third, BTN_H );
-			content.add( cast );
+			add( cast );
 
 			RedButton bites = new RedButton( Messages.get( this, "bites" ), 6 ) {
 				@Override
@@ -110,7 +147,7 @@ public class WndFishing extends Window {
 			};
 			bites.enable( hasBite( rod ) );
 			bites.setRect( x1, y, third, BTN_H );
-			content.add( bites );
+			add( bites );
 
 			RedButton all = new RedButton( Messages.get( this, "reel_all" ), 6 ) {
 				@Override
@@ -121,9 +158,13 @@ public class WndFishing extends Window {
 			};
 			all.enable( rod.castCount() > 0 );
 			all.setRect( x2, y, WIDTH - x2, BTN_H );
-			content.add( all );
+			add( all );
 			y += BTN_H + GAP;
 
+			pane = new ScrollPane( new Component() );
+			add( pane );
+			Component content = pane.content();
+			final int hookSpacing = (WIDTH - HOOK_W * HOOKS_PER_ROW) / (HOOKS_PER_ROW - 1);
 			ArrayList<Hook> hooks = rod.ownHooks();
 			for (int i = 0; i < hooks.size(); i++) {
 				final Hook h = hooks.get( i );
@@ -137,22 +178,22 @@ public class WndFishing extends Window {
 				};
 				if (bite) hb.textColor( 0xFFFF44 );
 				hb.setRect( (i % HOOKS_PER_ROW) * (HOOK_W + hookSpacing),
-						y + (i / HOOKS_PER_ROW) * (BTN_H + GAP), HOOK_W, BTN_H );
+						(i / HOOKS_PER_ROW) * (BTN_H + GAP), HOOK_W, BTN_H );
 				content.add( hb );
 			}
-			if (!hooks.isEmpty()) {
-				y += ((hooks.size() + HOOKS_PER_ROW - 1) / HOOKS_PER_ROW) * (BTN_H + GAP);
-			}
-			y += GAP * 2;
+			int rows = (hooks.size() + HOOKS_PER_ROW - 1) / HOOKS_PER_ROW;
+			int fullH = rows * (BTN_H + GAP);
+			content.setSize( WIDTH, fullH );
+
+			int footer = GAP + BTN_H + 2;
+			int maxH = (int) PixelScene.uiCamera.height - TOOLBAR - SCREEN_MARGIN - chrome.marginVer() - y - footer;
+			viewH = Math.max( 0, Math.min( Math.min( fullH, MAX_HOOK_ROWS * (BTN_H + GAP) ), maxH ) );
+			paneY = y;
+			hookBottom = y + viewH;
+			if (viewH == 0) pane.visible = false;
 		}
 
-		content.setSize( WIDTH, y );
-
-		int footer = GAP + BTN_H + 2;
-		int maxH = (int) PixelScene.uiCamera.height - TOOLBAR - SCREEN_MARGIN - chrome.marginVer() - TITLE_H - footer;
-		viewH = Math.max( BTN_H * 3, Math.min( y, maxH ) );
-
-		int bottom = TITLE_H + viewH + GAP;
+		int bottom = hookBottom + GAP;
 		int half = (WIDTH - GAP) / 2;
 
 		RedButton reelEverything = new RedButton( Messages.get( this, "reel_everything" ), 6 ) {
@@ -181,15 +222,17 @@ public class WndFishing extends Window {
 		boundOffsetWithMargin( SCREEN_MARGIN );
 		fitBlocker();
 
-		pane.setRect( 0, TITLE_H, WIDTH, viewH );
-		if (scroll > 0) pane.scrollTo( 0, scroll );
+		if (pane != null) {
+			pane.setRect( 0, paneY, WIDTH, viewH );
+			if (scroll > 0) pane.scrollTo( 0, scroll );
+		}
 	}
 
 	@Override
 	public void offset( int xOffset, int yOffset ) {
 		super.offset( xOffset, yOffset );
 		fitBlocker();
-		if (pane != null) pane.setRect( 0, TITLE_H, WIDTH, viewH );
+		if (pane != null) pane.setRect( 0, paneY, WIDTH, viewH );
 	}
 
 	private void fitBlocker() {
