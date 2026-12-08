@@ -80,6 +80,25 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes = new ChangeInfo("C", false, "");
+        changes.hardlight(0x00FFFF);
+        changeInfos.add(changes);
+
+        changes.addButton( new ChangeButton(Icons.get(Icons.TALENT), "Stock Market",
+                "You can now invest your currencies (rubies and run currencies) to maximize gain. The stocks run in real time and locally stored on your device."
+                ));
+
+        changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
+                "_-_ Furtherly improved the big int calculations\n" +
+                        "_-_ Made hero level big int\n" +
+                        "_-_ Added an ability to gift currencies in the gift box"
+        ));
+
+        changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
+                "_-_ Fixed unclickable categories in wiki\n"
+        ));
+
+
         changes = new ChangeInfo("B", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
