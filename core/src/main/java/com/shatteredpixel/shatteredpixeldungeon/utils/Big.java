@@ -33,17 +33,91 @@ public final class Big {
 	}
 
 	public static float ratio(BigInteger a, BigInteger b){
-		if (b.signum() == 0) return 0f;
-		if (a.bitLength() < 53 && b.bitLength() < 53) return (float) ((double) a.longValue() / (double) b.longValue());
-		return new BigDecimal(a).divide(new BigDecimal(b), MC).floatValue();
+		return (float) ratioD(a, b);
+	}
+
+	public static double ratioD(BigInteger a, BigInteger b){
+		if (b.signum() == 0) return 0d;
+		int ab = a.bitLength(), bb = b.bitLength();
+		if (ab < 53 && bb < 53) return (double) a.longValue() / (double) b.longValue();
+		int sh = Math.max(ab, bb) - 960;
+		if (sh > 0){
+			a = a.shiftRight(sh);
+			b = b.shiftRight(sh);
+			if (b.signum() == 0) return a.signum() == 0 ? 0d : Double.MAX_VALUE * a.signum();
+		}
+		return a.doubleValue() / b.doubleValue();
+	}
+
+	public static int satInt(BigInteger b){
+		if (b.bitLength() < 32) return b.intValue();
+		return b.signum() > 0 ? Integer.MAX_VALUE : Integer.MIN_VALUE;
+	}
+
+	public static BigInteger isqrt(BigInteger n){
+		if (n.signum() <= 0) return BigInteger.ZERO;
+		if (n.bitLength() < 63) return BigInteger.valueOf((long) Math.floor(Math.sqrt((double) n.longValue())));
+		BigInteger x = BigInteger.ONE.shiftLeft((n.bitLength() + 1) / 2);
+		while (true){
+			BigInteger y = x.add(n.divide(x)).shiftRight(1);
+			if (y.compareTo(x) >= 0) break;
+			x = y;
+		}
+		while (x.multiply(x).compareTo(n) > 0) x = x.subtract(BigInteger.ONE);
+		while (x.add(BigInteger.ONE).multiply(x.add(BigInteger.ONE)).compareTo(n) <= 0) x = x.add(BigInteger.ONE);
+		return x;
 	}
 
 	private static final String[] SUF = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"};
 
+	private static final int FMT_CACHE = 24;
+	private static final BigInteger[] fmtKeys = new BigInteger[FMT_CACHE];
+	private static final String[] fmtVals = new String[FMT_CACHE];
+	private static int fmtNext = 0;
+	private static final double LOG10_2 = Math.log10(2d);
+
 	public static String fmt(BigInteger v){
 		if (v == null) return "0";
+		for (int i = 0; i < FMT_CACHE; i++){
+			if (fmtKeys[i] == v) return fmtVals[i];
+		}
+		String out = fmtUncached(v);
+		fmtKeys[fmtNext] = v;
+		fmtVals[fmtNext] = out;
+		fmtNext = (fmtNext + 1) % FMT_CACHE;
+		return out;
+	}
+
+	private static String fmtUncached(BigInteger v){
 		String sign = v.signum() < 0 ? "-" : "";
-		String s = v.abs().toString();
+		int bl = v.bitLength();
+		if (bl < 200) return fromDigits(sign, v.abs().toString());
+		int shift = bl - 62;
+		long top = v.abs().shiftRight(shift).longValue();
+		double lg = Math.log10((double) top) + shift * LOG10_2;
+		int e10 = (int) Math.floor(lg);
+		double mant = Math.pow(10d, lg - e10);
+		if (mant < 1d){ mant *= 10d; e10--; }
+		if (mant >= 10d){ mant /= 10d; e10++; }
+		int three = (int) Math.min(999d, Math.max(100d, Math.floor(mant * 100d)));
+		return sign + head( Integer.toString(three), e10 );
+	}
+
+	private static String head(String three, int e10){
+		int idx = e10 / 3;
+		if (idx < SUF.length){
+			int lead = e10 - 3 * idx + 1;
+			String m = three.substring(0, lead);
+			int e = three.length();
+			while (e > lead && three.charAt(e - 1) == '0') e--;
+			String f = three.substring(lead, e);
+			if (!f.isEmpty()) m += "." + f;
+			return m + SUF[idx];
+		}
+		return three.charAt(0) + "." + three.substring(1, 3) + "e" + e10;
+	}
+
+	private static String fromDigits(String sign, String s){
 		int len = s.length();
 		if (len <= 4) return sign + s;
 		int idx = (len - 1) / 3;
@@ -81,7 +155,7 @@ public final class Big {
 		if (!any) return t;
 		java.util.regex.Matcher m = NUM.matcher(t);
 		StringBuffer sb = new StringBuffer();
-		while (m.find()) m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(fmt(new BigInteger(m.group()))));
+		while (m.find()) m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(fromDigits("", m.group())));
 		m.appendTail(sb);
 		return sb.toString();
 	}

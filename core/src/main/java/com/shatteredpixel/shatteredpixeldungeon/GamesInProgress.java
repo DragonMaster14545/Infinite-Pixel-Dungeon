@@ -161,7 +161,7 @@ public class GamesInProgress {
         info.monthly = Dungeon.monthly;
         info.monthlyReplay = Dungeon.monthlyReplay;
 		
-		info.level = Dungeon.hero.lvl;
+		info.level = Dungeon.hero.level;
 		info.str = Dungeon.hero.STR;
 		info.strBonus = Dungeon.hero.STR() - Dungeon.hero.STR;
 		info.exp = Dungeon.hero.exp;
@@ -205,7 +205,7 @@ public class GamesInProgress {
         public boolean monthly;
         public boolean monthlyReplay;
 
-		public int level;
+		public BigInteger level;
 		public int str;
 		public int strBonus;
 		public BigInteger exp = BigInteger.ZERO;
@@ -224,7 +224,7 @@ public class GamesInProgress {
         @Override
         public int compare(Info lhs, Info rhs ) {
             if (rhs.level != lhs.level){
-                return (int)Math.signum( rhs.level - lhs.level );
+                return rhs.level.subtract(lhs.level).signum();
             } else {
                 return lastPlayedComparator.compare(lhs, rhs);
             }

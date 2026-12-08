@@ -154,12 +154,16 @@ public class WndHero extends WndTabbed {
 
 			IconTitle title = new IconTitle();
 			title.icon( HeroSprite.avatar(hero) );
+			String levelFix = hero.level.bitLength() < 31 ? null : Big.fmt( hero.level );
+			String titleText;
 			if (hero.name().equals(hero.className()))
-				title.label( Messages.get(this, "title", hero.lvl, hero.className() ).toUpperCase( Locale.ENGLISH ) );
+				titleText = Messages.get(this, "title", hero.lvl, hero.className() ).toUpperCase( Locale.ENGLISH );
             else if (!Hero.customHeroName.isEmpty())
-                title.label( Messages.get(this, "title_2", hero.lvl, hero.name() ).toUpperCase( Locale.ENGLISH ) );
+                titleText = Messages.get(this, "title_2", hero.lvl, hero.name() ).toUpperCase( Locale.ENGLISH );
 			else
-				title.label((hero.name() + "\n" + Messages.get(this, "title", hero.lvl, hero.className())).toUpperCase(Locale.ENGLISH));
+				titleText = (hero.name() + "\n" + Messages.get(this, "title", hero.lvl, hero.className())).toUpperCase(Locale.ENGLISH);
+			if (levelFix != null) titleText = titleText.replace( Integer.toString( Integer.MAX_VALUE ), levelFix.toUpperCase( Locale.ENGLISH ) );
+			title.label( titleText );
 			title.color(Window.TITLE_COLOR);
 			title.setRect( 0, 0, bx - 2, 0 );
 			add(title);

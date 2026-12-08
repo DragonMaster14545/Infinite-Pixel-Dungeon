@@ -34,6 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.*;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndGameInProgress;
 import com.watabou.noosa.BitmapText;
@@ -280,7 +281,7 @@ public class StartScene extends PixelScene {
 				depth.text(Integer.toString(info.depth));
 				depth.measure();
 				
-				level.text(Integer.toString(info.level));
+				level.text(Big.fmt(info.level));
 				level.measure();
 
 				if (info.cycle != 0){

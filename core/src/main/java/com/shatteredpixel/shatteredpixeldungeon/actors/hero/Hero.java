@@ -271,7 +271,18 @@ public class Hero extends Char {
 	
 	public float awareness;
 	
+	public BigInteger level = BigInteger.ONE;
 	public int lvl = 1;
+
+	public void setLevel( BigInteger value ){
+		if (value.signum() <= 0) value = BigInteger.ONE;
+		level = value;
+		lvl = Big.satInt( value );
+	}
+
+	private static int satAdd( int base, BigInteger add ){
+		return Big.satInt( BigInteger.valueOf( base ).add( add ) );
+	}
 	public BigInteger exp = BigInteger.ZERO;
 	public BigInteger totalExp = BigInteger.ZERO;
     public BigInteger totalExp_Transmutation = BigInteger.ZERO;
@@ -327,7 +338,7 @@ public class Hero extends Char {
 	public void updateHT( boolean boostHP ){
 		BigInteger curHT = HT;
 
-		HT = Modifiers.baseHt(lvl, HTBoost);
+		HT = Modifiers.baseHt(level, HTBoost);
 		HT = HT.add(BigInteger.valueOf(RingOfMight.HTMultiplier(this)));
 		
 		if (buff(ElixirOfMight.HTBoost.class) != null){
@@ -374,6 +385,7 @@ public class Hero extends Char {
 	private static final String DEFENSE		= "defenseSkill";
 	private static final String STRENGTH	= "STR";
 	private static final String LEVEL		= "lvl";
+	private static final String LEVEL_BIG	= "level_big";
 	private static final String EXPERIENCE	= "exp";
     private static final String TOTAL_EXPERIENCE	= "totalExp";
     private static final String TOTAL_EXPERIENCE_TRANSMUTATION	= "totalExpT";
@@ -400,6 +412,7 @@ public class Hero extends Char {
 		bundle.put( STRENGTH, STR );
 		
 		bundle.put( LEVEL, lvl );
+		Big.put( bundle, LEVEL_BIG, level );
 		Big.put(bundle, EXPERIENCE, exp);
 		Big.put(bundle, TOTAL_EXPERIENCE, totalExp);
         Big.put(bundle, TOTAL_EXPERIENCE_TRANSMUTATION, totalExp_Transmutation);
@@ -419,7 +432,11 @@ public class Hero extends Char {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 
-		lvl = bundle.getInt( LEVEL );
+		if (bundle.contains( LEVEL_BIG )) {
+			setLevel( Big.getBig( bundle, LEVEL_BIG ) );
+		} else {
+			setLevel( BigInteger.valueOf( bundle.getInt( LEVEL ) ) );
+		}
 		exp = Big.getBig(bundle, EXPERIENCE);
 
 		HTBoost = bundle.getInt(HTBOOST);
@@ -450,7 +467,7 @@ public class Hero extends Char {
 	}
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
-		info.level = bundle.getInt( LEVEL );
+		info.level = !bundle.contains(LEVEL_BIG) ? BigInteger.valueOf( bundle.getInt( LEVEL ) ) : Big.getBig( bundle, LEVEL_BIG );
 		info.str = bundle.getInt( STRENGTH );
 		info.exp = Big.getBig(bundle, EXPERIENCE);
 		info.hp = Big.getBig(bundle, Char.TAG_HP);
@@ -2143,7 +2160,7 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 		this.exp = this.exp.add(exp);
 		this.totalExp = this.totalExp.add(exp);
         this.totalExp_Transmutation = this.totalExp_Transmutation.add(exp);
-		float percent = Big.div(Big.dec(exp), Big.dec(maxExp().floatValue())).floatValue();
+		float percent = Big.ratio( exp, maxExp() );
 
 		EtherealChains.chainsRecharge chains = buff(EtherealChains.chainsRecharge.class);
 		if (chains != null) chains.gainExp(percent);
@@ -2218,16 +2235,16 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 		}
 
 		boolean levelUp = false;
-		BigInteger[] gain = levelGain(this.exp, lvl);
-		int gained = gain[0].intValue();
-		if (gained > 0) {
+		BigInteger[] gain = levelGain(this.exp, level);
+		BigInteger gained = gain[0];
+		if (gained.signum() > 0) {
 			this.exp = this.exp.subtract(gain[1]);
 			levelUp = true;
-			int remaining = gained;
+			BigInteger remaining = gained;
 
-			while (remaining > 0 && buff(ElixirOfMight.HTBoost.class) != null) {
-				remaining--;
-				lvl++;
+			while (remaining.signum() > 0 && buff(ElixirOfMight.HTBoost.class) != null) {
+				remaining = remaining.subtract(BigInteger.ONE);
+				setLevel(level.add(BigInteger.ONE));
 				buff(ElixirOfMight.HTBoost.class).onLevelUp();
 				updateHT( true );
 				Bbat.updateHP();
@@ -2236,20 +2253,20 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 				Perks.earnPerk(this);
 			}
 
-			if (remaining > 0) {
-				int target = lvl + remaining;
+			if (remaining.signum() > 0) {
+				BigInteger target = level.add(remaining);
 				while (perks.size() < Perks.Perk.values().length) {
-					int at = Perks.nextPerkLevel();
-					if (at <= lvl || at > target) break;
+					BigInteger at = BigInteger.valueOf(Perks.nextPerkLevel());
+					if (at.compareTo(level) <= 0 || at.compareTo(target) > 0) break;
 					int before = perks.size();
-					lvl = at;
+					setLevel(at);
 					Perks.earnPerk(this);
 					if (perks.size() == before) break;
 				}
-				lvl = target;
-				attackSkill += remaining;
-				defenseSkill += remaining;
-				Bbat.level += remaining - 1;
+				setLevel(target);
+				attackSkill = satAdd(attackSkill, remaining);
+				defenseSkill = satAdd(defenseSkill, remaining);
+				Bbat.level = satAdd(Bbat.level, remaining.subtract(BigInteger.ONE));
 				Bbat.updateHP();
 				updateHT( true );
 			}
@@ -2275,38 +2292,46 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 	}
 
 	public BigInteger maxExp() {
-		return maxExp( lvl );
-	}
-	
-	public static BigInteger maxExp( int lvl ){
-		HeroClass heroClass = Dungeon.hero == null ? GamesInProgress.selectedClass: Dungeon.hero.heroClass;
-		if (Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)) {
-            return Modifiers.expNeeded(Big.of(((20 + lvl * 20L) * 1.5d)));
-        } else {
-            return Modifiers.expNeeded(BigInteger.valueOf(20 + lvl * 20L));
-        }
+		return maxExp( level );
 	}
 
-	private static BigInteger[] levelGain( BigInteger exp, int startLvl ){
+	public static BigInteger maxExp( int lvl ){
+		return maxExp( BigInteger.valueOf( lvl ) );
+	}
+
+	public static BigInteger maxExp( BigInteger lvl ){
+		BigInteger amount = BigInteger.valueOf( 20 ).add( lvl.multiply( BigInteger.valueOf( 20 ) ) );
+		if (Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)) {
+			amount = amount.multiply( BigInteger.valueOf( 3 ) ).shiftRight( 1 );
+		}
+		return Modifiers.expNeeded( amount );
+	}
+
+	private static BigInteger levelCost( BigInteger n, BigInteger base, BigInteger b ){
+		return n.multiply( base ).add( b.multiply( n ).multiply( n.subtract( BigInteger.ONE ) ).shiftRight( 1 ) );
+	}
+
+	private static BigInteger[] levelGain( BigInteger exp, BigInteger startLvl ){
 		BigInteger zero = BigInteger.ZERO;
 		if (exp.compareTo(maxExp(startLvl)) < 0) return new BigInteger[]{zero, zero};
 
-		BigInteger a = maxExp(0);
-		BigInteger b = maxExp(1).subtract(a);
-		BigInteger base = a.add(b.multiply(BigInteger.valueOf(startLvl)));
+		BigInteger a = maxExp(BigInteger.ZERO);
+		BigInteger b = maxExp(BigInteger.ONE).subtract(a);
+		BigInteger base = a.add(b.multiply(startLvl));
 
-		long lo = 0;
-		long hi = Integer.MAX_VALUE - (long) startLvl;
-		while (lo < hi) {
-			long mid = (lo + hi + 1) >>> 1;
-			BigInteger n = BigInteger.valueOf(mid);
-			BigInteger cost = n.multiply(base).add(b.multiply(n).multiply(n.subtract(BigInteger.ONE)).shiftRight(1));
-			if (cost.compareTo(exp) <= 0) lo = mid; else hi = mid - 1;
+		BigInteger n;
+		if (b.signum() <= 0) {
+			n = exp.divide( base.max( BigInteger.ONE ) );
+		} else {
+			BigInteger lin = base.shiftLeft( 1 ).subtract( b );
+			BigInteger disc = lin.multiply( lin ).add( b.multiply( exp ).shiftLeft( 3 ) );
+			n = Big.isqrt( disc ).subtract( lin ).divide( b.shiftLeft( 1 ) ).max( BigInteger.ZERO );
 		}
 
-		BigInteger n = BigInteger.valueOf(lo);
-		BigInteger cost = n.multiply(base).add(b.multiply(n).multiply(n.subtract(BigInteger.ONE)).shiftRight(1));
-		return new BigInteger[]{n, cost};
+		while (levelCost( n, base, b ).compareTo( exp ) > 0 && n.signum() > 0) n = n.subtract( BigInteger.ONE );
+		while (levelCost( n.add( BigInteger.ONE ), base, b ).compareTo( exp ) <= 0) n = n.add( BigInteger.ONE );
+
+		return new BigInteger[]{n, levelCost( n, base, b )};
 	}
 	
 	public boolean isStarving() {

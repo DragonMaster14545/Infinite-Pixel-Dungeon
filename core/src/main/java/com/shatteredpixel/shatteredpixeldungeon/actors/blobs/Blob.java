@@ -100,11 +100,12 @@ public abstract class Blob extends Actor {
 			cur = Big.newArray(bundle.getInt(LENGTH));
 			off = Big.newArray(cur.length);
 
-			int[] data = bundle.getIntArray(CUR);
+			BigInteger[] data = Big.getBigArray(bundle, CUR);
 			int start = bundle.getInt(START);
-			for (int i = 0; i < data.length; i++) {
-				cur[i + start] = BigInteger.valueOf(data[i]);
-				volume = volume.add(BigInteger.valueOf(data[i]));
+			volume = BigInteger.ZERO;
+			for (int i = 0; i < data.length && i + start < cur.length; i++) {
+				cur[i + start] = data[i];
+				volume = volume.add(data[i]);
 			}
 
 		}
@@ -154,6 +155,8 @@ public abstract class Blob extends Actor {
 		
 		boolean[] blocking = Dungeon.level.solid;
 		int cell;
+		long fastVolume = 0;
+		boolean fast = true;
 		for (int i=area.top-1; i <= area.bottom; i++) {
 			for (int j = area.left-1; j <= area.right; j++) {
 				cell = j + i*Dungeon.level.width();
@@ -162,6 +165,29 @@ public abstract class Blob extends Actor {
 
 						int count = 1;
 						BigInteger sum = cur[cell];
+						if (fast && sum.bitLength() < 50) {
+							int w = Dungeon.level.width();
+							long lsum = sum.longValue();
+							boolean ok = true;
+							if (j > area.left && !blocking[cell-1]) { BigInteger o = cur[cell-1]; if (o.bitLength() >= 50) ok = false; else { lsum += o.longValue(); count++; } }
+							if (ok && j < area.right && !blocking[cell+1]) { BigInteger o = cur[cell+1]; if (o.bitLength() >= 50) ok = false; else { lsum += o.longValue(); count++; } }
+							if (ok && i > area.top && !blocking[cell-w]) { BigInteger o = cur[cell-w]; if (o.bitLength() >= 50) ok = false; else { lsum += o.longValue(); count++; } }
+							if (ok && i < area.bottom && !blocking[cell+w]) { BigInteger o = cur[cell+w]; if (o.bitLength() >= 50) ok = false; else { lsum += o.longValue(); count++; } }
+							if (ok) {
+								long lv = lsum >= count ? lsum / count - 1 : 0;
+								off[cell] = lv == 0 ? BigInteger.ZERO : BigInteger.valueOf(lv);
+								if (lv > 0) {
+									if (i < area.top) area.top = i;
+									else if (i >= area.bottom) area.bottom = i+1;
+									if (j < area.left) area.left = j;
+									else if (j >= area.right) area.right = j+1;
+									fastVolume += lv;
+								}
+								continue;
+							}
+							count = 1;
+							sum = cur[cell];
+						}
 
 						if (j > area.left && !blocking[cell-1]) {
 							sum = sum.add(cur[cell-1]);
@@ -201,6 +227,7 @@ public abstract class Blob extends Actor {
 				}
 			}
 		}
+		if (fastVolume != 0) volume = volume.add(BigInteger.valueOf(fastVolume));
 	}
 
 	public void seed( Level level, int cell, BigInteger amount ) {

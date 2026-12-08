@@ -620,6 +620,14 @@ public class Modifiers {
         return scale(dmg, get(THROWN_DAMAGE));
     }
 
+    public static BigInteger baseHt(BigInteger level, long boost) {
+        if (level.bitLength() < 40) return baseHt(level.intValue(), boost);
+        double per = 5.0 * get(HP_PER_LEVEL);
+        BigInteger perLevel = Big.round(Big.dec(per).multiply(Big.dec(level.subtract(BigInteger.ONE))));
+        long fromBoost = Math.round(boost * (double) get(HP_POTIONS));
+        return BigInteger.valueOf(20L + fromBoost).add(perLevel).max(BigInteger.ONE);
+    }
+
     public static BigInteger baseHt(int lvl, long boost) {
         long perLevel = Math.round(5.0 * get(HP_PER_LEVEL) * (lvl - 1));
         long fromBoost = Math.round(boost * (double) get(HP_POTIONS));

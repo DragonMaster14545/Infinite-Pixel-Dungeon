@@ -70,7 +70,7 @@ public class StatusPane extends Component {
 	private Image exp;
 	private BitmapText expText;
 
-	private int lastLvl = -1;
+	private BigInteger lastLevelShown = null;
 
 	private BitmapText level;
 
@@ -243,6 +243,9 @@ public class StatusPane extends Component {
 	private BigInteger oldHP = BigInteger.ZERO;
 	private BigInteger oldShield = BigInteger.ZERO;
 	private BigInteger oldMax = BigInteger.ZERO;
+	private BigInteger oldExp = null;
+	private BigInteger oldMaxExp = BigInteger.ZERO;
+	private float oldExpRatio = 0f;
 
 	@Override
 	public void update() {
@@ -251,11 +254,12 @@ public class StatusPane extends Component {
 		BigInteger health = Dungeon.hero.HP;
 		BigInteger shield = Dungeon.hero.shielding();
 		BigInteger max = Dungeon.hero.HT;
+		float hpRatio = Big.ratio(health, max);
 
 		if (!Dungeon.hero.isAlive()) {
 			avatar.tint(0x000000, 0.5f);
-		} else if (((Big.div(Big.dec(health), Big.dec(max.floatValue()))).compareTo(Big.dec(0.3f)) <= 0)) {
-			warning += Big.dec(Game.elapsed * 5f).multiply((Big.dec(0.4f).subtract((Big.div(Big.dec(health), Big.dec(max.floatValue())))))).floatValue();
+		} else if (hpRatio <= 0.3f) {
+			warning += Game.elapsed * 5f * (0.4f - hpRatio);
 			warning %= 1f;
 			avatar.tint(ColorMath.interpolate(warning, warningColors), 0.5f );
 		} else if (talentBlink > 0.33f){ //stops early so it doesn't end in the middle of a blink
@@ -265,11 +269,11 @@ public class StatusPane extends Component {
 			avatar.resetColor();
 		}
 
-		hp.scale.x = Big.dec(0).max(Big.div(Big.dec((health.subtract(shield))), Big.dec(max.floatValue()))).floatValue();
-		shieldedHP.scale.x = Big.div(Big.dec(health), Big.dec(max.floatValue())).floatValue();
+		hp.scale.x = Math.max(0f, Big.ratio(health.subtract(shield), max));
+		shieldedHP.scale.x = hpRatio;
 
 		if ((shield.compareTo(health) > 0)) {
-			rawShielding.scale.x = Big.dec(1).min(Big.div(Big.dec(shield), Big.dec(max.floatValue()))).floatValue();
+			rawShielding.scale.x = Math.min(1f, Big.ratio(shield, max));
 		} else {
 			rawShielding.scale.x = 0;
 		}
@@ -285,35 +289,46 @@ public class StatusPane extends Component {
 			oldMax = max;
 		}
 
+		BigInteger heroExp = Dungeon.hero.exp;
+		BigInteger heroMaxExp = Dungeon.hero.maxExp();
+		boolean expChanged = heroExp != oldExp || heroMaxExp.compareTo(oldMaxExp) != 0;
+		float expRatio = expChanged ? Big.ratio(heroExp, heroMaxExp) : oldExpRatio;
+		oldExp = heroExp;
+		oldMaxExp = heroMaxExp;
+		oldExpRatio = expRatio;
+
 		if (large) {
-			exp.scale.x = Big.div(Big.dec((128 / exp.width)).multiply(Big.dec(Dungeon.hero.exp)), Big.dec(Dungeon.hero.maxExp())).floatValue();
+			exp.scale.x = (128 / exp.width) * expRatio;
 
 			hpText.measure();
 			hpText.x = hp.x + (128 - hpText.width())/2f;
 
-			expText.text(Big.fmt(Dungeon.hero.exp) + "/" + Big.fmt(Dungeon.hero.maxExp()));
-			expText.measure();
-			expText.x = hp.x + (128 - expText.width())/2f;
+			if (expChanged) {
+				expText.text(Big.fmt(heroExp) + "/" + Big.fmt(heroMaxExp));
+				expText.measure();
+				expText.x = hp.x + (128 - expText.width())/2f;
+			}
 
 		} else {
-			exp.scale.x = Big.div(Big.dec((width / exp.width)).multiply(Big.dec(Dungeon.hero.exp)), Big.dec(Dungeon.hero.maxExp())).floatValue();
+			exp.scale.x = (width / exp.width) * expRatio;
 		}
 
-		if (Dungeon.hero.lvl != lastLvl) {
+		if (lastLevelShown != Dungeon.hero.level) {
 
-			if (lastLvl != -1) {
+			if (lastLevelShown != null) {
 				showStarParticles();
 			}
 
-			lastLvl = Dungeon.hero.lvl;
+			lastLevelShown = Dungeon.hero.level;
+			String levelStr = Big.fmt( lastLevelShown );
 
 			if (large){
-				level.text( "lv. " + lastLvl );
+				level.text( "lv. " + levelStr );
 				level.measure();
 				level.x = x + (30f - level.width()) / 2f;
 				level.y = y + 33f - level.baseLine() / 2f;
 			} else {
-				level.text( Integer.toString( lastLvl ) );
+				level.text( levelStr );
 				level.measure();
 				level.x = x + 27.5f - level.width() / 2f;
 				level.y = y + 28.0f - level.baseLine() / 2f;
