@@ -48,8 +48,17 @@ public class WndWikiPicker extends Window {
 		int footerRows = newLabel == null ? 1 : 2;
 		float footer = footerRows * (BTN_H + GAP);
 
-		Component content = new Component();
-		float y = 0;
+		float y = labels.size() * (BTN_H + GAP);
+
+		int view = (int) Math.min(Math.max(y, 1), Math.max(40, maxHeight - Math.ceil(top) - footer));
+		resize(WIDTH, (int) Math.ceil(top) + view + (int) footer);
+
+		ScrollPane pane = new ScrollPane(new Component());
+		add(pane);
+		pane.setRect(0, (int) Math.ceil(top), WIDTH, view);
+		Component content = pane.content();
+
+		y = 0;
 		for (int i = 0; i < labels.size(); i++) {
 			final int idx = i;
 			String text = (labels.get(i).equals(current) ? "> " : "") + display.get(i);
@@ -65,13 +74,6 @@ public class WndWikiPicker extends Window {
 			y += BTN_H + GAP;
 		}
 		content.setSize(WIDTH, Math.max(1, y));
-
-		int view = (int) Math.min(Math.max(y, 1), Math.max(40, maxHeight - Math.ceil(top) - footer));
-		resize(WIDTH, (int) Math.ceil(top) + view + (int) footer);
-
-		ScrollPane pane = new ScrollPane(content);
-		add(pane);
-		pane.setRect(0, (int) Math.ceil(top), WIDTH, view);
 		pane.setSize(pane.width(), pane.height());
 		pane.scrollTo(0, 0);
 
