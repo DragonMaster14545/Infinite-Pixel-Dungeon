@@ -130,6 +130,29 @@ public class RunReward {
 		if (Dungeon.monthly && !Dungeon.monthlyReplay) grant( MONTHLY, Dungeon.seed );
 	}
 
+	public static final String BLACK_MIMIC_ID = "reward_black_mimic";
+	public static final int BLACK_MIMIC_TIER = 3;
+
+	public static void grantBoss( String id, String name, int tier, long amount ) {
+		Currencies.reloadPermanent();
+		Currencies.ids( false, true );
+		if (!ids.contains( id )) {
+			ids.add( id );
+			names.add( name );
+			tiers.add( tier );
+			values.add( CurrencyMarket.TIER_BASE[tier] );
+			colors.add( TIER_COLOR[tier] );
+			kinds.add( -1 );
+			stamps.add( System.currentTimeMillis() );
+			define( ids.size() - 1 );
+			save();
+		}
+		BigInteger a = BigInteger.valueOf( Math.max( 1, amount ) );
+		Currencies.add( id, a );
+		lastMessage = Messages.get( RunReward.class, "boss_granted", Currencies.fmt( id, a ) );
+		GLog.p( lastMessage );
+	}
+
 	public static String grant( int kind, long periodSeed ) {
 		Currencies.reloadPermanent();
 		Currencies.ids( false, true );

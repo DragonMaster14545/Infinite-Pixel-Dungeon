@@ -84,6 +84,12 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.DARK_CHEST), "Black Mimic Revamp",
+                "Black Mimic has now been revamped, there are now 2 new phases:\n" +
+                        "_The first phase:_ The normal phase you usually fight with, including the first 5 of Black Mimic's abilities.\n" +
+                        "_The second phase:_ The enraged phase which extends the abilities from 5 to 32 abilities in an unpredictable way. Its damage and DR roll are increased by 50%"
+        ));
+
         changes.addButton( new ChangeButton(Icons.get(Icons.TALENT), "Stock Market",
                 "You can now invest your currencies (rubies and run currencies) to maximize gain. The stocks run in real time and locally stored on your device."
                 ));

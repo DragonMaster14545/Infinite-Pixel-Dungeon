@@ -40,6 +40,20 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.BlazingTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.FrostTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ConfusionTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ExplosiveTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.StormTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ToxicTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.SummoningTrap;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
@@ -79,6 +93,7 @@ import com.watabou.utils.Callback;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
+import com.shatteredpixel.shatteredpixeldungeon.currency.RunReward;
 import com.watabou.utils.Rect;
 import com.watabou.utils.RectF;
 
@@ -107,7 +122,9 @@ public class BlackMimic extends Mob {
 
 	@Override
 	public BigInteger damageRoll() {
-		return Big.normalRange(Big.roundD(Dungeon.hero.lvl*4*Math.pow(7, Dungeon.cycle)), Big.roundD(Dungeon.hero.lvl*32*Math.pow(7, Dungeon.cycle)));
+		BigInteger dmg = Big.normalRange(Big.roundD(Dungeon.hero.lvl*4*Math.pow(7, Dungeon.cycle)), Big.roundD(Dungeon.hero.lvl*32*Math.pow(7, Dungeon.cycle)));
+		if (enraged) dmg = dmg.multiply(BigInteger.valueOf(3)).divide(BigInteger.valueOf(2));
+		return dmg;
 	}
 
 	@Override
@@ -117,7 +134,9 @@ public class BlackMimic extends Mob {
 
 	@Override
 	public BigInteger cycledDrRoll() {
-		return Big.normalRange(Big.roundD(Dungeon.hero.lvl*0.8d*Math.pow(7, Dungeon.cycle)), Big.roundD(Dungeon.hero.lvl*2.25d*Math.pow(7, Dungeon.cycle)));
+		BigInteger dr = Big.normalRange(Big.roundD(Dungeon.hero.lvl*0.8d*Math.pow(7, Dungeon.cycle)), Big.roundD(Dungeon.hero.lvl*2.25d*Math.pow(7, Dungeon.cycle)));
+		if (enraged) dr = dr.multiply(BigInteger.valueOf(3)).divide(BigInteger.valueOf(2));
+		return dr;
 	}
 
 	public int pylonsActivated = 0;
@@ -138,6 +157,43 @@ public class BlackMimic extends Mob {
 	private static final int BOMB = 3;
     private static final int SUMMON = 4;
     private static final int MIRROR = 5;
+    private static final int PULSE = 6;
+    private static final int BARRAGE = 7;
+    private static final int LANCE = 8;
+    private static final int BLINK = 9;
+    private static final int REPAIR = 10;
+    private static final int PULL = 11;
+    private static final int HEX = 12;
+    private static final int NOVA = 13;
+    private static final int DRAIN = 14;
+    private static final int DARKNESS = 15;
+    private static final int MINEFIELD = 16;
+    private static final int GAS_RING = 17;
+    private static final int OVERCLOCK = 18;
+    private static final int SCATTER = 19;
+    private static final int SLOW_FIELD = 20;
+    private static final int BROOD = 21;
+    private static final int EMP = 22;
+    private static final int INFERNO = 23;
+    private static final int DEEP_FREEZE = 24;
+    private static final int SNARE = 25;
+    private static final int HAZE = 26;
+    private static final int DEMOLITION = 27;
+    private static final int STORM = 28;
+    private static final int MIASMA = 29;
+    private static final int PACK = 30;
+    private static final int FLAMEWALL = 31;
+    private static final int TESLA = 32;
+
+    private boolean skipVent = false;
+
+    private static final int[] BASE_POOL = {GAS, ROCKS, BOMB, SUMMON, MIRROR};
+    private static final int[] ENRAGED_POOL = {GAS, ROCKS, BOMB, SUMMON, MIRROR, PULSE, BARRAGE, LANCE, BLINK, REPAIR, PULL, HEX,
+            NOVA, DRAIN, DARKNESS, MINEFIELD, GAS_RING, OVERCLOCK, SCATTER, SLOW_FIELD, BROOD, EMP,
+            INFERNO, DEEP_FREEZE, SNARE, HAZE, DEMOLITION, STORM, MIASMA, PACK, FLAMEWALL, TESLA};
+
+    private boolean enraged = false;
+    private static final String ENRAGED = "enraged";
 
 	private static final String PYLONS_ACTIVATED = "pylons_activated";
 	private static final String SUPERCHARGED = "supercharged";
@@ -159,6 +215,7 @@ public class BlackMimic extends Mob {
 		bundle.put(ABILITY_COOLDOWN, abilityCooldown);
 		bundle.put(LAST_ABILITY, lastAbility);
 		bundle.put(COPY, isCopy);
+		bundle.put(ENRAGED, enraged);
 	}
 
 	@Override
@@ -171,6 +228,7 @@ public class BlackMimic extends Mob {
 		abilityCooldown = bundle.getInt(ABILITY_COOLDOWN);
 		lastAbility = bundle.getInt(LAST_ABILITY);
 		isCopy = bundle.getBoolean(COPY);
+		enraged = bundle.getBoolean(ENRAGED);
 
 		if (turnsSinceLastAbility != -1){
 			BossHealthBar.assignBoss(this);
@@ -183,6 +241,14 @@ public class BlackMimic extends Mob {
 		GameScene.add(Blob.seed(pos, BigInteger.ZERO, FallingRocks.class));
 		GameScene.add(Blob.seed(pos, BigInteger.ZERO, CorrosiveGas.class));
 
+
+		if (enraged && !supercharged && !isCopy){
+			BigInteger cap = HT.divide(BigInteger.TEN);
+			Barrier regen = Buff.affect(this, Barrier.class);
+			if (regen.shielding().compareTo(cap) < 0){
+				regen.incShield(BigInteger.ONE.max(HT.divide(BigInteger.valueOf(400))));
+			}
+		}
 
 		//ability logic only triggers if DM is not supercharged
 		if (!supercharged || isCopy){
@@ -243,18 +309,8 @@ public class BlackMimic extends Mob {
 				} else {
 					if (turnsSinceLastAbility > abilityCooldown) {
 
-						if (lastAbility == NONE) {
-							//50/50 either ability
-							lastAbility = Random.IntRange(1, 5);
-						} else if (lastAbility == GAS) {
-							//more likely to use rocks
-							lastAbility = Random.IntRange(2, 5);
-						} else if (lastAbility == ROCKS){
-							//more likely to use gas
-							lastAbility = Random.IntRange(3, 5);
-						} else {
-                            lastAbility = Random.IntRange(0, 5);
-                        }
+						int[] pool = enraged && !isCopy ? ENRAGED_POOL : BASE_POOL;
+						lastAbility = pool[Random.Int(pool.length)];
 
 						//doesn't spend a turn if enemy is at a distance
 						if (Dungeon.level.adjacent(pos, enemy.pos)){
@@ -262,8 +318,10 @@ public class BlackMimic extends Mob {
 						}
 
 						turnsSinceLastAbility = 0;
-						abilityCooldown = Random.NormalIntRange(MIN_COOLDOWN, MAX_COOLDOWN);
-						abilityCooldown = Math.max(0, abilityCooldown - pylonsActivated*2);
+						abilityCooldown = enraged && !isCopy
+								? Random.IntRange(MIN_COOLDOWN, MAX_COOLDOWN)
+								: Random.NormalIntRange(MIN_COOLDOWN, MAX_COOLDOWN);
+						abilityCooldown = Math.max(0, abilityCooldown - pylonsActivated*2 - (enraged ? 2 : 0));
 
 						if (lastAbility == GAS) {
 							if (!isCopy)
@@ -313,7 +371,21 @@ public class BlackMimic extends Mob {
 							}
 
                             return true;
-                        } else {
+                        } else if (lastAbility >= LANCE) {
+							if (!Dungeon.level.adjacent(pos, enemy.pos)) spend(TICK);
+							useSpecial(lastAbility);
+							return true;
+						} else if (lastAbility == PULSE) {
+							GLog.w(Messages.get(this, "pulse"));
+							pulse();
+							return true;
+						} else if (lastAbility == BARRAGE) {
+							GLog.w(Messages.get(this, "barrage"));
+							for (int i = 0; i < 3; i++) {
+								Tengu.throwBomb(this, enemy);
+							}
+							return true;
+						} else {
                             ArrayList<Integer> respawnPoints = new ArrayList<>();
 
                             for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
@@ -398,12 +470,12 @@ public class BlackMimic extends Mob {
 
 	@Override
 	public float speed() {
-		return (Dungeon.hero != null ? Dungeon.hero.speed() : super.speed()) * (supercharged ? 3 : 1);
+		return (Dungeon.hero != null ? Dungeon.hero.speed() : super.speed()) * (supercharged ? 3 : 1) * (enraged ? 1.5f : 1f);
 	}
 
 	@Override
 	public float attackDelay() {
-		return  (Dungeon.hero != null ? Dungeon.hero.attackDelay() : super.attackDelay());
+		return  (Dungeon.hero != null ? Dungeon.hero.attackDelay() : super.attackDelay()) / (enraged ? 1.3f : 1f);
 	}
 
 	@Override
@@ -423,6 +495,11 @@ public class BlackMimic extends Mob {
 	}
 
 	public void onZapComplete(){
+		if (skipVent){
+			skipVent = false;
+			next();
+			return;
+		}
 		ventGas(enemy);
 		next();
 	}
@@ -448,6 +525,236 @@ public class BlackMimic extends Mob {
 					GameScene.add(Blob.seed(trajectory.collisionPos + i, BigInteger.valueOf(toVentAround), CorrosoGas.class).setStr(Dungeon.escalatingDepth().divide(BigInteger.valueOf(2))));
 				}
 			}
+		}
+	}
+
+	private void useSpecial( int ability ){
+		Char target = enemy != null ? enemy : Dungeon.hero;
+		switch (ability){
+			case LANCE: {
+				GLog.w(Messages.get(this, "lance"));
+				Ballistica line = new Ballistica(pos, target.pos, Ballistica.WONT_STOP);
+				int reach = Math.min(line.dist, 12);
+				for (int i = 1; i <= reach; i++){
+					int c = line.path.get(i);
+					if (Dungeon.level.solid[c]) break;
+					CellEmitter.get(c).burst(SparkParticle.FACTORY, 4);
+					Char ch = Actor.findChar(c);
+					if (ch != null && ch != this && !(ch instanceof BlackMimic)){
+						ch.damage(damageRoll().divide(BigInteger.valueOf(2)), this);
+					}
+				}
+				Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+				Dungeon.hero.interrupt();
+				break;
+			}
+			case BLINK: {
+				GLog.w(Messages.get(this, "blink"));
+				ArrayList<Integer> spots = new ArrayList<>();
+				for (int i : PathFinder.NEIGHBOURS8){
+					int p = target.pos + i;
+					if (Dungeon.level.passable[p] && Actor.findChar(p) == null) spots.add(p);
+				}
+				if (!spots.isEmpty()) ScrollOfTeleportation.appear(this, Random.element(spots));
+				break;
+			}
+			case REPAIR: {
+				GLog.w(Messages.get(this, "repair"));
+				BigInteger heal = HT.divide(BigInteger.valueOf(20));
+				HP = HP.add(heal).min(HT);
+				Buff.affect(this, Barrier.class).incShield(heal);
+				if (sprite != null) sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "repair_status"));
+				break;
+			}
+			case PULL: {
+				GLog.w(Messages.get(this, "pull"));
+				ArrayList<Integer> spots = new ArrayList<>();
+				for (int i : PathFinder.NEIGHBOURS8){
+					int p = pos + i;
+					if (Dungeon.level.passable[p] && Actor.findChar(p) == null) spots.add(p);
+				}
+				if (!spots.isEmpty()){
+					ScrollOfTeleportation.appear(Dungeon.hero, Random.element(spots));
+					Dungeon.observe();
+					Dungeon.hero.interrupt();
+				}
+				break;
+			}
+			case NOVA: {
+				GLog.w(Messages.get(this, "nova"));
+				for (Char ch : Actor.chars().toArray(new Char[0])){
+					if (ch == this || ch instanceof BlackMimic || ch.alignment == alignment) continue;
+					if (Dungeon.level.distance(pos, ch.pos) <= 3){
+						ch.damage(damageRoll().divide(BigInteger.valueOf(3)), this);
+					}
+				}
+				for (int i : PathFinder.NEIGHBOURS8){
+					CellEmitter.get(pos + i).burst(SparkParticle.FACTORY, 4);
+				}
+				Sample.INSTANCE.play(Assets.Sounds.BLAST);
+				Camera.main.shake(4, 0.4f);
+				Dungeon.hero.interrupt();
+				break;
+			}
+			case DRAIN: {
+				GLog.w(Messages.get(this, "drain"));
+				BigInteger dmg = damageRoll().divide(BigInteger.valueOf(4));
+				Dungeon.hero.damage(dmg, this);
+				HP = HP.add(dmg).min(HT);
+				Dungeon.hero.interrupt();
+				break;
+			}
+			case DARKNESS: {
+				GLog.w(Messages.get(this, "darkness"));
+				Buff.prolong(Dungeon.hero, Blindness.class, 6f);
+				break;
+			}
+			case MINEFIELD: {
+				GLog.w(Messages.get(this, "minefield"));
+				for (int n = 0; n < 12; n++){
+					int c = target.pos + Random.IntRange(-4, 4) + Random.IntRange(-4, 4) * Dungeon.level.width();
+					if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c] || c == target.pos) continue;
+					GameScene.add(Blob.seed(c, BigInteger.valueOf(3), FallingRocks.class));
+				}
+				Dungeon.hero.interrupt();
+				break;
+			}
+			case GAS_RING: {
+				GLog.w(Messages.get(this, "gas_ring"));
+				for (int i : PathFinder.NEIGHBOURS8){
+					int c = target.pos + i;
+					if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c]) continue;
+					GameScene.add(Blob.seed(c, BigInteger.valueOf(80), CorrosoGas.class).setStr(Dungeon.escalatingDepth().divide(BigInteger.valueOf(2))));
+				}
+				Dungeon.hero.interrupt();
+				break;
+			}
+			case OVERCLOCK: {
+				GLog.w(Messages.get(this, "overclock"));
+				Buff.prolong(this, Haste.class, 6f);
+				if (sprite != null) sprite.showStatus(CharSprite.NEGATIVE, Messages.get(this, "overclock_status"));
+				break;
+			}
+			case SCATTER: {
+				GLog.w(Messages.get(this, "scatter"));
+				ArrayList<Integer> spots = new ArrayList<>();
+				for (int c = 0; c < Dungeon.level.length(); c++){
+					if (Dungeon.level.passable[c] && !Dungeon.level.solid[c] && Actor.findChar(c) == null
+							&& Dungeon.level.distance(pos, c) >= 5 && Dungeon.level.distance(pos, c) <= 12
+							&& Dungeon.level.map[c] != Terrain.CHASM){
+						spots.add(c);
+					}
+				}
+				if (!spots.isEmpty()){
+					ScrollOfTeleportation.appear(Dungeon.hero, Random.element(spots));
+					Dungeon.observe();
+					Dungeon.hero.interrupt();
+				}
+				break;
+			}
+			case SLOW_FIELD: {
+				GLog.w(Messages.get(this, "slow_field"));
+				Buff.prolong(Dungeon.hero, Slow.class, 6f);
+				break;
+			}
+			case BROOD: {
+				GLog.w(Messages.get(this, "brood"));
+				int made = 0;
+				for (int i : PathFinder.NEIGHBOURS8){
+					if (made >= 2) break;
+					int p = pos + i;
+					if (!Dungeon.level.passable[p] || Actor.findChar(p) != null) continue;
+					GoldenMimic mimic = new GoldenMimic();
+					mimic.setLevel(Dungeon.escalatingDepth());
+					GameScene.add(mimic);
+					ScrollOfTeleportation.appear(mimic, p);
+					made++;
+				}
+				break;
+			}
+			case INFERNO: trapOnTarget(new BlazingTrap(), target, 1, "inferno"); break;
+			case DEEP_FREEZE: trapOnTarget(new FrostTrap(), target, 0, "deep_freeze"); break;
+			case SNARE: trapOnTarget(new GrippingTrap(), target, 0, "snare"); break;
+			case HAZE: trapOnTarget(new ConfusionTrap(), target, 0, "haze"); break;
+			case DEMOLITION: trapOnTarget(new ExplosiveTrap(), target, 2, "demolition"); break;
+			case STORM: trapOnTarget(new StormTrap(), target, 0, "storm"); break;
+			case MIASMA: trapOnTarget(new ToxicTrap(), target, 0, "miasma"); break;
+			case PACK: trapOnTarget(new SummoningTrap(), target, 0, "pack"); break;
+			case FLAMEWALL: {
+				GLog.w(Messages.get(this, "flamewall"));
+				skipVent = true;
+				if (!Tengu.throwFire(this, target)) skipVent = false;
+				break;
+			}
+			case TESLA: {
+				GLog.w(Messages.get(this, "tesla"));
+				skipVent = true;
+				if (!Tengu.throwShocker(this, target)) skipVent = false;
+				break;
+			}
+			case EMP: {
+				GLog.w(Messages.get(this, "emp"));
+				for (Buff b : Dungeon.hero.buffs().toArray(new Buff[0])){
+					if (b.type == Buff.buffType.POSITIVE) b.detach();
+				}
+				Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+				break;
+			}
+			default: {
+				GLog.w(Messages.get(this, "hex"));
+				Buff.prolong(Dungeon.hero, Weakness.class, 10f);
+				Buff.prolong(Dungeon.hero, Vulnerable.class, 8f);
+				Buff.prolong(Dungeon.hero, Hex.class, 6f);
+				Buff.prolong(Dungeon.hero, Cripple.class, 4f);
+				break;
+			}
+		}
+	}
+
+	private void trapOnTarget( Trap trap, Char target, int extra, String key ){
+		GLog.w(Messages.get(this, key));
+		trap.set(target.pos).activate();
+		for (int n = 0; n < extra; n++){
+			int c = target.pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+			if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c]) continue;
+			try {
+				Trap more = trap.getClass().getDeclaredConstructor().newInstance();
+				more.set(c).activate();
+			} catch (Exception e){
+				break;
+			}
+		}
+		Dungeon.hero.interrupt();
+	}
+
+	private void pulse(){
+		Dungeon.hero.interrupt();
+		int safe = pos + PathFinder.NEIGHBOURS8[Random.Int(8)];
+		for (int dx = -3; dx <= 3; dx++){
+			for (int dy = -3; dy <= 3; dy++){
+				if (dx == 0 && dy == 0) continue;
+				int c = pos + dx + dy * Dungeon.level.width();
+				if (!Dungeon.level.insideMap(c) || Dungeon.level.solid[c] || c == safe) continue;
+				GameScene.add(Blob.seed(c, BigInteger.valueOf(2), FallingRocks.class));
+			}
+		}
+		for (int i : PathFinder.NEIGHBOURS8){
+			GameScene.add(Blob.seed(pos + i, BigInteger.valueOf(60), CorrosoGas.class).setStr(Dungeon.escalatingDepth().divide(BigInteger.valueOf(2))));
+		}
+		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+		Camera.main.shake(5, 0.5f);
+	}
+
+	private void enrage(){
+		if (enraged || isCopy) return;
+		enraged = true;
+		HT = HT.multiply(BigInteger.valueOf(3)).divide(BigInteger.valueOf(2));
+		BigInteger floor = HT.multiply(BigInteger.valueOf(4)).divide(BigInteger.TEN);
+		if (HP.compareTo(floor) < 0) HP = floor;
+		yell(Messages.get(this, "enraged"));
+		if (sprite != null) {
+			sprite.showStatus(CharSprite.NEGATIVE, Messages.get(this, "enraged_status"));
+			Camera.main.shake(10, 1f);
 		}
 	}
 
@@ -528,10 +835,13 @@ public class BlackMimic extends Mob {
 
 	@Override
 	public void damage(BigInteger dmg, Object src) {
-		if (!isAlive()) return;
 		switch (pylonsActivated){
 			case 1: dmg = Big.trunc(Big.dec(dmg).multiply(Big.dec(0.66d))); break;
 			case 2: dmg = Big.trunc(Big.dec(dmg).multiply(Big.dec(0.33d))); break;
+		}
+		if (enraged){
+			BigInteger cap = BigInteger.ONE.max(HT.divide(BigInteger.valueOf(20)));
+			if (dmg.compareTo(cap) > 0) dmg = cap;
 		}
 		super.damage(dmg, src);
 		if (isInvulnerable(src.getClass())){
@@ -584,6 +894,7 @@ public class BlackMimic extends Mob {
 			yell(Messages.get(this, "charge_lost"));
 		} else {
 			yell(Messages.get(this, "pylons_destroyed"));
+			enrage();
 			BossHealthBar.bleed(true);
 			Game.runOnRenderThread(new Callback() {
 				@Override
@@ -613,6 +924,7 @@ public class BlackMimic extends Mob {
 			Dungeon.level.unseal();
 
 			Dungeon.level.drop(new Amulet(), pos).sprite.drop(pos);
+			RunReward.grantBoss(RunReward.BLACK_MIMIC_ID, Messages.get(this, "core_name"), RunReward.BLACK_MIMIC_TIER, 3 + 2 * Dungeon.cycle);
 
 			LloydsBeacon beacon = Dungeon.hero.belongings.getItem(LloydsBeacon.class);
 			if (beacon != null) {
@@ -714,6 +1026,9 @@ public class BlackMimic extends Mob {
 		String desc = super.description();
 		if (supercharged) {
 			desc += "\n\n" + Messages.get(this, "desc_supercharged");
+		}
+		if (enraged) {
+			desc += "\n\n" + Messages.get(this, "desc_enraged");
 		}
 		if (isCopy){
 			desc += "\n\n" + Messages.get(this, "desc_clone");
