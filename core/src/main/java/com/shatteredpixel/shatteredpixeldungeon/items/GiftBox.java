@@ -274,7 +274,7 @@ public class GiftBox extends ShulkerBox {
 	}
 
 	private void share( final Hero hero ) {
-		if (!DeviceCompat.isDebug()) {
+		if (DeviceCompat.isDebug()) {
 			GLog.i( Messages.get( GiftBox.class, "debug_build" ) );
 			return;
 		}
