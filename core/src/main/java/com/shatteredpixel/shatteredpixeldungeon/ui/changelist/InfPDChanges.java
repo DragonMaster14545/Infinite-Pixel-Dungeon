@@ -94,6 +94,10 @@ public class InfPDChanges {
                 "You can now invest your currencies (rubies and run currencies) to maximize gain. The stocks run in real time and locally stored on your device."
                 ));
 
+        changes.addButton( new ChangeButton(Icons.BUFFS.get(), "Buffs and Nerfs",
+                "_-_ Wand of Conquest and Elemental's max radius increased by 100% and zone turns increased to 1000.\n"
+        ));
+
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
                 "_-_ Furtherly improved the big int calculations\n" +
                         "_-_ Made hero level big int\n" +

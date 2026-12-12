@@ -81,11 +81,11 @@ public class WandOfConquest extends Wand {
     }
 
     private static int radiusFor(int lvl) {
-        return Math.min(5, 1 + lvl / 15);
+        return Math.min(10, 1 + lvl / 15);
     }
 
     private static int durationFor(int lvl) {
-        return 8 + Math.min(lvl, 120);
+        return 8 + Math.min(lvl, 1000);
     }
 
     @Override
@@ -155,7 +155,7 @@ public class WandOfConquest extends Wand {
 
     @Override
     public String upgradeStat2(BigInteger level) {
-        int l = Big.toInt(level.max(BigInteger.ZERO).min(BigInteger.valueOf(100)));
+        int l = Big.toInt(level.max(BigInteger.ZERO).min(BigInteger.valueOf(1000)));
         return Integer.toString(durationFor(l));
     }
 

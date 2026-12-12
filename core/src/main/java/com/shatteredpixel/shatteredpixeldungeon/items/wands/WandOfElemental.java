@@ -82,11 +82,11 @@ public class WandOfElemental extends Wand {
     }
 
     private static int radiusFor(int lvl) {
-        return Math.min(6, 1 + lvl / 15);
+        return Math.min(12, 1 + lvl / 15);
     }
 
     private static int durationFor(int lvl) {
-        return 8 + Math.min(lvl, 120);
+        return 8 + Math.min(lvl, 1000);
     }
 
     @Override
