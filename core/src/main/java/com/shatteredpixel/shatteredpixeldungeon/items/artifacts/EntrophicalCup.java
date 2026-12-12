@@ -172,6 +172,19 @@ public class EntrophicalCup extends Artifact {
     }
 
     @Override
+    public String status() {
+
+        if (!isIdentified() || cursed){
+            return null;
+        }
+
+        if ((maxShield().compareTo(BigInteger.ZERO) > 0))
+            return Messages.format( "%d/%d", charge, maxShield());
+
+        return null;
+    }
+
+    @Override
     protected ArtifactBuff passiveBuff() {
         return new entropyRegen();
     }
