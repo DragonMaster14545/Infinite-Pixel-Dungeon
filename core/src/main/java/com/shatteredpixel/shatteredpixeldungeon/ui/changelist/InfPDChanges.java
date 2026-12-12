@@ -95,7 +95,9 @@ public class InfPDChanges {
                 ));
 
         changes.addButton( new ChangeButton(Icons.BUFFS.get(), "Buffs and Nerfs",
-                "_-_ Wand of Conquest and Elemental's max radius increased by 100% and zone turns increased to 1000.\n"
+                "_-_ Wand of Conquest and Elemental's max radius increased by 100% and zone turns increased to 1000.\n" +
+                            "_-_ Increased max charge gain of Examination Parchment to 500k from 50 :(\n" +
+                            "_-_ Decreased max charge gain of Alchemists Toolkit to 200k from 2b"
         ));
 
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",

@@ -255,7 +255,7 @@ public class AlchemistsToolkit extends Artifact {
 			double chargeGain = Big.dec((BigInteger.valueOf(2).add(level()))).multiply(Big.dec(levelPortion)).doubleValue();
 			chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 			chargeGain *= getRarityMultiplier().doubleValue();
-			chargeGain = Math.min(2000000000, chargeGain);
+			chargeGain = Math.min(200000, chargeGain);
 				partialCharge += chargeGain;
 
 			//charge is in increments of 1 energy.
