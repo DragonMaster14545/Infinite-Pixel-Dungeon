@@ -19,9 +19,9 @@ import java.util.Collection;
 
 public class Loadout {
 
-    public static final int STOCK_SIZE = 25;
-    public static final int MAX_ITEMS = 10;
-    public static final int REROLL_COST = 2;
+    public static final int STOCK_SIZE = 100;
+    public static final int MAX_ITEMS = 25;
+    public static final int REROLL_COST = 50;
     public static final long RESTOCK_MS = 12L * 60L * 60L * 1000L;
 
     private static final String STOCK_FILE = "loadout_stock.dat";

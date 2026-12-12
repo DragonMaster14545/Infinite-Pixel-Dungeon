@@ -101,7 +101,8 @@ public class InfPDChanges {
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
                 "_-_ Furtherly improved the big int calculations\n" +
                         "_-_ Made hero level big int\n" +
-                        "_-_ Added an ability to gift currencies in the gift box"
+                        "_-_ Added an ability to gift currencies in the gift box\n" +
+                        "_-_ Increased Loadout stocks by 100 (applies after a refersh), increased reroll cost to 50 and increased max items limit to 25."
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
