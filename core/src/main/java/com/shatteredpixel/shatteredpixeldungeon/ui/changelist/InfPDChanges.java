@@ -105,13 +105,15 @@ public class InfPDChanges {
                         "_-_ Made hero level big int\n" +
                         "_-_ Added an ability to gift currencies in the gift box\n" +
                         "_-_ Increased Loadout stocks by 100 (applies after a refersh), increased reroll cost to 50 and increased max items limit to 25.\n" +
-                        "_-_ You can now buy permanent and temporary currencies from the wallet, plus a vault link can now be rentable with a few turns"
+                        "_-_ You can now buy permanent and temporary currencies from the wallet, plus a vault link can now be rentable with a few turns\n" +
+                        "_-_ Mobs now drop their own essence at 7% chance as a permanent currency"
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
                 "_-_ Fixed unclickable categories in wiki\n" +
                         "_-_ Fixed incorrect Entrophical Cup charge visuals\n" +
-                        "_-_ Fixed a currency exploit when converting a currency"
+                        "_-_ Fixed a currency exploit when converting a currency\n" +
+                        "_-_ Fixed gift box not shareable in release builds"
 
         ));
 

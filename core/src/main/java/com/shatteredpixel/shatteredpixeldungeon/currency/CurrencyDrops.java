@@ -21,6 +21,7 @@ public class CurrencyDrops {
 
 	public static void onMobDeath( Mob mob ) {
 		if (mob == null || Dungeon.level == null) return;
+		MobCurrency.onMobDeath( mob );
 		float chance = MOB_CHANCE;
 		int rolls = 1;
 		if (mob.properties().contains( Char.Property.BOSS )) {

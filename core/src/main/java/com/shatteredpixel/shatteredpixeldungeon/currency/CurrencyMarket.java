@@ -126,7 +126,7 @@ public class CurrencyMarket {
 		ArrayList<String> permanent = new ArrayList<>();
 		for (String id : Currencies.ids( false, true )) {
 			CurrencyDef def = Currencies.def( id );
-			if (def != null && def.value > 0) {
+			if (def != null && def.value > 0 && !MobCurrency.isMob( id )) {
 				if (def.permanent) permanent.add( id );
 				else out.add( id );
 			}

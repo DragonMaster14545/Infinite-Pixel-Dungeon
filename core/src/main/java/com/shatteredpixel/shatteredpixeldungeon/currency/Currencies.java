@@ -120,7 +120,10 @@ public class Currencies {
 				permanent = new HashMap<>();
 			}
 		}
-		if (fresh) RunReward.load();
+		if (fresh) {
+			RunReward.load();
+			MobCurrency.load();
+		}
 		return permanent;
 	}
 
