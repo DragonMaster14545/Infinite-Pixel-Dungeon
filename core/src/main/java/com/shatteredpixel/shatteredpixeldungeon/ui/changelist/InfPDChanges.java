@@ -109,7 +109,9 @@ public class InfPDChanges {
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
                 "_-_ Fixed unclickable categories in wiki\n" +
-                        "_-_ Fixed incorrect Entrophical Cup charge visuals"
+                        "_-_ Fixed incorrect Entrophical Cup charge visuals\n" +
+                        "_-_ Fixed a currency exploit when converting a currency"
+
         ));
 
 

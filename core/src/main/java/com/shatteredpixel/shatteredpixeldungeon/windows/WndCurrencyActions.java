@@ -259,7 +259,7 @@ public class WndCurrencyActions extends WndOptions {
 			public void chosen( final String to ) {
 				chooser( "fuse_title", Messages.get( WndCurrencyActions.class, "fuse_body", CurrencyConvert.FUSE_IN, CurrencyConvert.FUSE_OUT ),
 						new Calc() {
-							public BigInteger[] calc( BigInteger a ) { return CurrencyConvert.fusePreview( a ); }
+							public BigInteger[] calc( BigInteger a ) { return CurrencyConvert.fusePreview( from, to, a ); }
 							public boolean apply( BigInteger a ) { return CurrencyConvert.fuse( from, to, a ); }
 							public String done( BigInteger[] r ) {
 								return Messages.get( WndCurrencyActions.class, "fused", Currencies.fmt( from, r[0] ), Currencies.fmt( to, r[1] ) );

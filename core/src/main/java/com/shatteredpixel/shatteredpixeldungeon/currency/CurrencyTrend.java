@@ -6,10 +6,19 @@ public class CurrencyTrend {
 	public static final double DEFAULT_AMP = 0.12;
 	public static final double MIN = 0.6;
 	public static final double MAX = 1.5;
-	public static final long DAY_MS = 86400000L;
 
-	public static long today() {
-		return System.currentTimeMillis() / DAY_MS;
+	public static final long TICK_MS = 10000L;
+	public static final long FAST_SPAN = 6L;
+	public static final long MID_SPAN = 360L;
+	public static final long SLOW_SPAN = 25920L;
+	public static final double FAST_WEIGHT = 0.25;
+	public static final double MID_WEIGHT = 0.4;
+	public static final double SLOW_WEIGHT = 0.35;
+	public static final double JITTER = 0.02;
+	public static final long DIRECTION_TICKS = FAST_SPAN;
+
+	public static long tick() {
+		return System.currentTimeMillis() / TICK_MS;
 	}
 
 	private static long mix( long z ) {
@@ -19,19 +28,31 @@ public class CurrencyTrend {
 		return z ^ (z >>> 31);
 	}
 
-	public static double factor( String id ) {
-		return factor( id, today() );
+	private static double knot( long h, long span, long k ) {
+		long n = mix( h ^ (span * 0x9E3779B97F4A7C15L) ^ (k * 0x632BE59BD9B4E019L) );
+		return ((n & 0xFFFFF) / (double) 0xFFFFF) * 2 - 1;
 	}
 
-	public static double factor( String id, long day ) {
-		int tier = RunReward.tierOf( id );
-		double amp = tier >= 0 ? AMP[tier] : DEFAULT_AMP;
+	private static double layer( long h, long tick, long span ) {
+		long k = Math.floorDiv( tick, span );
+		double t = (tick - k * span) / (double) span;
+		t = t * t * (3 - 2 * t);
+		return knot( h, span, k ) * (1 - t) + knot( h, span, k + 1 ) * t;
+	}
+
+	public static double factor( String id ) {
+		return factor( id, tick() );
+	}
+
+	public static double factor( String id, long tick ) {
+		int t = RunReward.tierOf( id );
+		double amp = t >= 0 ? AMP[t] : DEFAULT_AMP;
 		long h = mix( id.hashCode() * 31L + 7L );
-		double period = 7 + (h & 7);
-		double phase = ((h >>> 8) & 1023) / 1024.0;
-		double wave = Math.sin( 2 * Math.PI * (day / period + phase) );
-		long n = mix( h ^ (day * 0x632BE59BD9B4E019L) );
-		double noise = ((n & 1023) / 1023.0 - 0.5) * 0.06;
+		double wave = FAST_WEIGHT * layer( h, tick, FAST_SPAN )
+				+ MID_WEIGHT * layer( h, tick, MID_SPAN )
+				+ SLOW_WEIGHT * layer( h, tick, SLOW_SPAN );
+		long n = mix( h ^ (tick * 0x632BE59BD9B4E019L) );
+		double noise = ((n & 1023) / 1023.0 - 0.5) * JITTER;
 		double f = 1 + amp * wave + noise;
 		return Math.max( MIN, Math.min( MAX, f ) );
 	}
@@ -41,7 +62,7 @@ public class CurrencyTrend {
 	}
 
 	public static int direction( String id ) {
-		double d = factor( id ) - factor( id, today() - 1 );
-		return d > 0.005 ? 1 : d < -0.005 ? -1 : 0;
+		double d = factor( id ) - factor( id, tick() - DIRECTION_TICKS );
+		return d > 0.003 ? 1 : d < -0.003 ? -1 : 0;
 	}
 }

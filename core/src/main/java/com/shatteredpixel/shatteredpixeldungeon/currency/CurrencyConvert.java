@@ -9,6 +9,7 @@ public class CurrencyConvert {
 
 	public static final int FUSE_IN = 3;
 	public static final int FUSE_OUT = 1;
+	public static final int CONVERT_FEE_PERCENT = 2;
 
 	public static double base( String id ) {
 		int tier = RunReward.tierOf( id );
@@ -43,10 +44,16 @@ public class CurrencyConvert {
 	}
 
 	public static BigInteger[] preview( String from, String to, BigInteger amount ) {
+		return quote( from, to, amount, CONVERT_FEE_PERCENT );
+	}
+
+	private static BigInteger[] quote( String from, String to, BigInteger amount, int feePercent ) {
 		BigInteger sb = scaled( from );
 		BigInteger tb = scaled( to );
-		BigInteger out = amount.multiply( sb ).divide( tb );
-		BigInteger in = out.multiply( tb ).add( sb ).subtract( BigInteger.ONE ).divide( sb );
+		BigInteger keep = BigInteger.valueOf( 100 - feePercent );
+		BigInteger hundred = BigInteger.valueOf( 100 );
+		BigInteger out = amount.multiply( sb ).multiply( keep ).divide( tb.multiply( hundred ) );
+		BigInteger in = out.multiply( tb ).multiply( hundred ).add( sb.multiply( keep ) ).subtract( BigInteger.ONE ).divide( sb.multiply( keep ) );
 		if (in.compareTo( amount ) > 0) in = amount;
 		return new BigInteger[]{ in, out };
 	}
@@ -107,15 +114,14 @@ public class CurrencyConvert {
 		return out;
 	}
 
-	public static BigInteger[] fusePreview( BigInteger amount ) {
-		BigInteger batches = amount.divide( BigInteger.valueOf( FUSE_IN ) );
-		return new BigInteger[]{ batches.multiply( BigInteger.valueOf( FUSE_IN ) ), batches.multiply( BigInteger.valueOf( FUSE_OUT ) ) };
+	public static BigInteger[] fusePreview( String from, String to, BigInteger amount ) {
+		return quote( from, to, amount, 0 );
 	}
 
 	public static boolean fuse( String from, String to, BigInteger amount ) {
 		if (!fuseTargets( from ).contains( to )) return false;
-		BigInteger[] p = fusePreview( amount );
-		if (p[1].signum() <= 0) return false;
+		BigInteger[] p = fusePreview( from, to, amount );
+		if (p[1].signum() <= 0 || p[0].signum() <= 0) return false;
 		CurrencyLog.mute();
 		try {
 			if (!Currencies.spend( from, p[0] )) return false;
