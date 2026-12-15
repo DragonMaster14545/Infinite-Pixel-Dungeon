@@ -123,6 +123,7 @@ public class Currencies {
 		if (fresh) {
 			RunReward.load();
 			MobCurrency.load();
+			MobCurrency.recover( permanent.keySet() );
 		}
 		return permanent;
 	}

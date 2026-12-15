@@ -58,10 +58,19 @@ public class MobCurrency {
 				String[] list = b.getStringArray( IDS );
 				if (list != null) {
 					for (String id : list) {
-						ids.add( id );
-						names.put( id, b.getString( NAME + id ) );
-						colors.put( id, b.getInt( COLOR + id ) );
-						values.put( id, Double.parseDouble( b.getString( VALUE + id ) ) );
+						try {
+							String nm = b.getString( NAME + id );
+							int col = b.getInt( COLOR + id );
+							double val = Double.parseDouble( b.getString( VALUE + id ) );
+							names.put( id, nm );
+							colors.put( id, col );
+							values.put( id, val );
+							ids.add( id );
+						} catch (Exception skip) {
+							names.remove( id );
+							colors.remove( id );
+							values.remove( id );
+						}
 					}
 				}
 			}
@@ -109,7 +118,48 @@ public class MobCurrency {
 		}
 	}
 
+	private static Mob instantiate( String id ) {
+		if (!isMob( id )) return null;
+		StringBuilder sb = new StringBuilder();
+		for (String part : id.substring( PREFIX.length() ).split( "_" )) {
+			if (part.isEmpty()) continue;
+			sb.append( Character.toUpperCase( part.charAt( 0 ) ) ).append( part.substring( 1 ) );
+		}
+		try {
+			Class<?> c = Class.forName( "com.shatteredpixel.shatteredpixeldungeon.actors.mobs." + sb );
+			return (Mob) c.getDeclaredConstructor().newInstance();
+		} catch (Throwable t) {
+			return null;
+		}
+	}
+
+	public static void recover( java.util.Collection<String> held ) {
+		boolean changed = false;
+		for (String id : new ArrayList<>( held )) {
+			if (!isMob( id ) || names.containsKey( id )) continue;
+			Mob mob = instantiate( id );
+			String label;
+			double value;
+			if (mob != null) {
+				label = Messages.capitalize( mob.name() );
+				value = baseValue( mob );
+			} else {
+				label = Messages.titleCase( id.substring( PREFIX.length() ).replace( '_', ' ' ) );
+				value = FALLBACK_VALUE;
+			}
+			float hue = (Math.abs( id.hashCode() ) % 360);
+			names.put( id, Messages.get( MobCurrency.class, "name", label ) );
+			colors.put( id, CurrencyMarket.hsvColor( hue, 0.6f ) );
+			values.put( id, value );
+			ids.add( id );
+			define( id );
+			changed = true;
+		}
+		if (changed) save();
+	}
+
 	private static String ensure( Mob mob ) {
+		Currencies.ensureLoaded();
 		String id = idOf( mob );
 		if (names.containsKey( id )) return id;
 		float hue = (Math.abs( id.hashCode() ) % 360);

@@ -91,6 +91,10 @@ public class InfPDChanges {
                         "_-_ Loadout, Keep Item and Kept Item windows now uses item grid similar to multi-sell window"
         ));
 
+        changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
+                "_-_ Fixed mob currencies being broken in misarranged custom currency loading"
+        ));
+
         changes = new ChangeInfo("C", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
