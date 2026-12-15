@@ -35,6 +35,11 @@ public class HungryCharm extends Artifact {
 		return this;
 	}
 
+	@Override
+	public boolean allowMultiple() {
+		return true;
+	}
+
 	public String currencyId() {
 		return currencyId;
 	}

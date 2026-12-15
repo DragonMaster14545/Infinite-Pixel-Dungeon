@@ -74,7 +74,7 @@ public class Artifact extends KindofMisc {
 	@Override
 	public boolean doEquip( final Hero hero ) {
 
-		if (Arrays.stream(hero.belongings.getMiscsArray()).filter(misc -> misc.getClass() == this.getClass()).count() > 1) {
+		if (!allowMultiple() && Arrays.stream(hero.belongings.getMiscsArray()).filter(misc -> misc.getClass() == this.getClass()).count() > 1) {
 
 			GLog.w( Messages.get(Artifact.class, "cannot_wear_two") );
 			return false;
@@ -94,6 +94,10 @@ public class Artifact extends KindofMisc {
 
 		}
 
+	}
+
+	public boolean allowMultiple() {
+		return false;
 	}
 
 	public void activate( Char ch ) {
