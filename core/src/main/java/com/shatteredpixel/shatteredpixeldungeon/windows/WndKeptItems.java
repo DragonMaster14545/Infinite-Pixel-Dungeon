@@ -4,13 +4,13 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KeptItems;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ItemGrid;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.ui.Component;
@@ -22,8 +22,6 @@ public class WndKeptItems extends Window {
     private static final int WIDTH = 140;
     private static final int GAP = 2;
     private static final int BTN_H = 16;
-    private static final int ICON = 16;
-    private static final int ROW_H = ICON + BTN_H + GAP + 3;
 
     private final Component content;
     private final ScrollPane pane;
@@ -31,7 +29,6 @@ public class WndKeptItems extends Window {
 
     public WndKeptItems() {
         super();
-        ArrayList<Item> list = KeptItems.stored();
 
         float y = 0;
         RenderedTextBlock title = PixelScene.renderTextBlock(Messages.get(this, "title"), 9);
@@ -47,8 +44,9 @@ public class WndKeptItems extends Window {
         add(info);
         y += info.height() + GAP + 4;
 
+        float full = ItemGrid.rowsHeight(WIDTH, KeptItems.MAX_STORED);
         float maxList = PixelScene.uiCamera.height - 60 - y - BTN_H - chrome.marginVer();
-        listH = Math.max(ROW_H * 2, Math.min(list.size() * ROW_H, maxList));
+        listH = Math.max(ItemGrid.TILE * 2, Math.min(full, maxList));
         resize(WIDTH, (int) Math.ceil(y + listH + GAP + BTN_H));
 
         pane = new ScrollPane(new Component());
@@ -100,43 +98,41 @@ public class WndKeptItems extends Window {
         });
     }
 
+    private void tap(final int index, final Item item) {
+        Game.scene().addToFront(new WndOptions(new ItemSprite(item), Messages.titleCase(item.title()),
+                Messages.get(this, "pick_body"),
+                Messages.get(this, "claim"),
+                Messages.get(this, "info_btn")) {
+            @Override
+            protected void onSelect(int choice) {
+                if (choice == 0) {
+                    if (WndKeptItems.this.isDestroyed()) return;
+                    claim(index);
+                    if (KeptItems.stored().isEmpty()) WndKeptItems.this.hide(); else WndKeptItems.this.refresh();
+                } else {
+                    Game.scene().addToFront(new WndInfoItem(item));
+                }
+            }
+        });
+    }
+
     private void build() {
         if (isDestroyed()) return;
         ArrayList<Item> list = KeptItems.stored();
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         ListRefresh.clear(content);
-        float cy = 0;
-        for (int i = 0; i < list.size(); i++) {
-            final int index = i;
-            final Item item = list.get(i);
-            ItemSlot slot = new ItemSlot(item) {
-                @Override
-                public void onClick() {
-                    Game.scene().addToFront(new WndInfoItem(item));
-                }
-            };
-            slot.setRect(0, cy, ICON, ICON);
-            content.add(slot);
+        float h = ItemGrid.fill(content, WIDTH, list, new ItemGrid.Listener() {
+            @Override
+            public void onTap(int index, Item item) {
+                tap(index, item);
+            }
 
-            RenderedTextBlock label = PixelScene.renderTextBlock(Messages.titleCase(item.title()), 6);
-            label.maxWidth(WIDTH - ICON - 2);
-            label.setPos(ICON + 2, cy + (ICON - label.height()) / 2f);
-            PixelScene.align(label);
-            content.add(label);
-
-            RedButton btn = new RedButton(Messages.get(this, "claim"), 7) {
-                @Override
-                public void onClick() {
-                    if (isDestroyed()) return;
-                    claim(index);
-                    if (KeptItems.stored().isEmpty()) hide(); else refresh();
-                }
-            };
-            btn.setRect(0, cy + ICON, WIDTH, BTN_H);
-            content.add(btn);
-            cy += ROW_H;
-        }
-        content.setSize(WIDTH, cy);
+            @Override
+            public int state(int index, Item item) {
+                return ItemGrid.NORMAL;
+            }
+        });
+        content.setSize(WIDTH, h);
         pane.setSize(WIDTH, listH);
         pane.scrollTo(0, scrollY);
     }

@@ -8,7 +8,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KeptItems;
 import com.shatteredpixel.shatteredpixeldungeon.items.RubyBank;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ItemGrid;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
@@ -26,8 +27,6 @@ public class WndKeepItem extends Window {
     private static final int WIDTH = 140;
     private static final int GAP = 2;
     private static final int BTN_H = 16;
-    private static final int ICON = 16;
-    private static final int ROW_H = ICON + BTN_H + GAP + 3;
 
     private final Runnable done;
     private boolean finished = false;
@@ -74,7 +73,7 @@ public class WndKeepItem extends Window {
         y += status.height() + GAP + 6;
 
         float maxList = PixelScene.uiCamera.height - 60 - y - BTN_H - chrome.marginVer();
-        listH = Math.max(ROW_H * 2, Math.min(candidates.size() * ROW_H, maxList));
+        listH = Math.max(ItemGrid.TILE * 2, Math.min(ItemGrid.rowsHeight(WIDTH, candidates.size()), maxList));
         resize(WIDTH, (int) Math.ceil(y + listH + GAP + BTN_H));
 
         pane = new ScrollPane(new Component());
@@ -104,44 +103,52 @@ public class WndKeepItem extends Window {
         });
     }
 
+    private void tap(final Item item) {
+        final java.math.BigInteger price = KeptItems.cost(item);
+        if (kept.contains(item)) {
+            Game.scene().addToFront(new WndInfoItem(item));
+            return;
+        }
+        Game.scene().addToFront(new WndOptions(new ItemSprite(item), Messages.titleCase(item.title()),
+                Messages.get(this, "pick_body"),
+                Messages.get(this, "keep", Big.fmt(price)),
+                Messages.get(this, "info_btn")) {
+            @Override
+            protected void onSelect(int choice) {
+                if (choice == 0) {
+                    if (keptNow >= KeptItems.MAX_PER_ENDING) {
+                        Game.scene().addToFront(new WndMessage(Messages.get(WndKeepItem.class, "limit")));
+                        return;
+                    }
+                    if (RubyBank.get().compareTo(price) < 0) {
+                        Game.scene().addToFront(new WndMessage(Messages.get(WndKeepItem.class, "no_ruby")));
+                        return;
+                    }
+                    WndKeepItem.this.keep(item, price);
+                } else {
+                    Game.scene().addToFront(new WndInfoItem(item));
+                }
+            }
+        });
+    }
+
     private void build() {
         if (isDestroyed()) return;
         status.text(Messages.get(this, "status", Big.fmt(RubyBank.get()), keptNow, KeptItems.MAX_PER_ENDING));
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         ListRefresh.clear(content);
-        float cy = 0;
-        for (final Item item : candidates) {
-            ItemSlot slot = new ItemSlot(item) {
-                @Override
-                public void onClick() {
-                    Game.scene().addToFront(new WndInfoItem(item));
-                }
-            };
-            slot.setRect(0, cy, ICON, ICON);
-            content.add(slot);
+        float h = ItemGrid.fill(content, WIDTH, candidates, new ItemGrid.Listener() {
+            @Override
+            public void onTap(int index, Item item) {
+                tap(item);
+            }
 
-            RenderedTextBlock label = PixelScene.renderTextBlock(Messages.titleCase(item.title()), 6);
-            label.maxWidth(WIDTH - ICON - 2);
-            label.hardlight(kept.contains(item) ? 0x808080 : 0xFFFFFF);
-            label.setPos(ICON + 2, cy + (ICON - label.height()) / 2f);
-            PixelScene.align(label);
-            content.add(label);
-
-            final java.math.BigInteger price = KeptItems.cost(item);
-            boolean isKept = kept.contains(item);
-            RedButton btn = new RedButton(isKept ? Messages.get(this, "kept")
-                    : Messages.get(this, "keep", Big.fmt(price)), 7) {
-                @Override
-                public void onClick() {
-                    keep(item, price);
-                }
-            };
-            btn.setRect(0, cy + ICON, WIDTH, BTN_H);
-            btn.enable(!isKept && keptNow < KeptItems.MAX_PER_ENDING && RubyBank.get().compareTo(price) >= 0);
-            content.add(btn);
-            cy += ROW_H;
-        }
-        content.setSize(WIDTH, cy);
+            @Override
+            public int state(int index, Item item) {
+                return kept.contains(item) ? ItemGrid.MARKED : ItemGrid.NORMAL;
+            }
+        });
+        content.setSize(WIDTH, h);
         pane.setSize(WIDTH, listH);
         pane.scrollTo(0, scrollY);
     }

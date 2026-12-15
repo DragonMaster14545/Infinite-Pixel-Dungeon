@@ -101,7 +101,6 @@ public class KeptItems {
         Bundle b = new Bundle();
         b.put("i", item);
         Item copy = (Item) b.get("i");
-        if (copy.stackable) copy.quantity(BigInteger.ONE);
         return copy;
     }
 }
