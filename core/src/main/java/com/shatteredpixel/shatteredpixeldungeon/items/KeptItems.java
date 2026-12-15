@@ -94,7 +94,7 @@ public class KeptItems {
     public static BigInteger cost(Item item) {
         int tiers = Math.max(0, Item.Rarity.COMMON.ordinal() - item.rarity.ordinal());
         double lvl = Math.min(1000000d, Math.max(0d, item.level().doubleValue()));
-        return BigInteger.valueOf(4 + 3L * tiers + 2L * (long) Math.sqrt(lvl));
+        return BigInteger.valueOf(4 + 3L * tiers + 2L * (long) Math.sqrt(lvl)).multiply(item.quantity());
     }
 
     public static Item copyOf(Item item) {
