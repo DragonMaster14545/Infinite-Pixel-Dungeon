@@ -70,6 +70,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndInfoItem;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndMultiSelect;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.glwrap.Blending;
 import com.watabou.input.ControllerHandler;
@@ -453,7 +454,7 @@ public class AlchemyScene extends PixelScene {
 
 			@Override
             public void onClick() {
-				WndEnergizeItem.openItemSelector();
+				WndMultiSelect.showEnergizeChoice();
 			}
 
 			@Override

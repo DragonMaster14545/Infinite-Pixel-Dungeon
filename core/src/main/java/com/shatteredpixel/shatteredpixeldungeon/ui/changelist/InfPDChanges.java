@@ -85,7 +85,8 @@ public class InfPDChanges {
         changeInfos.add(changes);
 
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
-                "_-_ You can now equip multiple Hungry Charm artifact"
+                "_-_ You can now equip multiple Hungry Charm artifact\n" +
+                        "_-_ Added a multi sell/alchemize feature for shops/alchemy, it will still sell/energize whole stack"
         ));
 
         changes = new ChangeInfo("C", false, "");
