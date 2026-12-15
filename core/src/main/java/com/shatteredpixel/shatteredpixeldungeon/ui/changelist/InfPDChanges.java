@@ -84,6 +84,12 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.CONQUEST_WAND), "Wand Resprites",
+                "Three wands has been re-sprited: Wand of Terraforming, Wand of Conquest and Wand of Elemental. " +
+                        "Their description also changed on how they've look.\n\n" +
+                        "[rainbow+particle]Thanks to @omicronrg9 (on Discord) for the sprites![]"
+        ));
+
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
                 "_-_ You can now equip multiple Hungry Charm artifact\n" +
                         "_-_ Added a multi sell/alchemize feature for shops/alchemy, it will still sell/energize whole stack\n" +

@@ -1006,8 +1006,8 @@ public class ItemSpriteSheet {
     static{
         assignItemRect(LIFESTEAL_WAND, 14, 14);
 		assignItemRect(TERRAFORM_WAND, 14, 14);
-		assignItemRect(CONQUEST_WAND, 14, 14);
-		assignItemRect(ELEMENTAL_WAND, 14, 14);
+		assignItemRect(CONQUEST_WAND, 16, 16);
+		assignItemRect(ELEMENTAL_WAND, 12, 13);
     }
 
     private static final int NEW_ARTIFACT_ROW =								xy(1, 37);
