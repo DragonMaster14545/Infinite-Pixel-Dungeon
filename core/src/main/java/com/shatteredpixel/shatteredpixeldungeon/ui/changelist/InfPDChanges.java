@@ -88,7 +88,8 @@ public class InfPDChanges {
                 "_-_ You can now equip multiple Hungry Charm artifact\n" +
                         "_-_ Added a multi sell/alchemize feature for shops/alchemy, it will still sell/energize whole stack\n" +
                         "_-_ You can now set up and select items to store for the next run in the loadout shop\n" +
-                        "_-_ Loadout, Keep Item and Kept Item windows now uses item grid similar to multi-sell window"
+                        "_-_ Loadout, Keep Item and Kept Item windows now uses item grid similar to multi-sell window\n" +
+                        "_-_ Currency conversion in wallet is now paginated"
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",

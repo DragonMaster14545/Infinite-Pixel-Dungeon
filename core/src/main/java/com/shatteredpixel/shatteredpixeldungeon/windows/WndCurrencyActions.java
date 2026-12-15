@@ -156,19 +156,47 @@ public class WndCurrencyActions extends WndOptions {
 		} );
 	}
 
+	private static final int TARGETS_PER_PAGE = 8;
+
 	private void pickTarget( final String titleKey, String bodyText, final ArrayList<String> targets, final TargetPick pick ) {
+		pickTarget( titleKey, bodyText, targets, pick, 0 );
+	}
+
+	private void pickTarget( final String titleKey, final String bodyText, final ArrayList<String> targets, final TargetPick pick, int targetPage ) {
 		final String from = id;
 		final int pg = page;
-		String[] rows = new String[targets.size() + 1];
-		for (int i = 0; i < targets.size(); i++) rows[i] = pick.row( targets.get( i ) );
-		rows[targets.size()] = Messages.get( WndCurrencyActions.class, "back" );
-		GameScene.show( new WndOptions( Messages.get( WndCurrencyActions.class, titleKey, Currencies.displayName( from ) ), bodyText, rows ) {
+		final int pages = Math.max( 1, (targets.size() + TARGETS_PER_PAGE - 1) / TARGETS_PER_PAGE );
+		final int cur = Math.max( 0, Math.min( targetPage, pages - 1 ) );
+		final int start = cur * TARGETS_PER_PAGE;
+		final int end = Math.min( targets.size(), start + TARGETS_PER_PAGE );
+		final ArrayList<String> rows = new ArrayList<>();
+		for (int i = start; i < end; i++) rows.add( pick.row( targets.get( i ) ) );
+		final int countOnPage = end - start;
+		final int prevIndex = pages > 1 ? rows.size() : -1;
+		if (pages > 1) rows.add( Messages.get( WndCurrencyActions.class, "prev_page" ) );
+		final int nextIndex = pages > 1 ? rows.size() : -1;
+		if (pages > 1) rows.add( Messages.get( WndCurrencyActions.class, "next_page" ) );
+		final int backIndex = rows.size();
+		rows.add( Messages.get( WndCurrencyActions.class, "back" ) );
+		String body = pages > 1 ? bodyText + "\n" + Messages.get( WndCurrencyActions.class, "page_label", cur + 1, pages ) : bodyText;
+		GameScene.show( new WndOptions( Messages.get( WndCurrencyActions.class, titleKey, Currencies.displayName( from ) ), body, rows.toArray( new String[0] ) ) {
+			@Override
+			protected boolean enabled( int i ) {
+				if (i == prevIndex) return cur > 0;
+				if (i == nextIndex) return cur < pages - 1;
+				return true;
+			}
+
 			@Override
 			protected void onSelect( int i ) {
-				if (i >= targets.size()) {
+				if (i == backIndex) {
 					GameScene.show( new WndCurrencyActions( from, pg ) );
-				} else {
-					pick.chosen( targets.get( i ) );
+				} else if (i == prevIndex) {
+					pickTarget( titleKey, bodyText, targets, pick, cur - 1 );
+				} else if (i == nextIndex) {
+					pickTarget( titleKey, bodyText, targets, pick, cur + 1 );
+				} else if (i >= 0 && i < countOnPage) {
+					pick.chosen( targets.get( start + i ) );
 				}
 			}
 		} );
