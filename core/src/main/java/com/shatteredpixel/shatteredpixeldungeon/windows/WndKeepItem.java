@@ -35,6 +35,7 @@ public class WndKeepItem extends Window {
     private final ArrayList<Item> kept = new ArrayList<>();
     private final RenderedTextBlock status;
     private final Component content;
+    private ItemGrid.Grid grid = null;
     private final ScrollPane pane;
     private final float listH;
 
@@ -76,7 +77,12 @@ public class WndKeepItem extends Window {
         listH = Math.max(ItemGrid.TILE * 2, Math.min(ItemGrid.rowsHeight(WIDTH, candidates.size()), maxList));
         resize(WIDTH, (int) Math.ceil(y + listH + GAP + BTN_H));
 
-        pane = new ScrollPane(new Component());
+        pane = new ScrollPane(new Component()) {
+            @Override
+            public void onClick(float x, float y) {
+                if (grid != null) grid.click(x, y);
+            }
+        };
         add(pane);
         pane.setRect(0, y, WIDTH, listH);
         content = pane.content();
@@ -137,7 +143,7 @@ public class WndKeepItem extends Window {
         status.text(Messages.get(this, "status", Big.fmt(RubyBank.get()), keptNow, KeptItems.MAX_PER_ENDING));
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         ListRefresh.clear(content);
-        float h = ItemGrid.fill(content, WIDTH, candidates, new ItemGrid.Listener() {
+        grid = ItemGrid.fill(content, WIDTH, candidates, new ItemGrid.Listener() {
             @Override
             public void onTap(int index, Item item) {
                 tap(item);
@@ -148,7 +154,7 @@ public class WndKeepItem extends Window {
                 return kept.contains(item) ? ItemGrid.MARKED : ItemGrid.NORMAL;
             }
         });
-        content.setSize(WIDTH, h);
+        content.setSize(WIDTH, grid.height);
         pane.setSize(WIDTH, listH);
         pane.scrollTo(0, scrollY);
     }

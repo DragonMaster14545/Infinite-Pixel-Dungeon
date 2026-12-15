@@ -51,6 +51,7 @@ public class WndMultiSelect extends Window {
 	private final LinkedHashSet<Item> picked = new LinkedHashSet<>();
 
 	private final RenderedTextBlock summary;
+	private ItemGrid.Grid grid = null;
 	private final ScrollPane pane;
 	private final Component content;
 	private final RedButton action;
@@ -117,7 +118,12 @@ public class WndMultiSelect extends Window {
 
 		resize( WIDTH, (int) Math.ceil( y + listH + GAP + footer ) );
 
-		pane = new ScrollPane( new Component() );
+		pane = new ScrollPane(new Component()) {
+            @Override
+            public void onClick(float x, float y) {
+                if (grid != null) grid.click(x, y);
+            }
+        };
 		add( pane );
 		pane.setRect( 0, y, WIDTH, listH );
 		content = pane.content();
@@ -244,6 +250,7 @@ public class WndMultiSelect extends Window {
 		ListRefresh.clear( content );
 
 		float cy = 0;
+		grid = null;
 		if (items.isEmpty()) {
 			RenderedTextBlock empty = PixelScene.renderTextBlock( Messages.get( this, "empty" ), 7 );
 			empty.maxWidth( WIDTH );
@@ -252,7 +259,7 @@ public class WndMultiSelect extends Window {
 			content.add( empty );
 			cy = empty.height() + 4;
 		} else {
-			cy = ItemGrid.fill( content, WIDTH, items, new ItemGrid.Listener() {
+			grid = ItemGrid.fill( content, WIDTH, items, new ItemGrid.Listener() {
 				@Override
 				public void onTap( int index, Item item ) {
 					if (picked.contains( item )) {
@@ -268,6 +275,7 @@ public class WndMultiSelect extends Window {
 					return picked.contains( item ) ? ItemGrid.MARKED : ItemGrid.NORMAL;
 				}
 			} );
+			cy = grid.height;
 		}
 
 		content.setSize( WIDTH, cy );

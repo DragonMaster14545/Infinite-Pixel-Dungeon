@@ -27,6 +27,7 @@ public class WndLoadoutShop extends Window {
     private static final int BTN_H = 16;
 
     private final RenderedTextBlock status;
+    private ItemGrid.Grid grid = null;
     private final ScrollPane pane;
     private final Component content;
     private final float listH;
@@ -61,7 +62,12 @@ public class WndLoadoutShop extends Window {
         listH = Math.max(ItemGrid.TILE * 2, Math.min(full, maxList));
         resize(WIDTH, (int) Math.ceil(y + listH + GAP + 2 * BTN_H + GAP));
 
-        pane = new ScrollPane(new Component());
+        pane = new ScrollPane(new Component()) {
+            @Override
+            public void onClick(float x, float y) {
+                if (grid != null) grid.click(x, y);
+            }
+        };
         add(pane);
         pane.setRect(0, y, WIDTH, listH);
         content = pane.content();
@@ -219,7 +225,7 @@ public class WndLoadoutShop extends Window {
         final ArrayList<Loadout.Entry> list = Loadout.stock();
         ArrayList<Item> items = new ArrayList<>();
         for (Loadout.Entry e : list) items.add(e.item);
-        float h = ItemGrid.fill(content, WIDTH, items, new ItemGrid.Listener() {
+        grid = ItemGrid.fill(content, WIDTH, items, new ItemGrid.Listener() {
             @Override
             public void onTap(int index, Item item) {
                 if (index >= 0 && index < list.size()) tap(list.get(index));
@@ -230,7 +236,7 @@ public class WndLoadoutShop extends Window {
                 return list.get(index).sold ? ItemGrid.DIMMED : ItemGrid.NORMAL;
             }
         });
-        content.setSize(WIDTH, h);
+        content.setSize(WIDTH, grid.height);
         pane.setSize(WIDTH, listH);
         pane.scrollTo(0, scrollY);
     }

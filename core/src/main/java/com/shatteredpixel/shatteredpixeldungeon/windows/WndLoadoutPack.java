@@ -29,6 +29,7 @@ public class WndLoadoutPack extends Window {
     private final Runnable changed;
     private final RenderedTextBlock status;
     private final RenderedTextBlock empty;
+    private ItemGrid.Grid grid = null;
     private final ScrollPane pane;
     private final Component content;
     private final float listH;
@@ -63,7 +64,12 @@ public class WndLoadoutPack extends Window {
         listH = Math.max(ItemGrid.TILE * 2, Math.min(full, maxList));
         resize(WIDTH, (int) Math.ceil(y + listH + GAP + 2 * BTN_H + GAP));
 
-        pane = new ScrollPane(new Component());
+        pane = new ScrollPane(new Component()) {
+            @Override
+            public void onClick(float x, float y) {
+                if (grid != null) grid.click(x, y);
+            }
+        };
         add(pane);
         pane.setRect(0, y, WIDTH, listH);
         content = pane.content();
@@ -219,7 +225,7 @@ public class WndLoadoutPack extends Window {
         empty.visible = list.isEmpty();
         float scrollY = content.camera != null ? content.camera.scroll.y : 0;
         ListRefresh.clear(content);
-        float h = ItemGrid.fill(content, WIDTH, list, new ItemGrid.Listener() {
+        grid = ItemGrid.fill(content, WIDTH, list, new ItemGrid.Listener() {
             @Override
             public void onTap(int index, Item item) {
                 tap(index, item);
@@ -230,7 +236,7 @@ public class WndLoadoutPack extends Window {
                 return index < flags.size() && flags.get(index) ? ItemGrid.MARKED : ItemGrid.DIMMED;
             }
         });
-        content.setSize(WIDTH, h);
+        content.setSize(WIDTH, grid.height);
         pane.setSize(WIDTH, listH);
         pane.scrollTo(0, scrollY);
     }
