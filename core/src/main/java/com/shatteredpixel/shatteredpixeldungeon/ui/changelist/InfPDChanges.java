@@ -102,6 +102,10 @@ public class InfPDChanges {
                         "[rainbow+particle]Thanks to @omicronrg9 (on Discord) for the sprites![]"
         ));
 
+        changes.addButton( new ChangeButton(Icons.BUFFS.get(), "Buffs and Nerfs",
+                "_-_ Fishing now rarely drops cheese, in a whooping ~5000 drops for the first time it drops. But in every drop, the chances of it getting will be halved is 1/150000 and resets if you get cheese."
+        ));
+
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
                 "_-_ You can now equip multiple Hungry Charm artifact\n" +
                         "_-_ Added a multi sell/alchemize feature for shops/alchemy, it will still sell/energize whole stack\n" +

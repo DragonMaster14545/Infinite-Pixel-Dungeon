@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Cheese;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -77,6 +78,7 @@ public class FishingHook extends Ring {
 	public static float triesToDrop = Float.MIN_VALUE;
 	public static int dropsToRare = Integer.MIN_VALUE;
     public static int dropsToBag = Integer.MIN_VALUE;
+	public static int dropsToCheese = Integer.MIN_VALUE;
     public static int pitycounter = 0;
 	public static BigInteger level = BigInteger.ZERO;
 
@@ -87,6 +89,7 @@ public class FishingHook extends Ring {
 			triesToDrop = Dungeon.NormalIntRange(2, 8);
 			dropsToRare = Dungeon.NormalIntRange(20, 25);
             dropsToBag = Dungeon.NormalIntRange(40, 50);
+			dropsToCheese = Dungeon.NormalIntRange(1700, 8900);
 		}
 
 		//now handle reward logic
@@ -108,6 +111,13 @@ public class FishingHook extends Ring {
 				} while (Challenges.isItemBlocked(i));
 				drops.add(i);
                 dropsToRare = Dungeon.NormalIntRange(5, 15);
+			} else if ( dropsToCheese <= 0 ){
+				Item i;
+				do {
+					i = new Cheese();
+				} while (Challenges.isItemBlocked(i));
+				drops.add(i);
+				dropsToCheese = Dungeon.NormalIntRange(540, 6730);
 			} else {
 				Item i;
 				do {
@@ -118,8 +128,12 @@ public class FishingHook extends Ring {
 				drops.add(i);
 				dropsToRare--;
                 dropsToBag--;
+				dropsToCheese--;
 			}
 			triesToDrop += Random.NormalIntRange(0, 5);
+			if (Random.Int(150000) == 0) {
+				dropsToCheese *= 2; // Am I the only one who actually troll players indirectly?
+			}
 		}
 
 		return drops;
@@ -367,6 +381,7 @@ public class FishingHook extends Ring {
 	public static final String TRIES_TO_DROP = "tries_to_drop";
 	public static final String DROPS_TO_RARE = "drops_to_rare";
     public static final String DROPS_TO_BAG = "drops_to_bag";
+	public static final String DROPS_TO_CHEESE = "drops_to_cheese";
 	public static final String LEVEL = "level";
 
 
@@ -374,6 +389,7 @@ public class FishingHook extends Ring {
 		bundle.put(TRIES_TO_DROP, triesToDrop);
 		bundle.put(DROPS_TO_RARE, dropsToRare);
         bundle.put(DROPS_TO_BAG, dropsToBag);
+		bundle.put(DROPS_TO_CHEESE, dropsToCheese);
 		Big.put(bundle, LEVEL, level);
 	}
 
@@ -381,6 +397,7 @@ public class FishingHook extends Ring {
 		triesToDrop = bundle.getFloat(TRIES_TO_DROP);
 		dropsToRare = bundle.getInt(DROPS_TO_RARE);
         dropsToBag = bundle.getInt(DROPS_TO_BAG);
+		dropsToCheese = bundle.getInt(DROPS_TO_BAG);
 		level = BigInteger.valueOf(bundle.getInt(LEVEL));
 	}
 
