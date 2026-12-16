@@ -3,8 +3,11 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import java.util.ArrayList;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies;
 import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyShop;
+import com.shatteredpixel.shatteredpixeldungeon.currency.MobCurrency;
 import com.shatteredpixel.shatteredpixeldungeon.currency.StockMarket;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -56,6 +59,8 @@ public class WndWallet extends Window {
 			add( name );
 
 			boolean perm = Currencies.isPermanent( id );
+			boolean battlepass = BattlePassCurrencies.isBattlePass( id );
+			boolean mob = MobCurrency.isMob( id );
 			int tier = RunReward.tierOf( id );
 			String tag;
 			if (!perm) {
@@ -64,6 +69,11 @@ public class WndWallet extends Window {
 				tag = Messages.get( this, "tag_permanent_tier", Messages.get( RunReward.class, "tier_" + tier ) );
 			} else {
 				tag = Messages.get( this, "tag_permanent" );
+			}
+			if (battlepass) {
+				tag = Messages.get( this, "tag_battlepass" );
+			} else if (mob) {
+				tag = Messages.get( this, "tag_mob" );
 			}
 			RenderedTextBlock label = PixelScene.renderTextBlock( tag, 5 );
 			label.hardlight( perm ? (tier >= 0 ? RunReward.tierColor( tier ) : 0xFFCC44) : 0x888888 );

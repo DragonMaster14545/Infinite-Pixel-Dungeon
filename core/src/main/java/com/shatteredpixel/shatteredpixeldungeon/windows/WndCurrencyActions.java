@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.Locale;
 
+import com.shatteredpixel.shatteredpixeldungeon.BattlePass;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies;
 import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyConvert;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyLog;
@@ -82,6 +84,7 @@ public class WndCurrencyActions extends WndOptions {
 	private static String[] keysFor( String id ) {
 		if (!Currencies.isPermanent( id )) return new String[]{ "forge", "history", "back" };
 		if (MobCurrency.isMob( id )) return new String[]{ "convert", "forge", "history", "back" };
+		if (BattlePassCurrencies.isBattlePass( id )) return new String[]{ "convert", "history", "back" };
 		return new String[]{ "convert", "burn", "fuse", "rename", "remove", "history", "back" };
 	}
 

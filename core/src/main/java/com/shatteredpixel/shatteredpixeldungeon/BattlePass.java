@@ -26,6 +26,8 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies;
+import com.shatteredpixel.shatteredpixeldungeon.items.CurrencyItem;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
@@ -74,10 +76,16 @@ public class BattlePass {
 
     public static final int REPEATABLE_TIER    = TIER_XP.length + 1; //101
     public static final int REPEATABLE_TIER_XP = 100 + TIER_XP.length*100; //3100, continues the same cost curve
+    public static final int REPEATABLE_STEP_XP = 100;
+
+    public static int repeatableCost( int index ){
+        return REPEATABLE_TIER_XP + Math.max( 0, index ) * REPEATABLE_STEP_XP;
+    }
+
     public static final int RESET_ENERGY_COST = 600000;
     public static final int HISTORY_CLAIM_ENERGY_COST = 100;
 
-    public static int totalXP;
+    public static long totalXP;
     public static ArrayList<Integer> claimedTiers = new ArrayList<>();
     public static ArrayList<Integer> premiumClaimedTiers = new ArrayList<>();
     //how many times the repeatable tier has been claimed this month
@@ -186,10 +194,12 @@ public class BattlePass {
         if (!tierWasUnlocked) return null;
 
         Item reward;
+        Item bonusCurrency = null;
         if (premiumTrack) {
             if (!record.premium) return null;
             if (tier == REPEATABLE_TIER) {
                 if (record.premiumRepeatableTiersClaimed >= record.repeatableTiersReached()) return null;
+                bonusCurrency = BattlePassCurrencies.bonusAt( record.monthKey, record.premiumRepeatableTiersClaimed, true );
                 reward = BattlePassTiers.premiumRepeatableRewardAt( record.premiumRepeatableTiersClaimed );
                 record.premiumRepeatableTiersClaimed++;
             } else {
@@ -200,6 +210,7 @@ public class BattlePass {
         } else {
             if (tier == REPEATABLE_TIER) {
                 if (record.repeatableTiersClaimed >= record.repeatableTiersReached()) return null;
+                bonusCurrency = BattlePassCurrencies.bonusAt( record.monthKey, record.repeatableTiersClaimed, false );
                 reward = BattlePassTiers.repeatableRewardAt( record.repeatableTiersClaimed );
                 record.repeatableTiersClaimed++;
             } else {
@@ -211,11 +222,13 @@ public class BattlePass {
 
         Dungeon.energy = Dungeon.energy.subtract(BigInteger.valueOf(HISTORY_CLAIM_ENERGY_COST));
 
-        if (reward != null && Dungeon.hero != null){
-            reward.collect();
+        if (reward != null && (Dungeon.hero != null || reward instanceof CurrencyItem)){
+            BattlePassCurrencies.deliver( reward );
         } else if (reward == null && !premiumTrack) {
             Dungeon.gold = Dungeon.gold.add(BattlePassTiers.goldFor( tier ));
         }
+
+        BattlePassCurrencies.deliver( bonusCurrency );
 
         saveGlobal();
         return reward;
@@ -383,7 +396,7 @@ public class BattlePass {
     public static class MonthRecord {
 
         public final String monthKey;
-        public final int finalXP;
+        public final long finalXP;
         public final ArrayList<Integer> claimedTiers;
         public final HashMap<Integer, Item> rewardSnapshot;
         public final HashMap<Integer, ArrayList<Item>> rewardExtraSnapshot;
@@ -395,7 +408,7 @@ public class BattlePass {
         public final HashMap<Integer, ArrayList<Item>> premiumRewardExtraSnapshot;
         public int premiumRepeatableTiersClaimed;
 
-        MonthRecord( String monthKey, int finalXP, ArrayList<Integer> claimedTiers,
+        MonthRecord( String monthKey, long finalXP, ArrayList<Integer> claimedTiers,
                      int repeatableTiersClaimed, HashMap<Integer, Item> rewardSnapshot, String seasonName,
                      boolean premium, ArrayList<Integer> premiumClaimedTiers,
                      HashMap<Integer, Item> premiumRewardSnapshot, int premiumRepeatableTiersClaimed,
@@ -604,10 +617,10 @@ public class BattlePass {
         return tiersReachedForXP( totalXP );
     }
 
-    private static int tiersReachedForXP( int xp ){
-        int xpLeft = xp;
+    private static int tiersReachedForXP( long xp ){
+        long xpLeft = xp;
         int tier = 0;
-        for (int cost : TIER_XP){
+        for (long cost : TIER_XP){
             if (xpLeft < cost) break;
             xpLeft -= cost;
             tier++;
@@ -620,13 +633,18 @@ public class BattlePass {
         return repeatableTiersUnlockedForXP( totalXP );
     }
 
-    private static int repeatableTiersUnlockedForXP( int xp ){
-        int xpLeft = xp;
+    private static int repeatableTiersUnlockedForXP( long xp ){
+        long xpLeft = xp;
         for (int cost : TIER_XP){
             if (xpLeft < cost) return 0;
             xpLeft -= cost;
         }
-        return xpLeft / REPEATABLE_TIER_XP;
+        int count = 0;
+        while (xpLeft >= repeatableCost( count )){
+            xpLeft -= repeatableCost( count );
+            count++;
+        }
+        return count;
     }
 
     public static int repeatableTiersAvailable(){
@@ -639,19 +657,24 @@ public class BattlePass {
         return Math.max( 0, repeatableTiersUnlocked() - premiumRepeatableTiersClaimed );
     }
 
-    public static int xpIntoCurrentTier(){
+    public static long xpIntoCurrentTier(){
         ensureLoaded();
-        int xpLeft = totalXP;
-        for (int cost : TIER_XP){
+        long xpLeft = totalXP;
+        for (long cost : TIER_XP){
             if (xpLeft < cost) return xpLeft;
             xpLeft -= cost;
         }
-        return xpLeft % REPEATABLE_TIER_XP;
+        int count = 0;
+        while (xpLeft >= repeatableCost( count )){
+            xpLeft -= repeatableCost( count );
+            count++;
+        }
+        return xpLeft;
     }
 
     public static int xpForCurrentTier(){
         int tier = tiersReached();
-        if (tier >= TIER_XP.length) return REPEATABLE_TIER_XP;
+        if (tier >= TIER_XP.length) return repeatableCost( repeatableTiersUnlocked() );
         return TIER_XP[tier];
     }
 
@@ -693,6 +716,7 @@ public class BattlePass {
         ArrayList<Item> extras = BattlePassTiers.premiumRewardExtrasFor( tier );
 
         if (tier == REPEATABLE_TIER) {
+            BattlePassCurrencies.deliver( com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies.bonusAt( monthKey, premiumRepeatableTiersClaimed, true ) );
             bonus = BattlePassTiers.premiumRepeatableRewardFor();
             premiumRepeatableTiersClaimed++;
         } else {
@@ -700,12 +724,15 @@ public class BattlePass {
             bonus = BattlePassTiers.premiumRewardFor( tier );
         }
 
+        if (bonus instanceof CurrencyItem) {
+            BattlePassCurrencies.deliver( bonus );
+        }
         if (Dungeon.hero != null){
-            if (bonus != null) {
+            if (bonus != null && !(bonus instanceof CurrencyItem)) {
                 if (!bonus.isIdentified()) {
                     bonus.identify();
                 }
-                bonus.collect();
+                BattlePassCurrencies.deliver( bonus );
             }
             for (Item extra : extras) {
                 if (!extra.isIdentified()) {
@@ -727,10 +754,11 @@ public class BattlePass {
         ArrayList<Item> extras = BattlePassTiers.rewardExtrasFor( tier );
 
         if (tier == REPEATABLE_TIER){
+            BattlePassCurrencies.deliver( BattlePassCurrencies.bonusAt( monthKey, repeatableTiersClaimed, false ) );
             Item reward = BattlePassTiers.repeatableRewardFor();
             repeatableTiersClaimed++;
-            if (reward != null && Dungeon.hero != null){
-                reward.collect();
+            if (reward != null && (Dungeon.hero != null || reward instanceof CurrencyItem)){
+                BattlePassCurrencies.deliver( reward );
                 result = reward;
             } else {
                 Dungeon.gold = Dungeon.gold.add(BattlePassTiers.goldFor( tier ));
@@ -743,7 +771,7 @@ public class BattlePass {
                     if (!reward.isIdentified()) {
                         reward.identify();
                     }
-                    reward.collect();
+                    BattlePassCurrencies.deliver( reward );
                     result = reward;
                 } else {
                     Dungeon.gold = Dungeon.gold.add(BattlePassTiers.goldFor( tier ));

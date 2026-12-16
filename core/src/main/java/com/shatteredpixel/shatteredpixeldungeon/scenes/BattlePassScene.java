@@ -296,7 +296,7 @@ public class BattlePassScene extends PixelScene {
     private void updateHeader(){
         if (viewMonthKey == null) {
             int reached = BattlePass.tiersReached();
-            int into = BattlePass.xpIntoCurrentTier();
+            long into = BattlePass.xpIntoCurrentTier();
             int need = BattlePass.xpForCurrentTier();
             xpBar.set( need <= 0 ? 1f : into / (float) need,
                     Messages.get( this, "xp_bar", reached, into, need ), BattlePassUI.GOLD );

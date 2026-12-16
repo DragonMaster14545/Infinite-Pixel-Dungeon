@@ -124,6 +124,7 @@ public class Currencies {
 			RunReward.load();
 			MobCurrency.load();
 			MobCurrency.recover( permanent.keySet() );
+			BattlePassCurrencies.defineOwned( permanent.keySet() );
 		}
 		return permanent;
 	}

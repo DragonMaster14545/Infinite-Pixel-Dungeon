@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.CompartmentBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.GiftBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.InfoPage;
 import com.shatteredpixel.shatteredpixeldungeon.items.LostBackpack;
+import com.shatteredpixel.shatteredpixeldungeon.items.Notebook;
 import com.shatteredpixel.shatteredpixeldungeon.items.PrismBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.PsycheChest;
 import com.shatteredpixel.shatteredpixeldungeon.items.ShulkerBox;
@@ -83,6 +84,17 @@ public class InfPDChanges {
         changes = new ChangeInfo("D", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
+
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.INFO_PAGE), "Battlepass Adjustments",
+                "Battlepass some changes:\n\n" +
+                        "_-_ Currencies now drops in infinite tier with 25% chance, currencies will be based on the current month.\n" +
+                        "_-_ Battlepass currencies has 11 types for each month: 3 common and uncommon, 3 epic and rare and 1 legendary.\n" +
+                        "_-_ Infinite tiers now will increase their required XP by 100, from the old fixed XP."
+        ));
+
+        changes.addButton( new ChangeButton(new Notebook(),
+                "A new item to take notes and give it to someone through gift box. It includes signing (your current item will be put there) and encryption system."
+        ));
 
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.CONQUEST_WAND), "Wand Resprites",
                 "Three wands has been re-sprited: Wand of Terraforming, Wand of Conquest and Wand of Elemental. " +
