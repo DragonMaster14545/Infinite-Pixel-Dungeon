@@ -1296,9 +1296,9 @@ public class WndJournal extends WndTabbed {
 						Image sprite = new ItemSprite();
 						sprite.copy(icon);
 						if (ShatteredPixelDungeon.scene() instanceof GameScene){
-							GameScene.show(new WndJournalItem(sprite, finalTitle, finalDesc));
+							GameScene.show(new WndJournalItem(sprite, finalTitle, finalDesc, itemClass));
 						} else {
-							ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, finalTitle, finalDesc));
+							ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, finalTitle, finalDesc, itemClass));
 						}
 						return true;
 					} else {

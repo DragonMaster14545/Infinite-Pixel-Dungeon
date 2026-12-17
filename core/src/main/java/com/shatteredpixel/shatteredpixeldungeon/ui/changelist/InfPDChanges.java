@@ -85,6 +85,13 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.SHORTSWORD), "Weapon Masteries",
+                "You can now temporarily upgrade your weapon with this new system of chaos!\n\n" +
+                        "This provides a new set of currencies to determine your worth in that specific weapon, you can upgrade them temporarily in that run or use them it shops. " +
+                        "Each weapon tier is a set of new currency rarity, so the higher the tier of the weapon you use, the more rarer the currency you get (i.e. mastering tier 5 weapon gives legendary currency)\n\n" +
+                        "You can view your weapon mastery in the journal tab, when selecting a weapon (missiles and bows doesn't count)"
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.INFO_PAGE), "Battlepass Adjustments",
                 "Battlepass some changes:\n\n" +
                         "_-_ Currencies now drops in infinite tier with 25% chance, currencies will be based on the current month.\n" +

@@ -28,6 +28,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -362,6 +363,7 @@ public class Hero extends Char {
 		int strBonus = 0;
 
 		strBonus += Modifiers.strengthBonus();
+		strBonus += TypeEnhance.strBonus( this );
 		strBonus += RingOfMight.strengthBonus( this );
 		
 		AdrenalineSurge buff = buff(AdrenalineSurge.class);
@@ -618,7 +620,7 @@ public class Hero extends Char {
 
     @Override
     public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
-        boolean result = super.attack(enemy, dmgMulti, dmgBonus, accMulti);
+		boolean result = super.attack(enemy, dmgMulti * TypeEnhance.damageMult(this), dmgBonus, accMulti * TypeEnhance.accMult(this));
         if (!(belongings.attackingWeapon() instanceof MissileWeapon)){
             if (buff(Talent.PreciseAssaultTracker.class) != null){
                 buff(Talent.PreciseAssaultTracker.class).detach();
@@ -926,7 +928,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 
-			return delay * belongings.attackingWeapon().delayFactor( this );
+			return delay * belongings.attackingWeapon().delayFactor( this ) * TypeEnhance.delayMult( this );
 			
 		} else {
 			//Normally putting furor speed on unarmed attacks would be unnecessary
@@ -1651,6 +1653,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 		}
 
 		if (wep != null) damage = wep.proc( this, enemy, damage );
+		damage = TypeEnhance.onProc( this, enemy, damage );
 		damage = Talent.onAttackProc( this, enemy, damage );
 
 		damage = Perks.onAttackProc( this, enemy, damage );

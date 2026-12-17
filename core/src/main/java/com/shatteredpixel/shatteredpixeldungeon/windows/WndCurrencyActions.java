@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyTrend;
 import com.shatteredpixel.shatteredpixeldungeon.currency.MobCurrency;
 import com.shatteredpixel.shatteredpixeldungeon.currency.RunReward;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HungryCharm;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -85,6 +86,7 @@ public class WndCurrencyActions extends WndOptions {
 		if (!Currencies.isPermanent( id )) return new String[]{ "forge", "history", "back" };
 		if (MobCurrency.isMob( id )) return new String[]{ "convert", "forge", "history", "back" };
 		if (BattlePassCurrencies.isBattlePass( id )) return new String[]{ "convert", "history", "back" };
+		if (TypeMastery.isMastery( id )) return new String[]{ "history", "back" };
 		return new String[]{ "convert", "burn", "fuse", "rename", "remove", "history", "back" };
 	}
 

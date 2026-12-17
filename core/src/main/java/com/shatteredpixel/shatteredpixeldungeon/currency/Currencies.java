@@ -12,6 +12,8 @@ import java.util.TreeSet;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.RubyBank;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeEnhance;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -125,6 +127,7 @@ public class Currencies {
 			MobCurrency.load();
 			MobCurrency.recover( permanent.keySet() );
 			BattlePassCurrencies.defineOwned( permanent.keySet() );
+			TypeMastery.defineOwned( permanent.keySet() );
 		}
 		return permanent;
 	}
@@ -229,6 +232,7 @@ public class Currencies {
 	}
 
 	public static void storeRun( Bundle bundle ) {
+		TypeEnhance.store( bundle );
 		ArrayList<String> ids = new ArrayList<>();
 		for (Map.Entry<String, BigInteger> e : run.entrySet()) {
 			if (e.getValue().signum() > 0) {
@@ -243,6 +247,7 @@ public class Currencies {
 
 	public static void restoreRun( Bundle bundle ) {
 		run.clear();
+		TypeEnhance.restore( bundle );
 		CurrencyMarket.reset();
 		CurrencyMarket.restore( bundle );
 		StockMarket.restoreRun( bundle );
@@ -256,6 +261,7 @@ public class Currencies {
 
 	public static void resetRun() {
 		run.clear();
+		TypeEnhance.reset();
 		CurrencyMarket.reset();
 		StockMarket.resetRun();
 	}
