@@ -85,6 +85,31 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.WEAPON_HOLDER), "New Enchantments!",
+                "In this update, we added new enchantments!\n\n" +
+                        "_- Momentum Enchantment:_ hitting the same target within 2.5 turns will deal +7% damage per stack, max 8\n" +
+                        "_- Marking Enchantment:_ hitting the target has a 60% chance to plant a mark (15 turns), and the next hit consumes it for +90% damage\n" +
+                        "_- Echoing Enchantment:_ hitting the target has a 30% chance to half the damage repeats 2 turns later, 25% to repeat once more at 70%\n" +
+                        "_- Tethering Enchantment:_ hitting enemies has a 50% chance will give a mark up to 2 other enemies within 5 tiles of the target and take 35% damage\n" +
+                        "_- Reaping Enchantment:_ kills give souls, at 5 the next hit does +50% damage and heals 60% of the hit\n" +
+                        "_- Rewinding Enchantment:_ in 20% chance per hit, +1 weapon-ability charge and +1 charge on your emptiest wand\n" +
+                        "_- Frenzy Enchantment:_ each kill grants +12% attack speed (max 5 stacks, 8 turns)\n" +
+                        "_- Fracturing Enchantment:_ each hit lowers a mob's defense skill by 6% (10 times max), +3% damage per stack\n" +
+                        "_- Magnetic Enchantment:_ pulls loot within 3 tiles into your pack, 50% to pull a distant target one tile closer\n" +
+                        "_- Hexproof Enchantment:_ each hit with 30% chance will remove one positive buff from the target, timed ones are given to you for 6 turns\n"
+        ));
+
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.ARMOR_HOLDER), "New Glyphs!",
+                "In this update, we added new glyphs!\n\n" +
+                        "_- Recoil Glyph:_ stores 25% of damage taken, released on next attack, half splashes\n" +
+                        "_- Mirage Glyph:_ there's a 20% chance to summon one mirror image with 8 turn cooldown\n" +
+                        "_- Siphon Glyph:_ armor's average absorption (x0.4) goes to a pool that heals 10% of itself per turn\n" +
+                        "_- Fortitude Glyph:_ -20% damage taken (+2% per level, cap 60%) if you are below half of your HP\n" +
+                        "_- Patience Glyph:_ standing still for 3 turns will give +3% max HP barrier each turn, cap 20% max HP\n" +
+                        "_- Stride Glyph:_ moving gives next attack +6% each (max 6 stacks), or that chance to dodge a hit\n" +
+                        "_- Constellation Glyph:_ works like a galactic wewapon, but in glyph form\n"
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.BACKPACK), "Bag QoL Changes",
                 "Bags has now been overhauled to be more efficient!\n\n" +
                         "_-_ Bag pages now saves literally when closing the window, for the current session only\n" +

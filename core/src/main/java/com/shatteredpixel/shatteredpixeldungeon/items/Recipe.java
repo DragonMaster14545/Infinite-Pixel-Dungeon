@@ -232,7 +232,8 @@ public abstract class Recipe {
 		new StewedMeat.oneMeat(),
 		new TrinketCatalyst.Recipe(),
 		new Trinket.UpgradeTrinket(),
-			new EnchantmentRune.Recipe()
+			new EnchantmentRune.Recipe(),
+			new GlyphRune.Recipe()
 	};
 	
 	private static Recipe[] twoIngredientRecipes = new Recipe[]{

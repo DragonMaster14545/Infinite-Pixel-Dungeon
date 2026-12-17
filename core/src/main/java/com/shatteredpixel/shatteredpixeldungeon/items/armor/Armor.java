@@ -27,6 +27,15 @@ package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Constellation;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Fortitude;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.GlyphTracker;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Mirage;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Patience;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Recoil;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Siphon;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stride;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -78,6 +87,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndConstellationSockets;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
@@ -91,6 +101,7 @@ import java.util.Arrays;
 public class Armor extends EquipableItem implements EquipableItem.Tierable {
 
 	protected static final String AC_DETACH       = "DETACH";
+	public static final String AC_SOCKETS = "SOCKETS";
 	
 	public enum Augment {
 		EVASION (2f , -1f),
@@ -192,6 +203,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
 		if (seal != null) actions.add(AC_DETACH);
+		if (glyph instanceof Constellation) actions.add(AC_SOCKETS);
 		return actions;
 	}
 
@@ -199,6 +211,10 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	public void execute(Hero hero, String action) {
 
 		super.execute(hero, action);
+
+		if (action.equals(AC_SOCKETS) && glyph instanceof Constellation) {
+			GameScene.show(new WndConstellationSockets(this));
+		}
 
 		if (action.equals(AC_DETACH) && seal != null){
 			BrokenSeal.WarriorShield sealBuff = hero.buff(BrokenSeal.WarriorShield.class);
@@ -281,6 +297,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	@Override
 	public void activate(Char ch) {
 		if (seal != null) Buff.affect(ch, BrokenSeal.WarriorShield.class).setArmor(this);
+		GlyphTracker.attach(ch);
 	}
 
 	public void affixSeal(BrokenSeal seal){
@@ -664,6 +681,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	public Armor inscribe( Glyph glyph ) {
 		if (glyph == null || !glyph.curse()) curseInfusionBonus = false;
 		this.glyph = glyph;
+		if (Dungeon.hero != null && glyph != null) GlyphTracker.attach(Dungeon.hero);
 		updateQuickslot();
 		//the hero needs runic transference to actually transfer, but we still attach the glyph here
 		// in case they take that talent in the future
@@ -706,15 +724,18 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	public static abstract class Glyph implements Bundlable {
 		
 		public static final Class<?>[] common = new Class<?>[]{
-				Obfuscation.class, Viscosity.class, Potential.class };
+				Obfuscation.class, Viscosity.class, Potential.class,
+				Fortitude.class, Patience.class };
 
 		public static final Class<?>[] uncommon = new Class<?>[]{
 				Brimstone.class, Stone.class, Entanglement.class,
 				Repulsion.class, Camouflage.class, Flow.class,
-                Frostbite.class};
+                Frostbite.class, Recoil.class, Mirage.class,
+				Siphon.class};
 
 		public static final Class<?>[] rare = new Class<?>[]{
-				Affection.class, AntiMagic.class, Thorns.class };
+				Affection.class, AntiMagic.class, Thorns.class,
+				Stride.class, Constellation.class };
 
 		public static final float[] typeChances = new float[]{
 				50, //12.5% each

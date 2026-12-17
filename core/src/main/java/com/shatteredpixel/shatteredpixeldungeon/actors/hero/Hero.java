@@ -27,7 +27,9 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.GlyphTracker;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.EnchantBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -925,6 +927,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 		float delay = 1f / Modifiers.get(Modifiers.HERO_ATTACK_SPEED);
 
 		if ( buff(Adrenaline.class) != null) delay /= 1.5f;
+		delay /= EnchantBuffs.Frenzy.mult(this);
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 
@@ -1655,7 +1658,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 		if (wep != null) damage = wep.proc( this, enemy, damage );
 		damage = TypeEnhance.onProc( this, enemy, damage );
 		damage = Talent.onAttackProc( this, enemy, damage );
-
+		damage = GlyphTracker.onAttack( this, enemy, damage );
 		damage = Perks.onAttackProc( this, enemy, damage );
 
 		if (isSubclass(HeroSubClass.SNIPER)) {

@@ -27,6 +27,16 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Echoing;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Fracturing;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Frenzy;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Hexproof;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Magnetic;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Marking;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Momentum;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reaping;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Rewinding;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Tethering;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -510,16 +520,19 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 
 		public static final Class<?>[] common = new Class<?>[]{
 				Blazing.class, Chilling.class, Kinetic.class,
-				Shocking.class, Scorching.class, Racked.class};
+				Shocking.class, Scorching.class, Racked.class,
+				Momentum.class, Marking.class, Frenzy.class};
 
 		public static final Class<?>[] uncommon = new Class<?>[]{
 				Blocking.class, Blooming.class, Elastic.class,
 				Lucky.class, Projecting.class, Unstable.class,
-				Sharpened.class};
+				Sharpened.class, Echoing.class, Tethering.class,
+				Fracturing.class, Hexproof.class};
 
 		public static final Class<?>[] rare = new Class<?>[]{
 				Corrupting.class, Grim.class, Vampiric.class,
-				Galactic.class, Interfered.class};
+				Galactic.class, Interfered.class, Reaping.class,
+				Rewinding.class, Magnetic.class};
 
         public static final Class<?>[] emblem_exclusive = new Class<?>[]{
                 Trihit.class, Summoner.class, Laserised.class};

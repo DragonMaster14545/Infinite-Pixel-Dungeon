@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.items.GiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.GlyphRune;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.BowOfHunter;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.CloakCloth;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
@@ -455,6 +456,7 @@ public class QuickRecipe extends Component {
 				if (Badges.isUnlocked(Badges.Badge.KIT_UNLOCKED)) result.add(new QuickRecipe(new VaultLink.Recipe(), new ArrayList<>(Arrays.asList(new ShulkerBox(), new ScrollOfUpgrade(), new ElixirOfMight())), new VaultLink()));
 				if (Badges.isUnlocked(Badges.Badge.KIT_UNLOCKED)) result.add(new QuickRecipe(new GiftBox.Recipe()));
 				result.add(new QuickRecipe(new EnchantmentRune.Recipe()));
+				result.add(new QuickRecipe(new GlyphRune.Recipe()));
 				result.add(new QuickRecipe(new WandOfTeleportation.Recipe()));
                 result.add(new QuickRecipe(new WandOfLifesteal.Recipe()));
 				result.add(new QuickRecipe(new WandOfTerraforming.Recipe()));
