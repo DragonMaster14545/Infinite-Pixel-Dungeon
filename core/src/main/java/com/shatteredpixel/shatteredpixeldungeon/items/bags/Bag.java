@@ -186,7 +186,7 @@ public class Bag extends Item implements Iterable<Item> {
 			return false;
 		}
 
-		if (items.contains(item) || item instanceof Bag || items.size() < capacity()){
+		if (items.contains(item) || item instanceof Bag || items.size() < BagQol.cap( this )){
 			return true;
 		} else if (item.stackable) {
 			for (Item i : items) {

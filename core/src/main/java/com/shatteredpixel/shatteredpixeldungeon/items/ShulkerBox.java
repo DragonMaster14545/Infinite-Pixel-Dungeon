@@ -159,6 +159,7 @@ public class ShulkerBox extends Item {
                 && item != null
                 && !item.keptBound
                 && !item.gifted
+                && !item.locked
                 && !(item instanceof Bag)
                 && !(item instanceof ShulkerBox)
                 && !item.isEquipped(hero)

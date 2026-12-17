@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -207,6 +208,8 @@ public class Item implements Bundlable {
 	public static final String AC_DHOLD_WITH_SOH		= "DHOLD_WITH_SOH";
 
 	public boolean pinned = false;
+	public boolean locked = false;
+	public boolean fresh = false;
 
 	public String defaultAction;
 	public boolean usesTargeting;
@@ -323,6 +326,10 @@ public class Item implements Bundlable {
 	}
 	
 	public void doDrop( Hero hero ) {
+		if (locked) {
+			GLog.w( Messages.get( BagQol.class, "locked_item" ) );
+			return;
+		}
 		hero.spendAndNext(TIME_TO_DROP);
 		int pos = hero.pos;
 		Dungeon.level.drop(detachAll(hero.belongings.backpack), pos).sprite.drop(pos);
@@ -332,6 +339,8 @@ public class Item implements Bundlable {
 	public void reset(){
 		keptThoughLostInvent = false;
 		pinned = false;
+		locked = false;
+		fresh = false;
 	}
 
 	public boolean keptThroughLostInventory(){
@@ -339,6 +348,10 @@ public class Item implements Bundlable {
 	}
 
 	public void doThrow( Hero hero ) {
+		if (locked) {
+			GLog.w( Messages.get( BagQol.class, "locked_item" ) );
+			return;
+		}
 		GameScene.selectCell(thrower);
 	}
 
@@ -459,6 +472,7 @@ public class Item implements Bundlable {
 				if (isSimilar( item )) {
 					item.merge( this );
 					item.updateQuickslot();
+					BagQol.onCollected( item, container );
 					if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
 						Badges.validateItemLevelAquired( this );
 						Talent.onItemCollected(Dungeon.hero, item);
@@ -495,6 +509,7 @@ public class Item implements Bundlable {
 		items.add( this );
 		Dungeon.quickslot.replacePlaceholder(this);
 		Collections.sort( items, itemComparator );
+		BagQol.onCollected( this, container );
 		updateQuickslot();
 		return true;
 
@@ -891,6 +906,7 @@ public class Item implements Bundlable {
 	private static final String EMBLEM_USE       = "emblem_use";
 	private static final String CAN_CWSOF        = "can_cwsof";
 	private static final String PINNED           = "pinned";
+	private static final String LOCKED = "locked";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -910,6 +926,7 @@ public class Item implements Bundlable {
         bundle.put( EMBLEM_USE, emblemUse);
 		bundle.put( RARITY_NAME, rarity.name() );
 		bundle.put( PINNED, pinned );
+		bundle.put( LOCKED, locked );
 
 		if (!this.customName.equals("")) {
 			bundle.put("customName", this.customName);
@@ -968,6 +985,7 @@ public class Item implements Bundlable {
 		} else {
 			pinned = false;
 		}
+		locked = bundle.contains( LOCKED ) && bundle.getBoolean( LOCKED );
 	}
 
 	public int targetingPos( Hero user, int dst ){

@@ -85,6 +85,17 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.BACKPACK), "Bag QoL Changes",
+                "Bags has now been overhauled to be more efficient!\n\n" +
+                        "_-_ Bag pages now saves literally when closing the window, for the current session only\n" +
+                        "_-_ New items picked up now shows a border with a yellow color\n" +
+                        "_-_ You can now lock items to prevent them from accidentally selling and dropping\n" +
+                        "_-_ You can now upgrade the bag slots in that run only using coins or permanent currency\n" +
+                        "_-_ You can now filter equipments from other items\n" +
+                        "_-_ The items in the bag can now be sorted (pinned items still listed in the top slots)\n\n" +
+                        "Remember that you can still experience bugs with this QoLs, good luck!"
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.SHORTSWORD), "Weapon Masteries",
                 "You can now temporarily upgrade your weapon with this new system of chaos!\n\n" +
                         "This provides a new set of currencies to determine your worth in that specific weapon, you can upgrade them temporarily in that run or use them it shops. " +

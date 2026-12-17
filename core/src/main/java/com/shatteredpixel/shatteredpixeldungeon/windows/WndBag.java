@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol;
 import com.shatteredpixel.shatteredpixeldungeon.items.RubyBank;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -45,8 +46,10 @@ import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.BitmapText;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.ui.Component;
 import com.watabou.utils.PointF;
 
 import java.util.ArrayList;
@@ -92,15 +95,16 @@ public class WndBag extends WndTabbed {
 	private RedButton btnPrevPage;
 	private RedButton btnNextPage;
 	private RenderedTextBlock pageLabel;
+	private final ArrayList<Item> shownFresh = new ArrayList<>();
 
 	private static Bag lastBag;
 
 	public WndBag( Bag bag ) {
-		this(bag, null, 0);
+		this(bag, null, -1);
 	}
 
 	public WndBag( Bag bag, ItemSelector selector ) {
-		this(bag, selector, 0);
+		this(bag, selector, -1);
 	}
 
 	public WndBag( Bag bag, ItemSelector selector, int page ) {
@@ -126,15 +130,16 @@ public class WndBag extends WndTabbed {
 		int rowsPerPage = mine[0];
 		totalPages = mine[1];
 		itemsPerPage = rowsPerPage * nCols;
+		if (page < 0) page = BagQol.page( bag );
 		this.page = Math.max( 0, Math.min( page, totalPages - 1 ) );
+		BagQol.setPage( bag, this.page );
 
 		int windowRows = rowsPerPage;
-		boolean anyPaged = totalPages > 1;
+		boolean anyPaged = true;
 		for (Bag b : Dungeon.hero.belongings.getBags()) {
 			if (b == null || b == bag) continue;
 			int[] other = pageLayout( b, buildAllSlots( b ).size() );
 			windowRows = Math.max( windowRows, other[0] );
-			if (other[1] > 1) anyPaged = true;
 		}
 		nRows = windowRows;
 
@@ -158,9 +163,7 @@ public class WndBag extends WndTabbed {
 
 		placeTitle( bag, windowWidth );
 		placeItems( bag );
-		if (totalPages > 1) {
-			placePageNav( windowWidth, windowHeight );
-		}
+		placePageNav( windowWidth, windowHeight );
 		resize( windowWidth, windowHeight );
 
 		int i = 1;
@@ -259,7 +262,7 @@ public class WndBag extends WndTabbed {
 
 		String title = selector != null ? selector.textPrompt() : null;
 		RenderedTextBlock txtTitle = PixelScene.renderTextBlock(
-				title != null ? Messages.titleCase(title) : Messages.titleCase( bag.name() ), 8 );
+				title != null ? Messages.titleCase(title) : Messages.titleCase( bag.name() ) + (BagQol.active() ? " *" : ""), 8 );
 		txtTitle.hardlight( TITLE_COLOR );
 		txtTitle.maxWidth( (int)titleWidth - 2 );
 		txtTitle.setPos( 1, (TITLE_HEIGHT - txtTitle.height()) / 2f - 1 );
@@ -270,26 +273,29 @@ public class WndBag extends WndTabbed {
 	private ArrayList<Item> buildAllSlots( Bag container ) {
 		ArrayList<Item> slots = new ArrayList<>();
 		Belongings stuff = Dungeon.hero.belongings;
+		boolean filtering = BagQol.active();
 
-		slots.add( stuff.weapon != null ? stuff.weapon : new Placeholder( ItemSpriteSheet.WEAPON_HOLDER ) );
-		slots.add( stuff.armor != null ? stuff.armor : new Placeholder( ItemSpriteSheet.ARMOR_HOLDER ) );
+		if (!filtering) {
+			slots.add( stuff.weapon != null ? stuff.weapon : new Placeholder( ItemSpriteSheet.WEAPON_HOLDER ) );
+			slots.add( stuff.armor != null ? stuff.armor : new Placeholder( ItemSpriteSheet.ARMOR_HOLDER ) );
 
-		if (container.getClass() == EquipmentBag.class) {
-			for (int i = 0; i < stuff.artifactSlots(); i++) {
-				slots.add( stuff.artifacts.size() > i ? stuff.artifacts.get(i) : new Placeholder( ItemSpriteSheet.ARTIFACT_HOLDER ) );
+			if (container.getClass() == EquipmentBag.class) {
+				for (int i = 0; i < stuff.artifactSlots(); i++) {
+					slots.add( stuff.artifacts.size() > i ? stuff.artifacts.get(i) : new Placeholder( ItemSpriteSheet.ARTIFACT_HOLDER ) );
+				}
+				for (int i = 0; i < stuff.miscSlots(); i++) {
+					slots.add( stuff.miscs.size() > i ? stuff.miscs.get(i) : new Placeholder( ItemSpriteSheet.SOMETHING ) );
+				}
+				for (int i = 0; i < stuff.ringSlots(); i++) {
+					slots.add( stuff.rings.size() > i ? stuff.rings.get(i) : new Placeholder( ItemSpriteSheet.RING_HOLDER ) );
+				}
 			}
-			for (int i = 0; i < stuff.miscSlots(); i++) {
-				slots.add( stuff.miscs.size() > i ? stuff.miscs.get(i) : new Placeholder( ItemSpriteSheet.SOMETHING ) );
-			}
-			for (int i = 0; i < stuff.ringSlots(); i++) {
-				slots.add( stuff.rings.size() > i ? stuff.rings.get(i) : new Placeholder( ItemSpriteSheet.RING_HOLDER ) );
-			}
-		}
 
-		if (container != stuff.backpack && container.getClass() != EquipmentBag.class) {
-			slots.add( container );
-		} else if (container == stuff.backpack && stuff.secondWep != null) {
-			slots.add( stuff.secondWep );
+			if (container != stuff.backpack && container.getClass() != EquipmentBag.class) {
+				slots.add( container );
+			} else if (container == stuff.backpack && stuff.secondWep != null) {
+				slots.add( stuff.secondWep );
+			}
 		}
 
 		ArrayList<Item> pinnedHere = new ArrayList<>();
@@ -298,6 +304,7 @@ public class WndBag extends WndTabbed {
 		for (Item item : container.items.toArray(new Item[0])) {
 			used++;
 			if (!(item instanceof Bag)) {
+				if (filtering && !BagQol.matches( item )) continue;
 				if (isPinned(item)) pinnedHere.add(item);
 				else others.add(item);
 			}
@@ -305,8 +312,10 @@ public class WndBag extends WndTabbed {
 		slots.addAll( pinnedHere );
 		slots.addAll( others );
 
-		int free = container.capacity() - used;
-		for (int i = 0; i < free; i++) slots.add( null );
+		if (!filtering) {
+			int free = BagQol.cap( container ) - used;
+			for (int i = 0; i < free; i++) slots.add( null );
+		}
 
 		return slots;
 	}
@@ -330,7 +339,7 @@ public class WndBag extends WndTabbed {
 			}
 		};
 		btnPrevPage.setRect( 0, navY, 24, NAV_HEIGHT );
-		btnPrevPage.active = page > 0;
+		btnPrevPage.enable( page > 0 );
 		add( btnPrevPage );
 
 		btnNextPage = new RedButton( ">" ) {
@@ -340,20 +349,39 @@ public class WndBag extends WndTabbed {
 			}
 		};
 		btnNextPage.setRect( windowWidth - 24, navY, 24, NAV_HEIGHT );
-		btnNextPage.active = page < totalPages - 1;
+		btnNextPage.enable( page < totalPages - 1 );
 		add( btnNextPage );
+
+		RedButton btnTools = new RedButton( Messages.get( WndBag.class, "tools" ), 7 ) {
+			@Override
+			public void onClick() {
+				GameScene.show( new WndBagTools( bag, selector ) );
+			}
+		};
+		btnTools.setRect( 26, navY, 30, NAV_HEIGHT );
+		add( btnTools );
 
 		pageLabel = PixelScene.renderTextBlock( (page + 1) + "/" + totalPages, 8 );
 		pageLabel.hardlight( TITLE_COLOR );
 		pageLabel.setPos(
-				(windowWidth - pageLabel.width()) / 2f,
+				(windowWidth - 24 + 56 - pageLabel.width()) / 2f,
 				navY + (NAV_HEIGHT - pageLabel.height()) / 2f
 		);
 		PixelScene.align( pageLabel );
 		add( pageLabel );
 	}
 
+	public static void reopen( Bag bag, ItemSelector selector ) {
+		Window w = new WndBag( bag, selector, -1 );
+		if (Game.scene() instanceof GameScene){
+			GameScene.show(w);
+		} else {
+			Game.scene().addToFront(w);
+		}
+	}
+
 	private void switchToPage( int newPage ) {
+		BagQol.setPage( bag, newPage );
 		hide();
 		Window w = new WndBag( bag, selector, newPage );
 		if (Game.scene() instanceof GameScene){
@@ -490,6 +518,32 @@ public class WndBag extends WndTabbed {
 		slot.setRect( x, y, slotWidth, slotHeight );
 		add(slot);
 
+		if (item != null && !(item instanceof Placeholder)) {
+			if (item.locked) {
+				int orange = 0xFFFF8800;
+				ColorBlock top = new ColorBlock( slotWidth, 1, orange );
+				top.x = x;
+				top.y = y;
+				add( top );
+				ColorBlock bottom = new ColorBlock( slotWidth, 1, orange );
+				bottom.x = x;
+				bottom.y = y + slotHeight - 1;
+				add( bottom );
+				ColorBlock left = new ColorBlock( 1, slotHeight, orange );
+				left.x = x;
+				left.y = y;
+				add( left );
+				ColorBlock right = new ColorBlock( 1, slotHeight, orange );
+				right.x = x + slotWidth - 1;
+				right.y = y;
+				add( right );
+			}
+			if (item.fresh) {
+				shownFresh.add( item );
+				add( new FreshGlow( x, y, slotWidth, slotHeight ) );
+			}
+		}
+
 		if (item == null || (selector != null && !selector.itemSelectable(item))){
 			slot.enable(false);
 		}
@@ -522,7 +576,7 @@ public class WndBag extends WndTabbed {
 	protected void onClick( Tab tab ) {
 		hide();
 		//switching tabs resets pagination to the first page of the new bag
-		Window w = new WndBag(((BagTab) tab).bag, selector, 0);
+		Window w = new WndBag(((BagTab) tab).bag, selector, -1);
 		if (Game.scene() instanceof GameScene){
 			GameScene.show(w);
 		} else {
@@ -532,6 +586,8 @@ public class WndBag extends WndTabbed {
 
 	@Override
 	public void hide() {
+		for (Item i : shownFresh) i.fresh = false;
+		shownFresh.clear();
 		super.hide();
 		if (INSTANCE == this){
 			INSTANCE = null;
@@ -593,6 +649,33 @@ public class WndBag extends WndTabbed {
 		@Override
 		protected String hoverText() {
 			return Messages.titleCase(bag.name());
+		}
+	}
+
+	private static class FreshGlow extends Component {
+
+		private final ColorBlock[] edges = new ColorBlock[4];
+		private float time = 0;
+
+		FreshGlow( float x, float y, float w, float h ) {
+			super();
+			edges[0] = new ColorBlock( w, 1, 0xFFFFD040 );
+			edges[1] = new ColorBlock( w, 1, 0xFFFFD040 );
+			edges[2] = new ColorBlock( 1, h, 0xFFFFD040 );
+			edges[3] = new ColorBlock( 1, h, 0xFFFFD040 );
+			edges[0].x = x;     edges[0].y = y;
+			edges[1].x = x;     edges[1].y = y + h - 1;
+			edges[2].x = x;     edges[2].y = y;
+			edges[3].x = x + w - 1; edges[3].y = y;
+			for (com.watabou.noosa.ColorBlock e : edges) add( e );
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			time += Game.elapsed;
+			float a = 0.45f + 0.45f * (float)Math.abs( Math.sin( time * 3f ) );
+			for (ColorBlock e : edges) e.alpha( a );
 		}
 	}
 
