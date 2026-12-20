@@ -221,6 +221,10 @@ public enum Rankings {
 	//assumes a ranking is loaded, or game is ending
 	public BigInteger calculateScore(){
 
+		if (Statistics.scoreV2){
+			return ScoreV2.calculate();
+		}
+
 		if (Dungeon.initialVersion > 453){
 			Statistics.progressScore = Dungeon.hero.lvl * Statistics.deepestFloor * 25;
 			Statistics.progressScore = Math.min(Statistics.progressScore, 600_000);

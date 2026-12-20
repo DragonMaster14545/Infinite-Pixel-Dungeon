@@ -28,6 +28,8 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
+import java.util.Arrays;
+
 import com.watabou.utils.Bundle;
 import com.watabou.utils.SparseArray;
 
@@ -59,6 +61,14 @@ public class Statistics {
     public static float weeklyMultiplier;
     public static float monthlyMultiplier;
 	public static BigInteger totalScore = BigInteger.ZERO;
+	public static boolean scoreV2 = false;
+	public static BigInteger[] v2Parts = zeroParts();
+
+	private static BigInteger[] zeroParts() {
+		BigInteger[] p = new BigInteger[ScoreV2.PARTS];
+		Arrays.fill( p, BigInteger.ZERO );
+		return p;
+	}
 
 	//used for hero unlock badges
 	public static BigInteger upgradesUsed = BigInteger.ZERO;
@@ -103,6 +113,8 @@ public class Statistics {
         weeklyMultiplier= 1;
         monthlyMultiplier= 1;
 		totalScore      = BigInteger.ZERO;
+		scoreV2         = true;
+		v2Parts         = zeroParts();
 		
 		upgradesUsed    = BigInteger.ZERO;
 		sneakAttacks    = 0;
@@ -192,6 +204,8 @@ public class Statistics {
         bundle.put( WEEKLY_MULT,   weeklyMultiplier );
         bundle.put( MONTHLY_MULT,  monthlyMultiplier );
 		Big.put(bundle, TOTAL_SCORE, totalScore);
+		bundle.put( "score_v2", scoreV2 );
+		for (int i = 0; i < ScoreV2.PARTS; i++) Big.put( bundle, "score_v2_part" + i, v2Parts[i] );
 		
 		Big.put(bundle, UPGRADES, upgradesUsed);
 		bundle.put( SNEAKS,		sneakAttacks );
@@ -245,6 +259,11 @@ public class Statistics {
         weeklyMultiplier = bundle.getFloat( WEEKLY_MULT );
         monthlyMultiplier = bundle.contains( MONTHLY_MULT ) ? bundle.getFloat( MONTHLY_MULT ) : 1f;
 		totalScore      = Big.getBig(bundle, TOTAL_SCORE);
+		scoreV2         = bundle.contains( "score_v2" ) && bundle.getBoolean( "score_v2" );
+		v2Parts         = zeroParts();
+		if (scoreV2) {
+			for (int i = 0; i < ScoreV2.PARTS; i++) v2Parts[i] = Big.getBig( bundle, "score_v2_part" + i );
+		}
 		
 		upgradesUsed    = BigInteger.valueOf(bundle.getInt( UPGRADES ));
 		sneakAttacks    = bundle.getInt( SNEAKS );

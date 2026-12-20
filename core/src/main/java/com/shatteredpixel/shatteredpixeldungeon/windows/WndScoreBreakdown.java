@@ -51,7 +51,14 @@ public class WndScoreBreakdown extends Window {
 		float pos = title.bottom()+2;
 
 		NumberFormat num = NumberFormat.getInstance(Locale.US);
-		if (Dungeon.initialVersion > 453) {
+		if (Statistics.scoreV2) {
+			String[] keys = { "progress", "depth", "kills", "treasure", "explore", "bosses", "quests" };
+			for (int i = 0; i < keys.length; i++) {
+				pos = statSlot(this, Messages.get(this, "v2_" + keys[i] + "_title"),
+						num.format(Statistics.v2Parts[i]), pos, false);
+				pos = addInfo(this, Messages.get(this, "v2_" + keys[i] + "_desc"), pos);
+			}
+		} else if (Dungeon.initialVersion > 453) {
 			pos = statSlot(this, Messages.get(this, "progress_title"),
 					num.format(Statistics.progressScore), pos, Statistics.progressScore >= 250_000);
 			pos = addInfo(this, Messages.get(this, "progress_desc"), pos);
@@ -96,7 +103,7 @@ public class WndScoreBreakdown extends Window {
 		}
 		pos = statSlot(this, Messages.get(this, "total"), num.format(Statistics.totalScore), pos, false);
 
-		if (Dungeon.initialVersion <= 453){
+		if (!Statistics.scoreV2 && Dungeon.initialVersion <= 453){
 			pos = addInfo(this, Messages.get(this, "old_score_desc"), pos);
 		}
 

@@ -162,7 +162,8 @@ public class InfPDChanges {
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
-                "_-_ Fixed mob currencies being broken in misarranged custom currency loading"
+                "_-_ Fixed mob currencies being broken in misarranged custom currency loading\n" +
+                        "_-_ Fixed negative scores on newer completed runs"
         ));
 
         changes = new ChangeInfo("C", false, "");
