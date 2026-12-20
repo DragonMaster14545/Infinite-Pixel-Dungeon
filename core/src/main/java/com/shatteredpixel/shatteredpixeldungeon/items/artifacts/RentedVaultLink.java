@@ -20,6 +20,7 @@ public class RentedVaultLink extends VaultLink {
 		levelCap = 0;
 		cursed = false;
 		cursedKnown = true;
+		defaultAction = null;
 	}
 
 	private int turns = 0;
