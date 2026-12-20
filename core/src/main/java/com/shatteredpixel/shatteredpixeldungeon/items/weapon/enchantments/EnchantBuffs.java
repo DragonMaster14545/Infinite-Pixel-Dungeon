@@ -3,11 +3,15 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -25,6 +29,21 @@ public class EnchantBuffs {
 	}
 
 	public static class Streak extends Buff {
+
+		@Override
+		public int icon() {
+			return BuffIndicator.COMBO;
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return String.valueOf( stacks );
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get( this, "desc", stacks, Messages.decimalFormat( "#.##", 7f * stacks ) );
+		}
 
 		public int target = -1;
 		public int stacks = 0;
@@ -68,12 +87,32 @@ public class EnchantBuffs {
 	}
 
 	public static class Mark extends FlavourBuff {
+
+		@Override
+		public int icon() {
+			return BuffIndicator.MARK;
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get( this, "desc", dispTurns( visualcooldown() ) );
+		}
 		{
 			type = buffType.NEGATIVE;
 		}
 	}
 
 	public static class Echo extends Buff {
+
+		@Override
+		public int icon() {
+			return BuffIndicator.TIME;
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get( this, "desc", damage.toString(), repeats );
+		}
 
 		public BigInteger damage = BigInteger.ZERO;
 		public int repeats = 1;
@@ -116,6 +155,21 @@ public class EnchantBuffs {
 
 	public static class Souls extends Buff {
 
+		@Override
+		public int icon() {
+			return BuffIndicator.SACRIFICE;
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return String.valueOf( count );
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get( this, "desc", count );
+		}
+
 		public int count = 0;
 
 		@Override
@@ -138,6 +192,21 @@ public class EnchantBuffs {
 	}
 
 	public static class Frenzy extends Buff {
+
+		@Override
+		public int icon() {
+			return BuffIndicator.FURY;
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return String.valueOf( stacks );
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get( this, "desc", stacks, Messages.decimalFormat( "#.##", 12f * stacks ), left );
+		}
 
 		public int stacks = 0;
 		public int left = 0;
@@ -179,6 +248,21 @@ public class EnchantBuffs {
 	}
 
 	public static class Fracture extends Buff {
+
+		@Override
+		public int icon() {
+			return BuffIndicator.DEGRADE;
+		}
+
+		@Override
+		public String iconTextDisplay() {
+			return String.valueOf( stacks );
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get( this, "desc", stacks, Messages.decimalFormat( "#.##", 3f * stacks ), Messages.decimalFormat( "#.##", 100f - 100f * (float) Math.pow( 0.94, stacks ) ) );
+		}
 
 		public int stacks = 0;
 

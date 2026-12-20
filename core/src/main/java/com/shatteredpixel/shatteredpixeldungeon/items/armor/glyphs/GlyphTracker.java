@@ -10,11 +10,42 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.watabou.utils.Bundle;
 import java.math.BigInteger;
 
 public class GlyphTracker extends Buff {
+
+	private boolean active() {
+		return recoil.signum() > 0 || pool.signum() > 0 || idle >= 3 || steps > 0;
+	}
+
+	@Override
+	public int icon() {
+		return active() ? BuffIndicator.MOMENTUM : BuffIndicator.NONE;
+	}
+
+	@Override
+	public String iconTextDisplay() {
+		return steps > 0 ? String.valueOf( steps ) : "";
+	}
+
+	@Override
+	public String name() {
+		return Messages.get( this, "name" );
+	}
+
+	@Override
+	public String desc() {
+		StringBuilder d = new StringBuilder( Messages.get( this, "desc" ) );
+		if ( recoil.signum() > 0 ) d.append( "\n\n" ).append( Messages.get( this, "recoil", recoil.toString() ) );
+		if ( pool.signum() > 0 ) d.append( "\n\n" ).append( Messages.get( this, "siphon", pool.toString() ) );
+		if ( idle >= 3 ) d.append( "\n\n" ).append( Messages.get( this, "patience" ) );
+		if ( steps > 0 ) d.append( "\n\n" ).append( Messages.get( this, "stride", steps, Messages.decimalFormat( "#.##", 6f * steps ) ) );
+		return d.toString();
+	}
 
 	public BigInteger recoil = BigInteger.ZERO;
 	public BigInteger pool = BigInteger.ZERO;
