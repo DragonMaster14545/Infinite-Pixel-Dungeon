@@ -110,6 +110,10 @@ public class InfPDChanges {
                         "_- Constellation Glyph:_ works like a galactic wewapon, but in glyph form\n"
         ));
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.ASCENSION), "Rarity Ascension",
+                "You can now apply ascensions on weapons that has rarity in it, if you were not able to craft raritize spells enough to reach Fiery!"
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.BACKPACK), "Bag QoL Changes",
                 "Bags has now been overhauled to be more efficient!\n\n" +
                         "_-_ Bag pages now saves literally when closing the window, for the current session only\n" +

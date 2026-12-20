@@ -104,7 +104,7 @@ public abstract class EmblemSystem extends Item {
 
     protected boolean usableOnItem(Item item) {
         return (item instanceof Weapon || item instanceof Armor || item instanceof Ring || item instanceof Artifact
-                || item instanceof Wand || item instanceof FishingRod) && item.emblemUse < 5;
+                || item instanceof Wand || item instanceof FishingRod) && item.emblemUse < 5 && !item.levelRarity;
     }
 
     protected abstract void onItemSelected( Item item );
@@ -135,7 +135,7 @@ public abstract class EmblemSystem extends Item {
                 return;
             }
 
-            if (item != null && item.emblemUse < 5) {
+            if (item != null && item.emblemUse < 5 && !item.levelRarity) {
 
                 //Infusion opens a separate window that can be cancelled
                 //so we don't do a lot of logic here

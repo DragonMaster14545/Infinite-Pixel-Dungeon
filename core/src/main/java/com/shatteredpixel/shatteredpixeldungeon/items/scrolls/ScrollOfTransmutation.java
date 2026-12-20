@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.scrolls;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -268,6 +269,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		n.augment = w.augment;
 		n.enchantHardened = w.enchantHardened;
         n.rarity = w.rarity;
+		RarityAscension.carry(w, n);
 
 		//technically a new set, ensure old one is destroyed (except for darts)
 		if (w instanceof MissileWeapon && w.isUpgradable()){
@@ -299,6 +301,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		n.cursedKnown = r.cursedKnown;
 		n.cursed = r.cursed;
         n.rarity = r.rarity;
+		RarityAscension.carry(r, n);
 
         return n;
 	}
@@ -341,6 +344,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			n.levelKnown = a.levelKnown;
             n.rarity = a.rarity;
             n.upgrade((a.level()));
+			RarityAscension.carry(a, n);
 			return n;
 		}
 		
@@ -379,6 +383,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		n.curseInfusionBonus = w.curseInfusionBonus;
 		n.resinBonus = w.resinBonus;
         n.rarity = w.rarity;
+		RarityAscension.carry(w, n);
 
         n.curCharges =  w.curCharges;
 		n.updateLevel();

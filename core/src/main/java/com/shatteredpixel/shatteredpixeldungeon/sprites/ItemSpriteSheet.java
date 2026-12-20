@@ -955,6 +955,7 @@ public class ItemSpriteSheet {
 	public static final int ITEMGETTER  = SPELLS_NEW_ROW+12;
 	public static final int POWERLESS  = SPELLS_NEW_ROW+13;
 	public static final int SMOKER  = SPELLS_NEW_ROW+14;
+	public static final int ASCENSION  = SPELLS_NEW_ROW+15;
 	static {
 		assignItemRect(EXTRACTOR,     10, 15);
 		assignItemRect(GAMBLER,     10, 15);
@@ -971,6 +972,7 @@ public class ItemSpriteSheet {
 		assignItemRect(ITEMGETTER,     10, 15);
 		assignItemRect(POWERLESS,    	 12, 12);
 		assignItemRect(SMOKER,    	 8, 16);
+		assignItemRect(ASCENSION,    	 8, 16);
 	}
 
     private static final int TEST_TUBES =								xy(1, 34);

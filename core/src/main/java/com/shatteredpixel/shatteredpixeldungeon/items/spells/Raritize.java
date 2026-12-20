@@ -105,11 +105,16 @@ public class Raritize extends InventorySpell {
 	protected boolean usableOnItem(Item item) {
 		return (item instanceof Weapon || item instanceof Armor || item instanceof Ring || item instanceof Artifact
 				|| item instanceof Wand || item instanceof FishingRod)
-				&& nextRarity( item.rarity ) != null;
+				&& nextRarity( item.rarity ) != null && !item.levelRarity;
 	}
 
 	@Override
 	protected void onItemSelected(Item item) {
+
+		if (item.levelRarity) {
+			GLog.w(Messages.get(RarityAscension.class, "ineligible"));
+			return;
+		}
 
 		Rarity next = nextRarity( item.rarity );
 

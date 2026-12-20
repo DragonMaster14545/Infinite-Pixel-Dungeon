@@ -28,6 +28,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -880,6 +881,7 @@ public abstract class Mob extends Char {
 
 				Statistics.enemiesSlain++;
 				TypeMastery.onKill();
+				RarityAscension.onKill();
 				Tasks.onEnemySlain();
 				SeasonalTasks.onEnemySlain();
 				Badges.validateMonstersSlain();

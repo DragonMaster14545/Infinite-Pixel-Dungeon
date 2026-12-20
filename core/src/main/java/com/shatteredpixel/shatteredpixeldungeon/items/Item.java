@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -226,6 +227,10 @@ public class Item implements Bundlable {
 	private BigInteger level = BigInteger.ZERO;
 	public Rarity rarity = Rarity.NONE;
     public int emblemUse = 0;
+	public boolean levelRarity = false;
+	public int rlStep = 0;
+	public long rlKills = 0;
+	public long rlTotal = 0;
 
 	public boolean levelKnown = false;
 	
@@ -629,7 +634,7 @@ public class Item implements Bundlable {
 	}
 	
 	public boolean isSimilar( Item item ) {
-		return getClass() == item.getClass() && rarity == item.rarity && gifted == item.gifted && keptBound == item.keptBound;
+		return getClass() == item.getClass() && rarity == item.rarity && gifted == item.gifted && keptBound == item.keptBound && levelRarity == item.levelRarity;
 	}
 
 	public void onDetach(){}
@@ -833,6 +838,10 @@ public class Item implements Bundlable {
                 joint += Messages.get(EmblemSystem.class, "emblem_use", 5 - emblemUse) + "\n\n";
             }
 
+			if (levelRarity) {
+				joint += RarityAscension.info(this) + "\n\n";
+			}
+
 			if (keptBound) {
 				joint += Messages.get(this, "kept_bound") + "\n\n";
 			}
@@ -924,6 +933,8 @@ public class Item implements Bundlable {
 		bundle.put( WERE_OOFED, wereOofed);
         bundle.put( CAN_CWSOF, canCollectWithSOH);
         bundle.put( EMBLEM_USE, emblemUse);
+		bundle.put( "level_rarity", levelRarity ); bundle.put( "rl_step", rlStep );
+		bundle.put( "rl_kills", rlKills ); bundle.put( "rl_total", rlTotal );
 		bundle.put( RARITY_NAME, rarity.name() );
 		bundle.put( PINNED, pinned );
 		bundle.put( LOCKED, locked );
@@ -942,6 +953,8 @@ public class Item implements Bundlable {
 		cursedKnown	= bundle.getBoolean( CURSED_KNOWN );
 		wereOofed = bundle.getBoolean(WERE_OOFED);
         emblemUse = bundle.getInt(EMBLEM_USE);
+		levelRarity = bundle.getBoolean( "level_rarity" ); rlStep = bundle.getInt( "rl_step" );
+		rlKills = bundle.getLong( "rl_kills" ); rlTotal = bundle.getLong( "rl_total" );
         canCollectWithSOH = bundle.getBoolean(CAN_CWSOF);
 		
 		BigInteger level = Big.getBig(bundle, LEVEL);

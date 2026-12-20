@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.CloakCloth;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.MageStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.SealShard;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SmokedBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -269,7 +270,8 @@ public abstract class Recipe {
 			new Powerless.Recipe(),
 			new Raritize.MergeRecipe(),
 			new SmokedBuffs.Recipe(),
-			new GiftBox.Recipe()
+			new GiftBox.Recipe(),
+			new RarityAscension.Recipe()
 	};
 	
 	private static Recipe[] threeIngredientRecipes = new Recipe[]{

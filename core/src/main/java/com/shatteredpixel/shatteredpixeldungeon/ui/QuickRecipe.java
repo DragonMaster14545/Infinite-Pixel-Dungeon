@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.CloakCloth;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.MageStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.SealShard;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SmokedBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -437,6 +438,7 @@ public class QuickRecipe extends Component {
 				result.add(new QuickRecipe(new BeaconOfReturning.Recipe()));
 				result.add(new QuickRecipe(new Vampirism.Recipe()));
 				result.add(new QuickRecipe(new Raritize.Recipe()));
+				result.add(new QuickRecipe(new RarityAscension.Recipe()));
 				result.add(new QuickRecipe(new Gambler.Recipe()));
                 result.add(new QuickRecipe(new ItemQuantifier.Recipe()));
                 result.add(new QuickRecipe(new Barricade.Recipe()));
