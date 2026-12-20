@@ -7,6 +7,7 @@ import com.watabou.utils.FileUtils;
 
 import java.io.IOException;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Folders;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -27,6 +28,7 @@ public class Wiki {
 	private static final String READ = "read";
 	private static final String ICONS = "icons";
 	private static final String PINNED = "pinned";
+	private static final String FOLDERS = "folders";
 
 	public static class Article {
 		public final String id;
@@ -49,6 +51,7 @@ public class Wiki {
 	private static final ArrayList<Article> customArticles = new ArrayList<>();
 	private static final HashSet<String> readIds = new HashSet<>();
 	private static final HashSet<String> pinnedIds = new HashSet<>();
+	private static final ArrayList<String> explicitFolders = new ArrayList<>();
 	private static boolean loaded = false;
 
 	public static String defaultCategory() {
@@ -67,6 +70,7 @@ public class Wiki {
 		customArticles.clear();
 		readIds.clear();
 		pinnedIds.clear();
+		explicitFolders.clear();
 
 		Bundle bundle;
 		try {
@@ -79,6 +83,9 @@ public class Wiki {
 		if (readArr != null) for (String r : readArr) readIds.add(r);
 		String[] pinArr = bundle.contains(PINNED) ? bundle.getStringArray(PINNED) : null;
 		if (pinArr != null) for (String p : pinArr) pinnedIds.add(p);
+
+		String[] folderArr = bundle.contains(FOLDERS) ? bundle.getStringArray(FOLDERS) : null;
+		if (folderArr != null) for (String f : folderArr) if (f != null && !f.isEmpty() && !explicitFolders.contains(f)) explicitFolders.add(f);
 
 		int[] icons = bundle.contains(ICONS) ? bundle.getIntArray(ICONS) : null;
 		String[] cats = bundle.contains(CATEGORIES) ? bundle.getStringArray(CATEGORIES) : null;
@@ -120,6 +127,7 @@ public class Wiki {
 		bundle.put(ICONS, icons);
 		bundle.put(READ, readIds.toArray(new String[0]));
 		bundle.put(PINNED, pinnedIds.toArray(new String[0]));
+		bundle.put(FOLDERS, explicitFolders.toArray(new String[0]));
 
 		try {
 			FileUtils.bundleToFile(WIKI_FILE, bundle);
@@ -150,11 +158,7 @@ public class Wiki {
 	}
 
 	public static ArrayList<String> categoryNames() {
-		ArrayList<String> out = new ArrayList<>();
-		for (Article a : articles()) {
-			if (!out.contains(a.category)) out.add(a.category);
-		}
-		return out;
+		return allFolders();
 	}
 
 	public static LinkedHashMap<String, int[]> categoryCounts() {
@@ -176,14 +180,97 @@ public class Wiki {
 		String target = to == null || to.trim().isEmpty() ? defaultCategory() : to.trim();
 		int n = 0;
 		for (Article a : customArticles) {
-			if (a.category.equals(from)) {
-				a.category = target;
+			if (Folders.within(a.category, from)) {
+				a.category = Folders.rebase(a.category, from, target);
 				n++;
 			}
 		}
-		if (n > 0) save();
+		ArrayList<String> next = new ArrayList<>();
+		for (String f : explicitFolders) {
+			String r = Folders.rebase(f, from, target);
+			if (!next.contains(r)) next.add(r);
+		}
+		explicitFolders.clear();
+		explicitFolders.addAll(next);
+		if (n > 0 || !next.isEmpty()) save();
 		return n;
 	}
+
+	public static ArrayList<String> allFolders() {
+		load();
+		ArrayList<String> cats = new ArrayList<>();
+		for (Article a : articles()) cats.add(a.category);
+		return Folders.closure(explicitFolders, cats);
+	}
+
+	public static int countIn(String folder, boolean recursive) {
+		int c = 0;
+		for (Article a : articles()) {
+			if (recursive ? Folders.within(a.category, folder) : a.category.equals(folder)) c++;
+		}
+		return c;
+	}
+
+	public static ArrayList<Article> articlesIn(String folder) {
+		ArrayList<Article> out = new ArrayList<>();
+		for (Article a : articles()) if (a.category.equals(folder)) out.add(a);
+		return out;
+	}
+
+	public static final Folders.Host HOST = new Folders.Host() {
+		@Override
+		public ArrayList<String> allFolders() {
+			return Wiki.allFolders();
+		}
+
+		@Override
+		public void addFolder(String path) {
+			load();
+			if (path == null || path.isEmpty() || Folders.exists(explicitFolders, path)) return;
+			explicitFolders.add(path);
+			save();
+		}
+
+		@Override
+		public void renameFolder(String from, String to) {
+			if (lockedFolder(from)) return;
+			renameCategory(from, to);
+		}
+
+		@Override
+		public void deleteFolder(String path) {
+			load();
+			if (path.isEmpty() || lockedFolder(path)) return;
+			String up = Folders.parent(path);
+			String dest = up.isEmpty() ? defaultCategory() : up;
+			for (Article a : customArticles) {
+				if (Folders.within(a.category, path)) a.category = Folders.rebase(a.category, path, dest);
+			}
+			ArrayList<String> next = new ArrayList<>();
+			for (String f : explicitFolders) {
+				if (f.equals(path)) continue;
+				String r = Folders.rebase(f, path, up);
+				if (!r.isEmpty() && !next.contains(r)) next.add(r);
+			}
+			explicitFolders.clear();
+			explicitFolders.addAll(next);
+			save();
+		}
+
+		@Override
+		public boolean readOnly() {
+			return false;
+		}
+
+		@Override
+		public boolean lockedFolder(String path) {
+			load();
+			for (Article a : articles()) {
+				if (!a.custom && Folders.within(a.category, path)) return true;
+			}
+			return false;
+		}
+	};
 
 	public static void markRead(Article article) {
 		load();

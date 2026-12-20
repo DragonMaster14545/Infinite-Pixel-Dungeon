@@ -22,7 +22,26 @@ public class WikiGridPane extends ScrollPane {
 			if ((item instanceof ScrollingGridPane.GridItem) && ((ScrollingGridPane.GridItem) item).onClick(x, y)) {
 				break;
 			}
+			if (item instanceof FolderHeader && item.inside(x, y)) {
+				((FolderHeader) item).action.run();
+				break;
+			}
 		}
+	}
+
+	public static class FolderHeader extends ScrollingGridPane.GridHeader {
+		public final Runnable action;
+
+		public FolderHeader(String text, Runnable action) {
+			super(text, 7, false);
+			this.action = action;
+		}
+	}
+
+	public void addFolder(String text, Runnable action) {
+		FolderHeader header = new FolderHeader(text, action);
+		content.add(header);
+		items.add(header);
 	}
 
 	public void addItem(ScrollingGridPane.GridItem item) {

@@ -71,6 +71,7 @@ public class WndNotebookMenu extends WndOptions {
                 });
                 break;
             case "new":
+                pendingFolder = "";
                 newNote(nb, noop);
                 break;
             case "edit_last":
@@ -100,6 +101,13 @@ public class WndNotebookMenu extends WndOptions {
             default:
                 break;
         }
+    }
+
+    private static String pendingFolder = "";
+
+    public static void newNoteIn(final Notebook nb, String folder, final Runnable done) {
+        pendingFolder = folder == null ? "" : folder;
+        newNote(nb, done);
     }
 
     public static void newNote(final Notebook nb, final Runnable done) {
@@ -138,6 +146,7 @@ public class WndNotebookMenu extends WndOptions {
                     n.text = text;
                     n.author = Dungeon.hero != null ? Dungeon.hero.name() : "";
                     n.time = System.currentTimeMillis();
+                    n.folder = pendingFolder;
                     nb.notes.add(n);
                 } else {
                     note.title = title;

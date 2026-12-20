@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Folders;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndNotebookList;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndNotebookMenu;
@@ -17,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 
-public class Notebook extends Item {
+public class Notebook extends Item implements Folders.Host {
 
     public static final String AC_NOTES = "NOTES";
     public static final String AC_LIST = "LIST_NOTES";
@@ -36,6 +37,7 @@ public class Notebook extends Item {
         public String author = "";
         public long time = 0L;
         public String cipher = "";
+        public String folder = "";
 
         public boolean encrypted() {
             return cipher != null && !cipher.isEmpty();
@@ -48,6 +50,7 @@ public class Notebook extends Item {
             bundle.put("author", author);
             bundle.put("time", Long.toString(time));
             bundle.put("cipher", cipher);
+            bundle.put("folder", folder);
         }
 
         @Override
@@ -61,10 +64,12 @@ public class Notebook extends Item {
                 time = 0L;
             }
             cipher = bundle.getString("cipher");
+            folder = bundle.contains("folder") ? bundle.getString("folder") : "";
         }
     }
 
     public ArrayList<Note> notes = new ArrayList<>();
+    public ArrayList<String> folders = new ArrayList<>();
     public boolean locked = false;
     public boolean signed = false;
     public String signer = "";
@@ -87,7 +92,7 @@ public class Notebook extends Item {
         if (!locked) return true;
         String plain = NotebookEncryption.decrypt(vault, password);
         if (plain == null) return false;
-        notes = parse(plain);
+        notes = parse(plain, folders = new ArrayList<>());
         pass = password;
         open = true;
         return true;
@@ -108,8 +113,9 @@ public class Notebook extends Item {
 
     public void closeSession() {
         if (!locked || !open) return;
-        vault = NotebookEncryption.encrypt(serialize(notes), pass == null ? "" : pass);
+        vault = NotebookEncryption.encrypt(serialize(notes, folders), pass == null ? "" : pass);
         notes = new ArrayList<>();
+        folders = new ArrayList<>();
         pass = null;
         open = false;
     }
@@ -122,20 +128,29 @@ public class Notebook extends Item {
         return new String(Base64Coder.decode(s), StandardCharsets.UTF_8);
     }
 
-    private static String serialize(ArrayList<Note> list) {
+    private static String serialize(ArrayList<Note> list, ArrayList<String> dirs) {
         StringBuilder sb = new StringBuilder();
+        for (String d : dirs) {
+            if (sb.length() > 0) sb.append(';');
+            sb.append('#').append(b64(d));
+        }
         for (Note n : list) {
             if (sb.length() > 0) sb.append(';');
             sb.append(b64(n.title)).append(',').append(b64(n.text)).append(',').append(b64(n.author))
-                    .append(',').append(b64(Long.toString(n.time))).append(',').append(b64(n.cipher));
+                    .append(',').append(b64(Long.toString(n.time))).append(',').append(b64(n.cipher))
+                    .append(',').append(b64(n.folder == null ? "" : n.folder));
         }
         return sb.toString();
     }
 
-    private static ArrayList<Note> parse(String data) {
+    private static ArrayList<Note> parse(String data, ArrayList<String> dirs) {
         ArrayList<Note> list = new ArrayList<>();
         if (data == null || data.isEmpty()) return list;
         for (String row : data.split(";")) {
+            if (row.startsWith("#")) {
+                dirs.add(unb64(row.substring(1)));
+                continue;
+            }
             String[] f = row.split(",", -1);
             if (f.length < 5) continue;
             Note n = new Note();
@@ -148,9 +163,66 @@ public class Notebook extends Item {
                 n.time = 0L;
             }
             n.cipher = unb64(f[4]);
+            n.folder = f.length > 5 ? unb64(f[5]) : "";
             list.add(n);
         }
         return list;
+    }
+
+    @Override
+    public ArrayList<String> allFolders() {
+        ArrayList<String> used = new ArrayList<>();
+        for (Note n : notes) if (n.folder != null && !n.folder.isEmpty()) used.add(n.folder);
+        return Folders.closure(folders, used);
+    }
+
+    @Override
+    public void addFolder(String path) {
+        if (signed || path == null || path.isEmpty() || Folders.exists(folders, path)) return;
+        folders.add(path);
+    }
+
+    @Override
+    public void renameFolder(String from, String to) {
+        if (signed) return;
+        ArrayList<String> next = new ArrayList<>();
+        for (String d : folders) {
+            String r = Folders.rebase(d, from, to);
+            if (!next.contains(r)) next.add(r);
+        }
+        if (!next.contains(to) && !to.isEmpty()) next.add(to);
+        folders = next;
+        for (Note n : notes) n.folder = Folders.rebase(n.folder, from, to);
+    }
+
+    @Override
+    public void deleteFolder(String path) {
+        if (signed || path.isEmpty()) return;
+        String up = Folders.parent(path);
+        ArrayList<String> next = new ArrayList<>();
+        for (String d : folders) {
+            if (d.equals(path)) continue;
+            String r = Folders.rebase(d, path, up);
+            if (!next.contains(r)) next.add(r);
+        }
+        folders = next;
+        for (Note n : notes) n.folder = Folders.rebase(n.folder, path, up);
+    }
+
+    @Override
+    public boolean readOnly() {
+        return signed;
+    }
+
+    @Override
+    public boolean lockedFolder(String path) {
+        return false;
+    }
+
+    public int countIn(String folder) {
+        int c = 0;
+        for (Note n : notes) if (Folders.within(n.folder, folder)) c++;
+        return c;
     }
 
     @Override
@@ -239,10 +311,11 @@ public class Notebook extends Item {
         bundle.put("signer", signer);
         bundle.put("signtime", Long.toString(signTime));
         if (locked) {
-            if (open && pass != null) vault = NotebookEncryption.encrypt(serialize(notes), pass);
+            if (open && pass != null) vault = NotebookEncryption.encrypt(serialize(notes, folders), pass);
             bundle.put("vault", vault);
         } else {
             bundle.put("notes", notes);
+            bundle.put("folders", folders.toArray(new String[0]));
         }
     }
 
@@ -265,6 +338,11 @@ public class Notebook extends Item {
         } else {
             Collection<Bundlable> loaded = bundle.getCollection("notes");
             for (Bundlable o : loaded) if (o instanceof Note) notes.add((Note) o);
+            folders = new ArrayList<>();
+            if (bundle.contains("folders")) {
+                String[] arr = bundle.getStringArray("folders");
+                if (arr != null) for (String d : arr) folders.add(d);
+            }
             open = true;
         }
     }
