@@ -63,6 +63,10 @@ public class RenderedTextBlock extends Component {
 	private ArrayList<Integer> wordBaseColor = new ArrayList<>();
 	private ArrayList<Integer> wordEffectSeed = new ArrayList<>();
 	private ArrayList<Integer> wordGlintColor = new ArrayList<>();
+	private ArrayList<String> wordOrig = new ArrayList<>();
+	private float glitchAcc = 0f;
+	private boolean glitchTick = false;
+	private static final float GLITCH_INTERVAL = 0.07f;
 	private ArrayList<ArrayList<ColorBlock>> wordParticles = new ArrayList<>();
 	private ArrayList<ArrayList<float[]>> wordParticleData = new ArrayList<>();
 	private float animTime = 0f;
@@ -138,6 +142,7 @@ public class RenderedTextBlock extends Component {
 	private static final int EFFECT_GLINT   = 1 << 1;
 	private static final int EFFECT_FLICKER = 1 << 2;
 	private static final int EFFECT_PARTICLE = 1 << 3;
+	private static final int EFFECT_GLITCH = 1 << 4;
 
 	private static final HashMap<String, Integer> EFFECT_FLAGS = new HashMap<>();
 	static {
@@ -145,6 +150,8 @@ public class RenderedTextBlock extends Component {
 		EFFECT_FLAGS.put("GLINT",   EFFECT_GLINT);
 		EFFECT_FLAGS.put("FLICKER", EFFECT_FLICKER);
 		EFFECT_FLAGS.put("PARTICLE", EFFECT_PARTICLE);
+		EFFECT_FLAGS.put("GLITCH", EFFECT_GLITCH);
+		EFFECT_FLAGS.put("OBFUSCATED", EFFECT_GLITCH);
 	}
 
 	private String parseMarkup(String raw){
@@ -370,6 +377,7 @@ public class RenderedTextBlock extends Component {
 		wordBaseColor = new ArrayList<>();
 		wordEffectSeed = new ArrayList<>();
 		wordGlintColor = new ArrayList<>();
+		wordOrig = new ArrayList<>();
 		wordParticles = new ArrayList<>();
 		wordParticleData = new ArrayList<>();
 		boolean highlighting = false;
@@ -388,6 +396,7 @@ public class RenderedTextBlock extends Component {
 				wordEffect.add(0);
 				wordBaseColor.add(-1);
 				wordEffectSeed.add(0);
+				wordOrig.add("");
 				wordGlintColor.add(-1);
 				wordParticles.add(new ArrayList<>());
 				wordParticleData.add(new ArrayList<>());
@@ -399,6 +408,7 @@ public class RenderedTextBlock extends Component {
 				wordEffect.add(0);
 				wordBaseColor.add(-1);
 				wordEffectSeed.add(0);
+				wordOrig.add("");
 				wordGlintColor.add(-1);
 				wordParticles.add(new ArrayList<>());
 				wordParticleData.add(new ArrayList<>());
@@ -440,6 +450,7 @@ public class RenderedTextBlock extends Component {
 				wordEffect.add(effect);
 				wordBaseColor.add(baseColor);
 				wordEffectSeed.add(currentGroupSeed);
+				wordOrig.add(str);
 				wordGlintColor.add(markupGlintColor);
 				wordParticles.add(new ArrayList<>());
 				wordParticleData.add(new ArrayList<>());
@@ -524,6 +535,9 @@ public class RenderedTextBlock extends Component {
 		if (wordEffect == null || wordEffect.isEmpty()) return;
 
 		animTime += Game.elapsed;
+		glitchAcc += Game.elapsed;
+		glitchTick = glitchAcc >= GLITCH_INTERVAL;
+		if (glitchTick) glitchAcc = 0f;
 
 		for (int i = 0; i < words.size(); i++){
 			int effect = wordEffect.get(i);
@@ -561,7 +575,71 @@ public class RenderedTextBlock extends Component {
 			if ((effect & EFFECT_PARTICLE) != 0){
 				updateParticles(i, word, seed);
 			}
+
+			if ((effect & EFFECT_GLITCH) != 0 && glitchTick && i < wordOrig.size()){
+				word.text(scramble(wordOrig.get(i), size));
+			}
 		}
+	}
+
+	private static final String GLYPHS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&?*@+=<>~^";
+
+	private static final HashMap<Integer, HashMap<Character, Integer>> glyphWidths = new HashMap<>();
+	private static final HashMap<Integer, HashMap<Integer, ArrayList<Character>>> glyphGroups = new HashMap<>();
+
+	private static int glyphKey(int size, char c){
+		HashMap<Character, Integer> widths = glyphWidths.get(size);
+		if (widths == null){
+			widths = new HashMap<>();
+			glyphWidths.put(size, widths);
+			glyphGroups.put(size, new HashMap<Integer, ArrayList<Character>>());
+		}
+		Integer known = widths.get(c);
+		if (known != null) return known;
+		RenderedText probe = new RenderedText(String.valueOf(c), size);
+		int key = Math.round(probe.width() * 4f);
+		probe.destroy();
+		widths.put(c, key);
+		return key;
+	}
+
+	private static ArrayList<Character> glyphGroup(int size, int key){
+		HashMap<Integer, ArrayList<Character>> groups = glyphGroups.get(size);
+		if (groups == null) return null;
+		if (groups.isEmpty()){
+			for (int k = 0; k < GLYPHS.length(); k++){
+				char g = GLYPHS.charAt(k);
+				int gk = glyphKey(size, g);
+				if (gk <= 0) continue;
+				ArrayList<Character> list = groups.get(gk);
+				if (list == null){
+					list = new ArrayList<>();
+					groups.put(gk, list);
+				}
+				list.add(g);
+			}
+		}
+		return groups.get(key);
+	}
+
+	private static String scramble(String original, int size){
+		if (original == null || original.isEmpty()) return original;
+		StringBuilder out = new StringBuilder(original.length());
+		for (int k = 0; k < original.length(); k++){
+			char c = original.charAt(k);
+			if (!Character.isLetterOrDigit(c)) {
+				out.append(c);
+				continue;
+			}
+			int key = glyphKey(size, c);
+			ArrayList<Character> group = key <= 0 ? null : glyphGroup(size, key);
+			if (group == null || group.isEmpty()){
+				out.append(c);
+			} else {
+				out.append(group.get((int)(Math.random() * group.size())));
+			}
+		}
+		return out.toString();
 	}
 
 	private void updateParticles(int wordIndex, RenderedText word, int seed){
@@ -716,4 +794,4 @@ public class RenderedTextBlock extends Component {
 			}
 		}
 	}
-}
+}
