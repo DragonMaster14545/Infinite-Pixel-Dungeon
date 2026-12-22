@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Constellation;
@@ -176,6 +177,8 @@ public class GlyphRune extends Item {
 			Sample.INSTANCE.play( Assets.Sounds.READ );
 			curUser.spend( 1f );
 			curUser.busy();
+			curUser.sprite.operate( curUser.pos );
+			Invisibility.dispel();
 		}
 	};
 
