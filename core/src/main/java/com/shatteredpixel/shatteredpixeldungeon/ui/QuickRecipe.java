@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.GiftBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.GlyphRune;
+import com.shatteredpixel.shatteredpixeldungeon.items.Notebook;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.BowOfHunter;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.CloakCloth;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
@@ -468,6 +469,7 @@ public class QuickRecipe extends Component {
 				result.add(new QuickRecipe(new SearingSlasher.Recipe()));
 				result.add(new QuickRecipe(new Raritize.MergeRecipe(), new ArrayList<>(Arrays.asList(new Raritize(), new Raritize())), new Raritize()));
 				result.add(null);
+				result.add(new QuickRecipe(new Notebook.Recipe()));
 				result.add(new QuickRecipe(new CloakCloth.Recipe()));
 				result.add(new QuickRecipe(new MageStaff.Recipe()));
 				result.add(new QuickRecipe(new SealShard.Recipe()));
