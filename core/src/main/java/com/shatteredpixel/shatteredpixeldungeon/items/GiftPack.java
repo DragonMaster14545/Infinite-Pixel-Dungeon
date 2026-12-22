@@ -136,13 +136,13 @@ public class GiftPack {
 				}
 			} else if (e.type == PERMANENT) {
 				if (Currencies.def( id ) == null && !Currencies.isBuiltin( id )) {
-					Currencies.define( new CurrencyDef( id ).name( clean( e.name ) ).color( e.color )
+					Currencies.defineCustom( new CurrencyDef( id ).name( clean( e.name ) ).color( e.color )
 							.sprite( e.sprite ).value( e.value ).permanent( true ) );
 				}
 			} else if (e.type == TEMPORARY) {
 				id = temporaryId( e );
 				if (Currencies.def( id ) == null) {
-					Currencies.define( new CurrencyDef( id ).name( clean( e.name ) ).color( e.color )
+					Currencies.defineCustom( new CurrencyDef( id ).name( clean( e.name ) ).color( e.color )
 							.sprite( e.sprite ).value( e.value ) );
 				}
 			}

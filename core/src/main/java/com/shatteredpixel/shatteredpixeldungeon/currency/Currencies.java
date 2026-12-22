@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.TreeSet;
 
@@ -41,6 +42,43 @@ public class Currencies {
 	public static CurrencyDef define( CurrencyDef def ) {
 		defs.put( def.id, def );
 		return def;
+	}
+
+	private static final LinkedHashSet<String> customPerm = new LinkedHashSet<>();
+	private static final LinkedHashSet<String> customRun = new LinkedHashSet<>();
+
+	public static CurrencyDef defineCustom( CurrencyDef def ) {
+		define( def );
+		if (def.permanent) {
+			customPerm.add( def.id );
+			if (permanent != null) savePermanent();
+		} else {
+			customRun.add( def.id );
+		}
+		return def;
+	}
+
+	private static void storeDef( Bundle bundle, String prefix, String id ) {
+		CurrencyDef d = defs.get( id );
+		if (d == null) return;
+		bundle.put( prefix + "name_" + id, d.name == null ? "" : d.name );
+		bundle.put( prefix + "color_" + id, d.color );
+		bundle.put( prefix + "sprite_" + id, d.sprite );
+		bundle.put( prefix + "value_" + id, Double.toString( d.value ) );
+	}
+
+	private static CurrencyDef restoreDef( Bundle bundle, String prefix, String id, boolean perm ) {
+		CurrencyDef d = new CurrencyDef( id ).permanent( perm );
+		String n = bundle.contains( prefix + "name_" + id ) ? bundle.getString( prefix + "name_" + id ) : "";
+		if (n != null && !n.isEmpty()) d.name( n );
+		if (bundle.contains( prefix + "color_" + id )) d.color( bundle.getInt( prefix + "color_" + id ) );
+		if (bundle.contains( prefix + "sprite_" + id )) d.sprite( bundle.getInt( prefix + "sprite_" + id ) );
+		try {
+			if (bundle.contains( prefix + "value_" + id )) d.value( Double.parseDouble( bundle.getString( prefix + "value_" + id ) ) );
+		} catch (NumberFormatException e) {
+			d.value( 0 );
+		}
+		return d;
 	}
 
 	public static CurrencyDef define( String id ) {
@@ -130,8 +168,26 @@ public class Currencies {
 			MobCurrency.recover( permanent.keySet() );
 			BattlePassCurrencies.defineOwned( permanent.keySet() );
 			TypeMastery.defineOwned( permanent.keySet() );
+			restoreCustomPerm();
 		}
 		return permanent;
+	}
+
+	private static void restoreCustomPerm() {
+		customPerm.clear();
+		try {
+			if (!FileUtils.fileExists( FILE )) return;
+			Bundle bundle = FileUtils.bundleFromFile( FILE );
+			String[] list = bundle.contains( "custom_ids" ) ? bundle.getStringArray( "custom_ids" ) : null;
+			if (list == null) return;
+			for (String id : list) {
+				if (id == null || id.isEmpty() || isBuiltin( id )) continue;
+				customPerm.add( id );
+				if (!defs.containsKey( id )) define( restoreDef( bundle, "cdef_", id, true ) );
+			}
+		} catch (Exception e) {
+			ShatteredPixelDungeon.reportException( e );
+		}
 	}
 
 	private static void savePermanent() {
@@ -145,6 +201,14 @@ public class Currencies {
 			}
 		}
 		bundle.put( IDS, ids.toArray( new String[0] ) );
+		ArrayList<String> custom = new ArrayList<>();
+		for (String id : customPerm) {
+			if (defs.containsKey( id )) {
+				custom.add( id );
+				storeDef( bundle, "cdef_", id );
+			}
+		}
+		bundle.put( "custom_ids", custom.toArray( new String[0] ) );
 		try {
 			FileUtils.bundleToFile( FILE, bundle );
 		} catch (IOException e) {
@@ -245,18 +309,35 @@ public class Currencies {
 			}
 		}
 		bundle.put( "cur_ids", ids.toArray( new String[0] ) );
+		ArrayList<String> custom = new ArrayList<>();
+		for (String id : ids) {
+			if (customRun.contains( id ) && defs.containsKey( id )) {
+				custom.add( id );
+				storeDef( bundle, "rdef_", id );
+			}
+		}
+		bundle.put( "cur_custom", custom.toArray( new String[0] ) );
 		CurrencyMarket.store( bundle );
 		StockMarket.storeRun( bundle );
 	}
 
 	public static void restoreRun( Bundle bundle ) {
 		run.clear();
+		customRun.clear();
 		TypeEnhance.restore( bundle );
 		GearEnhance.restore( bundle );
 		BagQol.restore( bundle );
 		CurrencyMarket.reset();
 		CurrencyMarket.restore( bundle );
 		StockMarket.restoreRun( bundle );
+		String[] customIds = bundle.contains( "cur_custom" ) ? bundle.getStringArray( "cur_custom" ) : null;
+		if (customIds != null) {
+			for (String id : customIds) {
+				if (id == null || id.isEmpty() || isBuiltin( id )) continue;
+				customRun.add( id );
+				if (!defs.containsKey( id )) define( restoreDef( bundle, "rdef_", id, false ) );
+			}
+		}
 		String[] ids = bundle.contains( "cur_ids" ) ? bundle.getStringArray( "cur_ids" ) : null;
 		if (ids == null) return;
 		for (String id : ids) {
@@ -267,6 +348,7 @@ public class Currencies {
 
 	public static void resetRun() {
 		run.clear();
+		customRun.clear();
 		TypeEnhance.reset();
 		GearEnhance.reset();
 		BagQol.reset();
@@ -278,6 +360,8 @@ public class Currencies {
 		if (isBuiltin( id )) return;
 		HashMap<String, BigInteger> p = perm();
 		defs.remove( id );
+		customPerm.remove( id );
+		customRun.remove( id );
 		run.remove( id );
 		p.remove( id );
 		savePermanent();
