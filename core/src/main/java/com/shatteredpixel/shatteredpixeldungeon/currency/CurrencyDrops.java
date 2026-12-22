@@ -50,7 +50,11 @@ public class CurrencyDrops {
 	}
 
 	public static CurrencyItem roll( float multiplier ) {
-		ArrayList<String> ids = CurrencyMarket.tradableIds();
+		ArrayList<String> ids = new ArrayList<>();
+		for (String t : CurrencyMarket.tradableIds()) {
+			if (Currencies.isPermanent( t )) continue;
+			ids.add( t );
+		}
 		if (ids.isEmpty()) return null;
 		float[] weights = new float[ids.size()];
 		for (int i = 0; i < weights.length; i++) {
