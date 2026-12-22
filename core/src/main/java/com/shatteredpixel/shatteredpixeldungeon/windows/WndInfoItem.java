@@ -30,6 +30,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.BattlePassUI;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
@@ -92,7 +94,7 @@ public class WndInfoItem extends Window {
 		
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( heap.info(), 6 );
 
-		layoutFields(titlebar, txtInfo);
+		layoutFields(titlebar, txtInfo, null);
 	}
 	
 	private void fillFields( Item item ) {
@@ -111,14 +113,16 @@ public class WndInfoItem extends Window {
 		
 		RenderedTextBlock txtInfo = PixelScene.renderTextBlock( item.info(), 6 );
 		
-		layoutFields(titlebar, txtInfo);
+		layoutFields(titlebar, txtInfo, item);
 	}
 
 	protected IconTitle getIconTitle(Item item) {
 		return new IconTitle(item);
 	}
-	private void layoutFields(IconTitle title, RenderedTextBlock info){
+	private void layoutFields(IconTitle title, RenderedTextBlock info, Item item){
 		int width = WIDTH_MIN;
+		boolean bar = item != null && item.levelRarity;
+		float barH = bar ? 14 + GAP : 0;
 
 		info.maxWidth(width);
 
@@ -135,8 +139,9 @@ public class WndInfoItem extends Window {
 
 		float top = title.bottom() + GAP;
 		float maxHeight = Math.max(MIN_DESC_HEIGHT,
-				PixelScene.uiCamera.height - chrome.marginVer() - top - BUTTON_RESERVE);
+				PixelScene.uiCamera.height - chrome.marginVer() - top - BUTTON_RESERVE - barH);
 
+		float bottom;
 		if (info.height() > maxHeight) {
 			info.maxWidth( width - 3 );
 			Component content = new Component();
@@ -146,13 +151,21 @@ public class WndInfoItem extends Window {
 
 			ScrollPane pane = new ScrollPane( content );
 			add( pane );
-			resize( width, (int)Math.ceil(top + maxHeight + 2) );
 			pane.setRect( 0, top, width, maxHeight );
+			bottom = top + maxHeight + 2;
 		} else {
 			info.setPos(title.left(), top);
 			add( info );
-
-			resize( width, (int)(info.bottom() + 2) );
+			bottom = info.bottom() + 2;
 		}
+		if (bar) {
+			BattlePassUI.Bar b = new BattlePassUI.Bar();
+			add( b );
+			b.setRect( 0, bottom, width, 14 );
+			b.set( RarityAscension.barFraction( item ), RarityAscension.barText( item ), RarityAscension.barColor( item ) );
+			bottom += 14 + GAP;
+		}
+
+		resize( width, (int)Math.ceil( bottom ) );
 	}
 }

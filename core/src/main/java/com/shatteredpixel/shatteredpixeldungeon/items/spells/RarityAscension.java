@@ -71,7 +71,24 @@ public class RarityAscension extends InventorySpell {
 		if ( next == null ) {
 			return Messages.get( RarityAscension.class, "info_max", item.rlStep, item.rlTotal );
 		}
-		return Messages.get( RarityAscension.class, "info", item.rlStep, name( item.rarity ), name( next ), item.rlKills, need( item.rlStep ) );
+		return Messages.get( RarityAscension.class, "info", item.rlStep, name( item.rarity ), name( next ) );
+	}
+
+	public static float barFraction( Item item ) {
+		if ( next( item.rarity ) == null ) return 1f;
+		long need = need( item.rlStep );
+		return need <= 0 ? 1f : Math.max( 0f, Math.min( 1f, item.rlKills / (float) need ) );
+	}
+
+	public static String barText( Item item ) {
+		if ( next( item.rarity ) == null ) return Messages.get( RarityAscension.class, "bar_max", item.rlStep, item.rlTotal );
+		return Messages.get( RarityAscension.class, "bar", item.rlStep, item.rlKills, need( item.rlStep ) );
+	}
+
+	public static int barColor( Item item ) {
+		Rarity next = next( item.rarity );
+		int c = ( next == null ? item.rarity : next ).color & 0xFFFFFF;
+		return c == 0xFFFFFF ? 0xFFD700 : c;
 	}
 
 	public static void carry( Item from, Item to ) {
