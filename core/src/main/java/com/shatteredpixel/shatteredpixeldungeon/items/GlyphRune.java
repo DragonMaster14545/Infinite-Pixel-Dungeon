@@ -14,6 +14,8 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
+import com.watabou.utils.Reflection;
 import java.math.BigInteger;
 import java.util.ArrayList;
 
@@ -37,14 +39,34 @@ public class GlyphRune extends Item {
 		return rune;
 	}
 
+	private static ArrayList<Class<?>> pool;
+
+	private static ArrayList<Class<?>> pool() {
+		if ( pool == null ) {
+			ArrayList<Class<?>> list = new ArrayList<>();
+			ArrayList<Class<?>[]> arrays = new ArrayList<>();
+			arrays.add( Armor.Glyph.common );
+			arrays.add( Armor.Glyph.uncommon );
+			arrays.add( Armor.Glyph.rare );
+			for (Class<?>[] arr : arrays) {
+				for (Class<?> c : arr) {
+					if ( list.contains( c ) || c == Constellation.class ) continue;
+					Armor.Glyph g = (Armor.Glyph) Reflection.newInstance( c );
+					if ( g != null && Constellation.socketable( g ) ) list.add( c );
+				}
+			}
+			pool = list;
+		}
+		return pool;
+	}
+
 	public Armor.Glyph glyph() {
 		if ( !rolled ) {
 			rolled = true;
-			Armor.Glyph g;
-			do {
-				g = Armor.Glyph.random( Constellation.class );
-			} while ( !Constellation.socketable( g ) );
-			glyph = g;
+			ArrayList<Class<?>> list = pool();
+			if ( !list.isEmpty() ) {
+				glyph = (Armor.Glyph) Reflection.newInstance( list.get( Random.Int( list.size() ) ) );
+			}
 		}
 		return glyph;
 	}
@@ -111,13 +133,15 @@ public class GlyphRune extends Item {
 	private boolean fits( Item item ) {
 		if ( !( item instanceof Armor ) ) return false;
 		Armor.Glyph g = ( (Armor) item ).glyph;
-		return g instanceof Constellation && ( (Constellation) g ).canInsert( glyph() );
+		Armor.Glyph rune = glyph();
+		return rune != null && g instanceof Constellation && ( (Constellation) g ).canInsert( rune );
 	}
 
 	public boolean insertInto( Armor armor, Hero hero ) {
 		if ( !fits( armor ) ) return false;
 		Constellation c = (Constellation) armor.glyph;
-		if ( !c.insert( glyph() ) ) return false;
+		Armor.Glyph rune = glyph();
+		if ( rune == null || !c.insert( rune ) ) return false;
 		armor.inscribe( c );
 		return true;
 	}
