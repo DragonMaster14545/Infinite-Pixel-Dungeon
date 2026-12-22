@@ -112,9 +112,9 @@ public class Preparation extends Buff implements ActionIndicator.Action {
 			}
 			if (defender.properties().contains(Char.Property.MINIBOSS)
 					|| defender.properties().contains(Char.Property.BOSS)){
-				return ((Big.div(Big.dec(defender.HP), Big.dec(defender.HT.floatValue()))).compareTo(Big.dec((KOThreshold()/5f))) < 0);
+				return ((Big.div(Big.dec(defender.HP), Big.dec(defender.HT))).compareTo(Big.dec((KOThreshold()/5f))) < 0);
 			} else {
-				return ((Big.div(Big.dec(defender.HP), Big.dec(defender.HT.floatValue()))).compareTo(Big.dec(KOThreshold())) < 0);
+				return ((Big.div(Big.dec(defender.HP), Big.dec(defender.HT))).compareTo(Big.dec(KOThreshold())) < 0);
 			}
 		}
 		

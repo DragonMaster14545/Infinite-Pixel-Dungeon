@@ -44,7 +44,7 @@ public class Vampiric extends Weapon.Enchantment {
 	public BigInteger proc( Weapon weapon, Char attacker, Char defender, BigInteger damage ) {
 		
 		//chance to heal scales from 10%-60% based on missing HP
-		double missingPercent = Big.div(Big.dec((attacker.HT.subtract(attacker.HP))), Big.dec(attacker.HT.doubleValue())).doubleValue();
+		double missingPercent = Big.div(Big.dec((attacker.HT.subtract(attacker.HP))), Big.dec(attacker.HT)).doubleValue();
 		double healChance = 0.1f + .5f*missingPercent;
 
 		healChance *= procChanceMultiplier(attacker);

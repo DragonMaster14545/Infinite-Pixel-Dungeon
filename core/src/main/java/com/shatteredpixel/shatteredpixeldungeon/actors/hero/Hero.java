@@ -1595,7 +1595,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 			if (heroClass != HeroClass.DUELIST
 					&& hasTalent(Talent.AGGRESSIVE_BARRIER)
 					&& buff(Talent.AggressiveBarrierCooldown.class) == null
-					&& ((Big.div(Big.dec(HP), Big.dec(HT.floatValue()))).compareTo(Big.dec(0.20f*(1+pointsInTalent(Talent.AGGRESSIVE_BARRIER)))) < 0)){
+					&& ((Big.div(Big.dec(HP), Big.dec(HT))).compareTo(Big.dec(0.20f*(1+pointsInTalent(Talent.AGGRESSIVE_BARRIER)))) < 0)){
 				Buff.affect(this, Barrier.class).setShield(BigInteger.valueOf(3));
 				sprite.showStatusWithIcon(CharSprite.POSITIVE, "3", FloatingText.SHIELDING);
 				Buff.affect(this, Talent.AggressiveBarrierCooldown.class, 50f);
@@ -1796,7 +1796,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 
 		//flash red when hit for serious damage.
 		float percentDMG = Big.div(Big.dec(effectiveDamage), Big.dec(preHP.floatValue())).floatValue(); //percent of current HP that was taken
-		float percentHP = Big.dec(1).subtract((Big.div(Big.dec((HT.subtract(postHP))), Big.dec(HT.floatValue())))).floatValue(); //percent health after damage was taken
+		float percentHP = Big.dec(1).subtract((Big.div(Big.dec((HT.subtract(postHP))), Big.dec(HT)))).floatValue(); //percent health after damage was taken
 		// The flash intensity increases primarily based on damage taken and secondarily on missing HP.
 		float flashIntensity = 0.25f * (percentDMG * percentDMG) / percentHP;
 		//if the intensity is very low don't flash at all
@@ -2295,6 +2295,10 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 
 	public static void getExp(int value){
 		Dungeon.hero.earnExp(BigInteger.valueOf(value), null);
+	}
+
+	public static void getExp(BigInteger value){
+		Dungeon.hero.earnExp(value, null);
 	}
 
 	public BigInteger maxExp() {

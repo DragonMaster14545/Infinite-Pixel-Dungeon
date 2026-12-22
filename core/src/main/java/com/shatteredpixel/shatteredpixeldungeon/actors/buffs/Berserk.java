@@ -144,7 +144,7 @@ public class Berserk extends Buff implements ActionIndicator.Action {
 			if (powerLossBuffer > 0){
 				powerLossBuffer--;
 			} else {
-				double rageLoss = GameMath.gate(0.1f, this.power, 1f) * 0.067f * Math.pow((Big.div(Big.dec(target.HP), Big.dec(target.HT.floatValue()))).doubleValue(), 2);
+				double rageLoss = GameMath.gate(0.1f, this.power, 1f) * 0.067f * Math.pow((Big.div(Big.dec(target.HP), Big.dec(target.HT))).doubleValue(), 2);
 				if (Dungeon.hero.subClass == HeroSubClass.BERSERKER) rageLoss *= 0.5f;
 				this.power -= rageLoss;
 
@@ -211,7 +211,7 @@ public class Berserk extends Buff implements ActionIndicator.Action {
 		}
 
 		//base multiplier scales at 2/3/4/5/6x at 100/37/20/9/0% HP
-		float shieldMultiplier = 2f + 4*(float)Math.pow((Big.dec(1f).subtract((Big.div(Big.dec(target.HP), Big.dec(target.HT.floatValue()))))).doubleValue(), 3);
+		float shieldMultiplier = 2f + 4*(float)Math.pow((Big.dec(1f).subtract((Big.div(Big.dec(target.HP), Big.dec(target.HT))))).doubleValue(), 3);
 
 		//Endless rage effect on shield and cooldown
 		if (power > 1f){
@@ -231,7 +231,7 @@ public class Berserk extends Buff implements ActionIndicator.Action {
 	public void damage(BigInteger damage){
 		if (state != State.NORMAL) return;
 		float maxPower = 1f + 0.1667f*((Hero)target).pointsInTalent(Talent.ENDLESS_RAGE);
-		power = Big.dec(maxPower).min(Big.dec(power).add(Big.div((Big.div(Big.dec(damage), Big.dec(target.HT.floatValue()))), Big.dec(3f)))).doubleValue();
+		power = Big.dec(maxPower).min(Big.dec(power).add(Big.div((Big.div(Big.dec(damage), Big.dec(target.HT))), Big.dec(3f)))).doubleValue();
 		BuffIndicator.refreshHero(); //show new power immediately
 		powerLossBuffer = 3; //2 turns until rage starts dropping
 		if (power >= 1f){

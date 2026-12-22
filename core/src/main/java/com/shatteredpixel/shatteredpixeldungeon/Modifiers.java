@@ -621,7 +621,6 @@ public class Modifiers {
     }
 
     public static BigInteger baseHt(BigInteger level, long boost) {
-        if (level.bitLength() < 40) return baseHt(level.intValue(), boost);
         double per = 5.0 * get(HP_PER_LEVEL);
         BigInteger perLevel = Big.round(Big.dec(per).multiply(Big.dec(level.subtract(BigInteger.ONE))));
         long fromBoost = Math.round(boost * (double) get(HP_POTIONS));
@@ -629,9 +628,7 @@ public class Modifiers {
     }
 
     public static BigInteger baseHt(int lvl, long boost) {
-        long perLevel = Math.round(5.0 * get(HP_PER_LEVEL) * (lvl - 1));
-        long fromBoost = Math.round(boost * (double) get(HP_POTIONS));
-        return BigInteger.valueOf(Math.max(1L, 20L + perLevel + fromBoost));
+        return baseHt(BigInteger.valueOf(lvl), boost);
     }
 
     public static BigInteger scaleMaxHp(BigInteger ht) {

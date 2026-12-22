@@ -94,7 +94,7 @@ public class Waterskin extends Item {
 
 			if (volume > 0) {
 				
-				float missingHealthPercent = Big.dec(1f).subtract((Big.div(Big.dec(hero.HP), Big.dec(hero.HT.floatValue())))).floatValue();
+				float missingHealthPercent = Big.dec(1f).subtract((Big.div(Big.dec(hero.HP), Big.dec(hero.HT)))).floatValue();
 
 				BigInteger curShield = BigInteger.ZERO;
 				if (hero.buff(Barrier.class) != null) curShield = hero.buff(Barrier.class).shielding();

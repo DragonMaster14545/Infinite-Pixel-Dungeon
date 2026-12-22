@@ -100,7 +100,7 @@ public class Greataxe extends MeleeWeapon {
 
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
-		if ((Big.div(Big.dec(hero.HP), Big.dec(hero.HT.floatValue())).compareTo(Big.dec(0.5f)) >= 0)){
+		if ((Big.div(Big.dec(hero.HP), Big.dec(hero.HT)).compareTo(Big.dec(0.5f)) >= 0)){
 			GLog.w(Messages.get(this, "ability_cant_use"));
 			return;
 		}

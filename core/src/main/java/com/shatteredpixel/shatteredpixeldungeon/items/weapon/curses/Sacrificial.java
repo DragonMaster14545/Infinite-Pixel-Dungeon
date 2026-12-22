@@ -44,7 +44,7 @@ public class Sacrificial extends Weapon.Enchantment {
 
 		float procChance = 1/10f * procChanceMultiplier(attacker);
 		if (Random.Float() < procChance) {
-			float missingPercent = Big.div(Big.dec(attacker.HP), Big.dec(attacker.HT.floatValue())).floatValue();
+			float missingPercent = Big.div(Big.dec(attacker.HP), Big.dec(attacker.HT)).floatValue();
 			float bleedAmt = (Big.dec(Math.pow(missingPercent, 2)).multiply(Big.dec(attacker.HT))).floatValue()/8f;
 			if (Random.Float() < bleedAmt) {
 				Buff.affect(attacker, Bleeding.class).set(Math.max(1, bleedAmt), getClass());

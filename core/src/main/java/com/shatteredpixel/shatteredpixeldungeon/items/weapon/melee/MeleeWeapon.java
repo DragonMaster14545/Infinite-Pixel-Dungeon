@@ -223,7 +223,7 @@ public class MeleeWeapon extends Weapon {
 
 		if (hero.heroClass == HeroClass.DUELIST
 				&& hero.hasTalent(Talent.AGGRESSIVE_BARRIER)
-				&& ((Big.div(Big.dec(hero.HP), Big.dec(hero.HT.floatValue()))).compareTo(Big.dec(0.5f)) <= 0)){
+				&& ((Big.div(Big.dec(hero.HP), Big.dec(hero.HT))).compareTo(Big.dec(0.5f)) <= 0)){
 			int shieldAmt = 1 + 2*hero.pointsInTalent(Talent.AGGRESSIVE_BARRIER);
 			Buff.affect(hero, Barrier.class).setShield(BigInteger.valueOf(shieldAmt));
 			hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shieldAmt), FloatingText.SHIELDING);

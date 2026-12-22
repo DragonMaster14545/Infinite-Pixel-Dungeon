@@ -449,7 +449,7 @@ public class ElementalStrike extends ArmorAbility {
 						&& ch.buff(Corruption.class) == null
 						&& ch instanceof Mob
 						&& ch.isAlive()) {
-					float hpMissing = Big.dec(1f).subtract((Big.div(Big.dec(ch.HP), Big.dec(ch.HT.floatValue())))).floatValue();
+					float hpMissing = Big.dec(1f).subtract((Big.div(Big.dec(ch.HP), Big.dec(ch.HT)))).floatValue();
 					float chance = 0.05f + 0.2f*hpMissing; //5-25%
 					if (Random.Float() < chance*powerMulti){
 						Corruption.corruptionHeal(ch);
@@ -462,7 +462,7 @@ public class ElementalStrike extends ArmorAbility {
 		} else if (ench instanceof Grim){
 			for (Char ch : affected){
 				if (ch != primaryTarget) {
-					float hpMissing = Big.dec(1f).subtract((Big.div(Big.dec(ch.HP), Big.dec(ch.HT.floatValue())))).floatValue();
+					float hpMissing = Big.dec(1f).subtract((Big.div(Big.dec(ch.HP), Big.dec(ch.HT)))).floatValue();
 					float chance = 0.06f + 0.24f*hpMissing; //6-30%
 					if (Random.Float() < chance*powerMulti){
 						ch.damage( ch.HP, Grim.class );
@@ -639,7 +639,7 @@ public class ElementalStrike extends ArmorAbility {
 							if (b == null){
 								b = new Bleeding();
 							}
-							b.set(Big.dec(hero.damageRoll()).multiply((Big.div(Big.dec(ch.HP.doubleValue()), Big.dec(ch.HT)))).doubleValue());
+							b.set(Big.dec(hero.damageRoll()).multiply((Big.div(Big.dec(ch.HP), Big.dec(ch.HT)))).doubleValue());
 							b.attachTo(ch);
 						}
 					}

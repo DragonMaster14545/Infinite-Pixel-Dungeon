@@ -177,7 +177,7 @@ public abstract class Mob extends Char {
 	protected void onAdd(){
 		if (firstAdded) {
 			//modify health for ascension challenge if applicable, only on first add
-			double percent = Big.div(Big.dec(HP), Big.dec(HT.doubleValue())).doubleValue();
+			double percent = Big.div(Big.dec(HP), Big.dec(HT)).doubleValue();
 			HT = Big.round(Big.dec(HT).multiply(Big.dec(AscensionChallenge.statModifier(this))));
 			HP = Big.round(Big.dec(HT).multiply(Big.dec(percent)));
 
@@ -537,7 +537,7 @@ public abstract class Mob extends Char {
 				return false;
 			}
 		}
-		if (Char.hasProp(this, Char.Property.LARGE) && !Dungeon.level.openSpace[cell]){
+		if (Char.hasProp(this, Property.LARGE) && !Dungeon.level.openSpace[cell]){
 			return false;
 		}
 		if (Actor.findChar(cell) != null){
@@ -1381,7 +1381,7 @@ public abstract class Mob extends Char {
 				} else if (enemy == null) {
 					sprite.showLost();
 					state = WANDERING;
-					target = ((Mob.Wandering)WANDERING).randomDestination();
+					target = ((Wandering)WANDERING).randomDestination();
 					spend( TICK );
 					return true;
 				}
@@ -1412,7 +1412,7 @@ public abstract class Mob extends Char {
 					if (!enemyInFOV) {
 						sprite.showLost();
 						state = WANDERING;
-						target = ((Mob.Wandering)WANDERING).randomDestination();
+						target = ((Wandering)WANDERING).randomDestination();
 					}
 					return true;
 				}

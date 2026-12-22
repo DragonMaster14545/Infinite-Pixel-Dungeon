@@ -543,7 +543,7 @@ public abstract class Char extends Actor {
 			if (combinedLethality != null && this instanceof Hero && ((Hero) this).belongings.attackingWeapon() instanceof MeleeWeapon && combinedLethality.weapon != ((Hero) this).belongings.attackingWeapon()){
 				if (enemy.isAlive() && enemy.alignment != alignment && !Char.hasProp(enemy, Property.BOSS)
 						&& !Char.hasProp(enemy, Property.MINIBOSS) &&
-						((Big.div(Big.dec(enemy.HP), Big.dec(enemy.HT.floatValue()))).compareTo(Big.dec(0.35f)) <= 0)) {
+						((Big.div(Big.dec(enemy.HP), Big.dec(enemy.HT))).compareTo(Big.dec(0.35f)) <= 0)) {
 					enemy.HP = BigInteger.ZERO;
 					if (!enemy.isAlive()) {
 						enemy.die(this);
@@ -885,7 +885,7 @@ public abstract class Char extends Actor {
 		if ((HP.compareTo(BigInteger.ZERO) > 0) && buff(Grim.GrimTracker.class) != null){
 
 			float finalChance = buff(Grim.GrimTracker.class).maxChance;
-			finalChance *= (float)Math.pow( (Big.div(Big.dec((HT.subtract(HP))), Big.dec(HT.doubleValue()))).doubleValue(), 2);
+			finalChance *= (float)Math.pow( (Big.div(Big.dec((HT.subtract(HP))), Big.dec(HT))).doubleValue(), 2);
 
 			if (Random.Float() < finalChance) {
 				BigInteger extraDmg = Big.roundD(finalChance*resist(Grim.class)/10f);

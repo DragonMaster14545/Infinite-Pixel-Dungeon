@@ -141,7 +141,7 @@ public class Sungrass extends Plant {
 
 		@Override
 		public float iconFadePercent() {
-			return Big.dec(0).max(Big.div(Big.dec((target.HT.subtract(level))), Big.dec(target.HT.floatValue()))).floatValue();
+			return Big.dec(0).max(Big.div(Big.dec((target.HT.subtract(level))), Big.dec(target.HT))).floatValue();
 		}
 
 		@Override

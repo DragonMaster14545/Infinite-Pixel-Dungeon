@@ -165,7 +165,7 @@ public class WandOfCorruption extends Wand {
 			}
 			
 			//100% health: 5x resist   75%: 3.25x resist   50%: 2x resist   25%: 1.25x resist
-			enemyResist *= 1 + 4*Math.pow(Big.div(Big.dec(enemy.HP), Big.dec(enemy.HT.floatValue())).doubleValue(), 2);
+			enemyResist *= 1 + 4*Math.pow(Big.div(Big.dec(enemy.HP), Big.dec(enemy.HT)).doubleValue(), 2);
 			
 			//debuffs placed on the enemy reduce their resistance
 			for (Buff buff : enemy.buffs()){
