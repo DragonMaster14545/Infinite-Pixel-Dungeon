@@ -26,6 +26,19 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 
 import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies;
+import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
+import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyShop;
+import com.shatteredpixel.shatteredpixeldungeon.currency.MobCurrency;
+import com.shatteredpixel.shatteredpixeldungeon.currency.RunReward;
+import com.shatteredpixel.shatteredpixeldungeon.currency.StockMarket;
+import com.shatteredpixel.shatteredpixeldungeon.currency.WalletFolders;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Folders;
+import java.util.Collections;
+import java.util.Comparator;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -68,8 +81,8 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.utils.Folders;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HorizontalScrollPane;
+import com.watabou.noosa.Game;
 import com.watabou.noosa.PointerArea;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesGrid;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesList;
@@ -116,10 +129,13 @@ public class WndJournal extends WndTabbed {
 	private BadgesTab badgesTab;
 	private GlobalNotesTab globalNotesTab;
 	private WikiTab wikiTab;
+	private WalletTab walletTab;
 	public static int last_index = 0;
     private static WndJournal INSTANCE = null;
 
-	public WndJournal(){
+	public WndJournal(){ this(-1); }
+
+	public WndJournal( int openTab ){
 
         if (INSTANCE != null){
             INSTANCE.hide();
@@ -163,6 +179,12 @@ public class WndJournal extends WndTabbed {
 		add(wikiTab);
 		wikiTab.setRect(0, 0, width, height);
 		wikiTab.updateList();
+
+		walletTab = new WalletTab();
+		walletTab.closer = new Runnable() { public void run() { WndJournal.this.hide(); } };
+		add(walletTab);
+		walletTab.setRect(0, 0, width, height);
+
 		Tab[] tabs = {
 				new IconTab( Icons.JOURNAL.get() ) {
 					protected void select( boolean value ) {
@@ -247,6 +269,18 @@ public class WndJournal extends WndTabbed {
 					protected String hoverText() {
 						return Messages.get(wikiTab, "title");
 					}
+				},
+				new IconTab( new ItemSprite(ItemSpriteSheet.INFO_PAGE, null) ) {
+					protected void select( boolean value ) {
+						super.select( value );
+						walletTab.active = walletTab.visible = value;
+						if (value) last_index = 7;
+					}
+
+					@Override
+					protected String hoverText() {
+						return Messages.get(WndWallet.class, "title_tab");
+					}
 				}
 		};
 
@@ -256,6 +290,7 @@ public class WndJournal extends WndTabbed {
 		
 		layoutTabs();
 		
+		if (openTab >= 0) last_index = openTab;
 		select(last_index);
 
         INSTANCE = this;
@@ -288,6 +323,7 @@ public class WndJournal extends WndTabbed {
 		catalogTab.layout();
 		globalNotesTab.layout();
 		wikiTab.layout();
+		walletTab.layout();
 	}
 
 	public static void refreshGlobalNotes(){
@@ -635,8 +671,6 @@ public class WndJournal extends WndTabbed {
 		private static String query = "";
 		private static boolean editMode = false;
 		private static String lastCategory = "";
-		private static String folder = "";
-		private static boolean moveMode = false;
 
 		@Override
 		protected void createChildren() {
@@ -711,149 +745,63 @@ public class WndJournal extends WndTabbed {
 			grid.addItem(tool(Icons.PREFS.get(), new Runnable() {
 				@Override
 				public void run() {
-					WndFolderMenu.show(Wiki.HOST, folder, new WndFolderMenu.Callback() {
+					WndWikiPicker.manageCategories(new WndWikiPicker.Callback() {
 						@Override
-						public void onDone(String newCurrent) {
-							folder = newCurrent;
+						public void onPick(int index, String label) {
 							updateList();
 						}
 					});
 				}
 			}));
 
-			if (!folder.isEmpty()) {
-				grid.addItem(tool(Icons.LEFTARROW.get(), new Runnable() {
-					@Override
-					public void run() {
-						folder = Folders.parent(folder);
-						updateList();
-					}
-				}));
+			LinkedHashMap<String, ArrayList<Wiki.Article>> groups = Wiki.grouped(query);
+			if (groups.isEmpty()) {
+				grid.addHeader(Messages.get(this, "empty"));
 			}
 
-			ScrollingGridPane.GridItem moveItem = tool(Icons.PASTE.get(), new Runnable() {
-				@Override
-				public void run() {
-					moveMode = !moveMode;
-					updateList();
-				}
-			});
-			if (moveMode) moveItem.hardLightBG(0.6f, 1.6f, 2f);
-			grid.addItem(moveItem);
+			for (Map.Entry<String, ArrayList<Wiki.Article>> group : groups.entrySet()) {
+				grid.addHeader("_" + Messages.titleCase(group.getKey()) + "_ (" + group.getValue().size() + "):");
 
-			if (!query.isEmpty()) {
-				LinkedHashMap<String, ArrayList<Wiki.Article>> groups = Wiki.grouped(query);
-				if (groups.isEmpty()) {
-					grid.addHeader(Messages.get(this, "empty"));
-				}
-				for (Map.Entry<String, ArrayList<Wiki.Article>> group : groups.entrySet()) {
-					grid.addHeader("_" + Messages.titleCase(group.getKey()) + "_ (" + group.getValue().size() + "):");
-					addArticles(group.getValue());
-				}
-			} else {
-				ArrayList<String> all = Wiki.allFolders();
-				if (!folder.isEmpty() && !Folders.exists(all, folder)) folder = "";
-				grid.addHeader("_" + Folders.label(folder) + "_ (" + Wiki.countIn(folder, true) + "):" + (moveMode ? " " + Messages.get(this, "move_on") : ""));
-
-				if (folder.isEmpty()) {
-					ArrayList<Wiki.Article> pinned = new ArrayList<>();
-					for (Wiki.Article a : Wiki.articles()) if (Wiki.isPinned(a)) pinned.add(a);
-					if (!pinned.isEmpty()) {
-						grid.addHeader("_" + Wiki.pinnedLabel() + "_ (" + pinned.size() + "):");
-						addArticles(pinned);
-					}
-				}
-
-				for (final String f : Folders.children(all, folder)) {
-					grid.addFolder("[+] " + Messages.titleCase(Folders.leaf(f)) + " (" + Wiki.countIn(f, true) + ")", new Runnable() {
+				int number = 1;
+				for (final Wiki.Article article : group.getValue()) {
+					final Wiki.Article art = article;
+					final boolean read = Wiki.isRead(article);
+					ScrollingGridPane.GridItem item = new ScrollingGridPane.GridItem(new ItemSprite(art.icon)) {
 						@Override
-						public void run() {
-							if (moveMode) {
-								moveFolderPick(f);
-							} else {
-								folder = f;
-								updateList();
+						public boolean onClick(float x, float y) {
+							if (inside( x, y )) {
+								if (editMode && art.custom) {
+									askEdit(art);
+								} else {
+									show(new WndWikiArticle(art, new Runnable() {
+										@Override
+										public void run() {
+											WikiTab.this.updateList();
+										}
+									}));
+									Wiki.markRead(art);
+									hardLightBG(1, 1, 1);
+								}
+								return true;
 							}
+							return false;
 						}
-					});
-				}
+					};
 
-				ArrayList<Wiki.Article> here = Wiki.articlesIn(folder);
-				if (!here.isEmpty()) {
-					grid.addHeader("_" + Messages.get(this, "articles_here") + "_ (" + here.size() + "):");
-					addArticles(here);
-				} else if (Folders.children(all, folder).isEmpty()) {
-					grid.addHeader(Messages.get(this, "empty"));
+					BitmapText num = new BitmapText(Integer.toString(number++), PixelScene.pixelFont);
+					num.measure();
+					item.addSecondIcon(num);
+
+					if (editMode && art.custom) {
+						item.hardLightBG(2f, 1.6f, 0.4f);
+					} else if (!read) {
+						item.hardLightBG(1f, 1f, 2f);
+					}
+					grid.addItem(item);
 				}
 			}
 
 			grid.setRect(x, y, width, height);
-		}
-
-		private void addArticles(ArrayList<Wiki.Article> list) {
-			int number = 1;
-			for (final Wiki.Article article : list) {
-				final Wiki.Article art = article;
-				final boolean read = Wiki.isRead(article);
-				ScrollingGridPane.GridItem item = new ScrollingGridPane.GridItem(new ItemSprite(art.icon)) {
-					@Override
-					public boolean onClick(float x, float y) {
-						if (inside( x, y )) {
-							if (moveMode && art.custom) {
-								moveArticlePick(art);
-							} else if (editMode && art.custom) {
-								askEdit(art);
-							} else {
-								show(new WndWikiArticle(art, new Runnable() {
-									@Override
-									public void run() {
-										WikiTab.this.updateList();
-									}
-								}));
-								Wiki.markRead(art);
-								hardLightBG(1, 1, 1);
-							}
-							return true;
-						}
-						return false;
-					}
-				};
-
-				BitmapText num = new BitmapText(Integer.toString(number++), PixelScene.pixelFont);
-				num.measure();
-				item.addSecondIcon(num);
-
-				if (editMode && art.custom) {
-					item.hardLightBG(2f, 1.6f, 0.4f);
-				} else if (!read) {
-					item.hardLightBG(1f, 1f, 2f);
-				}
-				grid.addItem(item);
-			}
-		}
-
-		private void moveFolderPick(final String f) {
-			show(new WndFolderPick(Messages.get(this, "move_folder"), Wiki.allFolders(), Folders.parent(f), f, new WndFolderPick.Callback() {
-				@Override
-				public void onPick(String path) {
-					WndFolderMenu.moveFolder(Wiki.HOST, f, path, new WndFolderMenu.Callback() {
-						@Override
-						public void onDone(String newCurrent) {
-							updateList();
-						}
-					});
-				}
-			}));
-		}
-
-		private void moveArticlePick(final Wiki.Article art) {
-			show(new WndFolderPick(Messages.get(this, "move_article"), Wiki.allFolders(), art.category, null, new WndFolderPick.Callback() {
-				@Override
-				public void onPick(String path) {
-					Wiki.update(art, null, path, null, null);
-					updateList();
-				}
-			}));
 		}
 
 		private void askSearch() {
@@ -874,7 +822,6 @@ public class WndJournal extends WndTabbed {
 		}
 
 		private void askNew() {
-			if (!folder.isEmpty()) lastCategory = folder;
 			show(new WndTextInput(
 					Messages.get(this, "new_title"),
 					Messages.get(this, "new_title_body"),
@@ -1678,4 +1625,377 @@ title = "???";
 
 	}
 	
+
+	public static class WalletTab extends Component {
+
+		private enum Filter { ALL, NONZERO, RUN, PERM, PASS, MOB, MASTERY }
+
+		private enum Sort { NAME, AMOUNT, TYPE }
+
+		private static final int ROW = 20;
+		private static final int GAP = 2;
+		private static final int BTN = 14;
+
+		private static Filter filter = Filter.ALL;
+		private static Sort sort = Sort.NAME;
+		private static String query = "";
+		private static String cur = "";
+		private static boolean moveMode = false;
+
+		public Runnable closer;
+
+		private RedButton filterBtn;
+		private RedButton sortBtn;
+		private RedButton upBtn;
+		private RedButton folderBtn;
+		private RedButton moveBtn;
+		private RedButton searchBtn;
+		private RedButton moreBtn;
+		private RenderedTextBlock info;
+		private ScrollPane pane;
+		private Component content;
+		private float listH = 40;
+
+		private final ArrayList<String> rowSubs = new ArrayList<>();
+		private final ArrayList<String> rowIds = new ArrayList<>();
+
+		@Override
+		protected void createChildren() {
+			super.createChildren();
+			filterBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					filter = Filter.values()[( filter.ordinal() + 1 ) % Filter.values().length];
+					refresh();
+				}
+			};
+			add( filterBtn );
+			sortBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					sort = Sort.values()[( sort.ordinal() + 1 ) % Sort.values().length];
+					refresh();
+				}
+			};
+			add( sortBtn );
+			upBtn = new RedButton( Messages.get( WndWallet.class, "up" ), 6 ) {
+				@Override
+				public void onClick() {
+					cur = Folders.parent( cur );
+					refresh();
+				}
+			};
+			add( upBtn );
+			folderBtn = new RedButton( Messages.get( WndWallet.class, "folders" ), 6 ) {
+				@Override
+				public void onClick() {
+					WndFolderMenu.show( WalletFolders.INSTANCE, cur, new WndFolderMenu.Callback() {
+						@Override
+						public void onDone( String newCurrent ) {
+							cur = newCurrent;
+							refresh();
+						}
+					} );
+				}
+			};
+			add( folderBtn );
+			moveBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					moveMode = !moveMode;
+					refresh();
+				}
+			};
+			add( moveBtn );
+			searchBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					search();
+				}
+			};
+			add( searchBtn );
+			moreBtn = new RedButton( Messages.get( WndWallet.class, "more" ), 6 ) {
+				@Override
+				public void onClick() {
+					more();
+				}
+			};
+			add( moreBtn );
+			info = PixelScene.renderTextBlock( 5 );
+			add( info );
+			pane = new ScrollPane( new Component() ) {
+				@Override
+				public void onClick( float px, float py ) {
+					if ( px < 0 || py < 0 ) return;
+					int index = (int) ( py / ROW );
+					if ( index < 0 ) return;
+					if ( index < rowSubs.size() ) {
+						onFolder( rowSubs.get( index ) );
+						return;
+					}
+					index -= rowSubs.size();
+					if ( index < rowIds.size() ) onCurrency( rowIds.get( index ) );
+				}
+			};
+			add( pane );
+			content = pane.content();
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			if ( filterBtn == null ) return;
+			float half = ( width - GAP ) / 2f;
+			float third = ( width - 2 * GAP ) / 3f;
+			float yy = y;
+			filterBtn.setRect( x, yy, half, BTN );
+			sortBtn.setRect( x + half + GAP, yy, half, BTN );
+			yy += BTN + GAP;
+			upBtn.setRect( x, yy, third, BTN );
+			folderBtn.setRect( x + third + GAP, yy, third, BTN );
+			moveBtn.setRect( x + 2 * ( third + GAP ), yy, third, BTN );
+			yy += BTN + GAP;
+			info.maxWidth( (int) width );
+			info.setPos( x, yy );
+			float listTop = yy + 8 + GAP;
+			float bottomY = y + height - BTN;
+			searchBtn.setRect( x, bottomY, half, BTN );
+			moreBtn.setRect( x + half + GAP, bottomY, half, BTN );
+			listH = Math.max( ROW * 2, bottomY - GAP - listTop );
+			pane.setRect( x, listTop, width, listH );
+			refresh();
+		}
+
+		private float checkTimer = 0f;
+		private int lastSig = 0;
+
+		private int signature() {
+			int h = 17;
+			for (String id : Currencies.ids( true, false )) {
+				h = h * 31 + id.hashCode();
+				h = h * 31 + Currencies.get( id ).hashCode();
+			}
+			return h * 31 + ( WalletFolders.INSTANCE.allFolders().hashCode() );
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			if ( !visible || !active || content == null ) return;
+			checkTimer -= Game.elapsed;
+			if ( checkTimer > 0 ) return;
+			checkTimer = 0.3f;
+			int sig = signature();
+			if ( sig != lastSig ) refresh();
+		}
+
+		private void refresh() {
+			lastSig = signature();
+			build();
+		}
+
+		private boolean flat() {
+			return filter != Filter.ALL || !query.isEmpty();
+		}
+
+		private static boolean matches( String id ) {
+			switch ( filter ) {
+				case NONZERO: if ( Currencies.get( id ).signum() <= 0 ) return false; break;
+				case RUN: if ( Currencies.isPermanent( id ) ) return false; break;
+				case PERM:
+					if ( !Currencies.isPermanent( id ) || BattlePassCurrencies.isBattlePass( id ) || MobCurrency.isMob( id ) || TypeMastery.isMastery( id ) ) return false;
+					break;
+				case PASS: if ( !BattlePassCurrencies.isBattlePass( id ) ) return false; break;
+				case MOB: if ( !MobCurrency.isMob( id ) ) return false; break;
+				case MASTERY: if ( !TypeMastery.isMastery( id ) ) return false; break;
+				default: break;
+			}
+			if ( !query.isEmpty() && !Currencies.displayName( id ).toLowerCase().contains( query.toLowerCase() ) ) return false;
+			return true;
+		}
+
+		private static int rank( String id ) {
+			if ( !Currencies.isPermanent( id ) ) return 0;
+			if ( BattlePassCurrencies.isBattlePass( id ) ) return 2;
+			if ( MobCurrency.isMob( id ) ) return 3;
+			if ( TypeMastery.isMastery( id ) ) return 4;
+			return 1;
+		}
+
+		private void build() {
+			if ( content == null || pane == null ) return;
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			ArrayList<String> every = Currencies.ids( true, false );
+			if ( !cur.isEmpty() && !Folders.exists( wf.allFolders(), cur ) ) cur = "";
+			rowSubs.clear();
+			rowIds.clear();
+			boolean flat = flat();
+			if ( !flat ) rowSubs.addAll( Folders.children( wf.allFolders(), cur ) );
+			for (String id : every) {
+				if ( !matches( id ) ) continue;
+				if ( !flat && !wf.folderOf( id ).equals( cur ) ) continue;
+				rowIds.add( id );
+			}
+			Collections.sort( rowIds, new Comparator<String>() {
+				@Override
+				public int compare( String a, String b ) {
+					if ( sort == Sort.AMOUNT ) {
+						int c = Currencies.get( b ).compareTo( Currencies.get( a ) );
+						if ( c != 0 ) return c;
+					} else if ( sort == Sort.TYPE ) {
+						int c = rank( a ) - rank( b );
+						if ( c != 0 ) return c;
+					}
+					return Currencies.displayName( a ).compareToIgnoreCase( Currencies.displayName( b ) );
+				}
+			} );
+
+			filterBtn.text( Messages.get( WndWallet.class, "filter_btn", Messages.get( WndWallet.class, "filter_" + filter.name().toLowerCase() ) ) );
+			sortBtn.text( Messages.get( WndWallet.class, "sort_btn", Messages.get( WndWallet.class, "sort_" + sort.name().toLowerCase() ) ) );
+			moveBtn.text( Messages.get( WndWallet.class, moveMode ? "move_on" : "move_off" ) );
+			upBtn.enable( !cur.isEmpty() && !flat );
+			folderBtn.enable( !flat );
+			moveBtn.enable( !flat );
+			searchBtn.text( query.isEmpty() ? Messages.get( WndWallet.class, "search" ) : Messages.get( WndWallet.class, "search_on", query ) );
+			info.text( Messages.get( WndWallet.class, "count", rowIds.size(), every.size() ) + ( flat ? "" : "  " + Folders.label( cur ) ) );
+
+			float scrollY = content.camera != null ? content.camera.scroll.y : 0;
+			ListRefresh.clear( content );
+			int row = 0;
+			for (String sub : rowSubs) {
+				ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x99404A52 );
+				bg.x = 0;
+				bg.y = row * ROW;
+				content.add( bg );
+				RenderedTextBlock name = PixelScene.renderTextBlock( "[+] " + Folders.leaf( sub ) + " (" + wf.countIn( sub, every ) + ")", 7 );
+				name.setPos( 3, row * ROW + ( ROW - 2 - name.height() ) / 2f );
+				content.add( name );
+				row++;
+			}
+			for (String id : rowIds) {
+				float top = row * ROW;
+				int rgb = Currencies.color( id );
+				ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x9953564D );
+				bg.x = 0;
+				bg.y = top;
+				content.add( bg );
+				ColorBlock swatch = new ColorBlock( 3, ROW - 2, 0xFF000000 | rgb );
+				swatch.x = 0;
+				swatch.y = top;
+				content.add( swatch );
+				RenderedTextBlock amount = PixelScene.renderTextBlock( Big.fmt( Currencies.get( id ) ), 6 );
+				amount.setPos( width - amount.width() - 2, top + ( ROW - 2 - amount.height() ) / 2f );
+				content.add( amount );
+				RenderedTextBlock name = PixelScene.renderTextBlock( Currencies.displayName( id ), 6 );
+				name.hardlight( rgb );
+				name.maxWidth( (int) Math.max( 20, width - amount.width() - 12 ) );
+				name.setPos( 6, top + 2 );
+				content.add( name );
+				boolean perm = Currencies.isPermanent( id );
+				int tier = RunReward.tierOf( id );
+				RenderedTextBlock tag = PixelScene.renderTextBlock( tagFor( id ), 5 );
+				tag.hardlight( perm ? ( tier >= 0 ? RunReward.tierColor( tier ) : 0xFFCC44 ) : 0x888888 );
+				tag.setPos( 6, top + 11 );
+				content.add( tag );
+				row++;
+			}
+			if ( row == 0 ) {
+				RenderedTextBlock none = PixelScene.renderTextBlock( Messages.get( WndWallet.class, "none" ), 6 );
+				none.maxWidth( (int) width );
+				none.hardlight( 0x808080 );
+				none.setPos( 0, 2 );
+				content.add( none );
+			}
+			content.setSize( width, Math.max( ROW, row * ROW ) );
+			pane.setSize( width, listH );
+			pane.scrollTo( 0, scrollY );
+		}
+
+		private String tagFor( String id ) {
+			boolean perm = Currencies.isPermanent( id );
+			int tier = RunReward.tierOf( id );
+			if ( BattlePassCurrencies.isBattlePass( id ) ) return Messages.get( WndWallet.class, "tag_battlepass" );
+			if ( MobCurrency.isMob( id ) ) return Messages.get( WndWallet.class, "tag_mob" );
+			if ( TypeMastery.isMastery( id ) ) return Messages.get( WndWallet.class, "tag_mastery" );
+			if ( !perm ) return Messages.get( WndWallet.class, "tag_run" );
+			if ( tier >= 0 ) return Messages.get( WndWallet.class, "tag_permanent_tier", Messages.get( RunReward.class, "tier_" + tier ) );
+			return Messages.get( WndWallet.class, "tag_permanent" );
+		}
+
+		private void close() {
+			if ( closer != null ) closer.run();
+		}
+
+		private void onFolder( final String sub ) {
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			if ( moveMode ) {
+				GameScene.show( new WndFolderPick( Messages.get( WndWallet.class, "move_folder" ), wf.allFolders(), Folders.parent( sub ), sub,
+						new WndFolderPick.Callback() {
+							@Override
+							public void onPick( String path ) {
+								WndFolderMenu.moveFolder( wf, sub, path, new WndFolderMenu.Callback() {
+									@Override
+									public void onDone( String newCurrent ) {
+										refresh();
+									}
+								} );
+							}
+						} ) );
+			} else {
+				cur = sub;
+				refresh();
+			}
+		}
+
+		private void onCurrency( final String id ) {
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			if ( moveMode ) {
+				GameScene.show( new WndFolderPick( Messages.get( WndWallet.class, "move_currency" ), wf.allFolders(), wf.folderOf( id ), null,
+						new WndFolderPick.Callback() {
+							@Override
+							public void onPick( String path ) {
+								wf.assign( id, path );
+								refresh();
+							}
+						} ) );
+				return;
+			}
+			if ( Currencies.isBuiltin( id ) ) return;
+			close();
+			GameScene.show( new WndCurrencyActions( id, 0 ) );
+		}
+
+		private void search() {
+			GameScene.show( new WndTextInput( Messages.get( WndWallet.class, "search_title" ), Messages.get( WndWallet.class, "search_body" ),
+					query, 40, false, Messages.get( WndWallet.class, "search_ok" ), Messages.get( WndWallet.class, "close" ) ) {
+				@Override
+				public void onSelect( boolean positive, String text ) {
+					if ( !positive ) return;
+					query = text == null ? "" : text.trim();
+					refresh();
+				}
+			} );
+		}
+
+		private void more() {
+			GameScene.show( new WndOptions( Messages.get( WndWallet.class, "more" ), Messages.get( WndWallet.class, "more_body" ),
+					Messages.get( WndWallet.class, "log" ), Messages.get( WndWallet.class, "stocks_run" ), Messages.get( WndWallet.class, "stocks_perm" ),
+					Messages.get( WndWallet.class, "shop_perm" ), Messages.get( WndWallet.class, "shop_temp" ) ) {
+				@Override
+				protected void onSelect( int index ) {
+					switch ( index ) {
+						case 0: close(); GameScene.show( new WndCurrencyLog( null, 0 ) ); break;
+						case 1: close(); GameScene.show( new WndStocks( StockMarket.RUN ) ); break;
+						case 2: close(); GameScene.show( new WndStocks( StockMarket.PERM ) ); break;
+						case 3: close(); GameScene.show( new WndCurrencyShop( CurrencyShop.PERMANENT ) ); break;
+						default:
+							if ( Dungeon.hero != null ) {
+								close();
+								GameScene.show( new WndCurrencyShop( CurrencyShop.TEMPORARY ) );
+							}
+					}
+				}
+			} );
+		}
+	}
 }

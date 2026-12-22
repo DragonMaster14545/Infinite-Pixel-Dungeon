@@ -162,13 +162,14 @@ public class InfPDChanges {
                         "_-_ Added a multi sell/alchemize feature for shops/alchemy, it will still sell/energize whole stack\n" +
                         "_-_ You can now set up and select items to store for the next run in the loadout shop\n" +
                         "_-_ Loadout, Keep Item and Kept Item windows now uses item grid similar to multi-sell window\n" +
-                        "_-_ Currency conversion in wallet is now paginated"
+                        "_-_ Currency conversion in wallet is now paginated\n" +
+                        "_-_ Wallet is now moved on journal"
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
                 "_-_ Fixed mob currencies being broken in misarranged custom currency loading\n" +
                         "_-_ Fixed negative scores on newer completed runs\n" +
-                        "_-_ Fixed some permanentn currencies being dropped by mobs"
+                        "_-_ Fixed some permanent currencies being dropped by mobs"
         ));
 
         changes = new ChangeInfo("C", false, "");
