@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -613,7 +614,7 @@ public abstract class Wand extends Item {
 	}
 
 	public BigInteger getMaxCharges() {
-		return (maxCharges.multiply(getRarityMultiplier()));
+		return GearEnhance.wandCharges( this, maxCharges.multiply(getRarityMultiplier()) );
 	}
 
 	public void setMaxCharges(BigInteger maxCharges) {

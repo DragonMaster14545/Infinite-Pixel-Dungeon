@@ -35,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Patience;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Recoil;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Siphon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stride;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
@@ -345,7 +346,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	}
 
 	public final BigInteger DRMax(){
-		return Big.round((Big.dec(DRMax(buffedLvl())).multiply(Big.dec((1d + (glyphHardened ? Weapon.hardenBoost(buffedLvl()) : 0d))))).multiply(Big.dec(getRarityMultiplier())));
+		return Big.round((Big.dec(DRMax(buffedLvl())).multiply(Big.dec((1d + (glyphHardened ? Weapon.hardenBoost(buffedLvl()) : 0d))))).multiply(Big.dec(GearEnhance.armorDrMult(this))).multiply(Big.dec(getRarityMultiplier())));
 	}
 
 	public BigInteger DRMax(BigInteger lvl){
@@ -366,7 +367,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	}
 
 	public final BigInteger DRMin(){
-		return Big.round((Big.dec(DRMin(buffedLvl())).multiply(Big.dec((1d + (glyphHardened ? Weapon.hardenBoost(buffedLvl()) : 0d))))).multiply(Big.dec(getRarityMultiplier())));
+		return Big.round((Big.dec(DRMin(buffedLvl())).multiply(Big.dec((1d + (glyphHardened ? Weapon.hardenBoost(buffedLvl()) : 0d))))).multiply(Big.dec(GearEnhance.armorDrMult(this))).multiply(Big.dec(getRarityMultiplier())));
 	}
 
 	public BigInteger DRMin(BigInteger lvl){
@@ -502,6 +503,8 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	}
 	
 	public BigInteger proc( Char attacker, Char defender, BigInteger damage ) {
+
+		damage = GearEnhance.armorProc( this, attacker, defender, damage );
 		
 		if (glyph != null && defender.buff(MagicImmune.class) == null) {
 			damage = glyph.proc( this, attacker, defender, damage );

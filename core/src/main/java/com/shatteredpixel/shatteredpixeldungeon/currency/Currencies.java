@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.RubyBank;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -234,6 +235,7 @@ public class Currencies {
 
 	public static void storeRun( Bundle bundle ) {
 		TypeEnhance.store( bundle );
+		GearEnhance.store( bundle );
 		BagQol.store( bundle );
 		ArrayList<String> ids = new ArrayList<>();
 		for (Map.Entry<String, BigInteger> e : run.entrySet()) {
@@ -250,6 +252,7 @@ public class Currencies {
 	public static void restoreRun( Bundle bundle ) {
 		run.clear();
 		TypeEnhance.restore( bundle );
+		GearEnhance.restore( bundle );
 		BagQol.restore( bundle );
 		CurrencyMarket.reset();
 		CurrencyMarket.restore( bundle );
@@ -264,8 +267,9 @@ public class Currencies {
 
 	public static void resetRun() {
 		run.clear();
-		com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeEnhance.reset();
-		com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol.reset();
+		TypeEnhance.reset();
+		GearEnhance.reset();
+		BagQol.reset();
 		CurrencyMarket.reset();
 		StockMarket.resetRun();
 	}

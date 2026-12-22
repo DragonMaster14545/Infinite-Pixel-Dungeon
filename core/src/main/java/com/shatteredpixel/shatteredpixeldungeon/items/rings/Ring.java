@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -389,7 +390,7 @@ public class Ring extends KindofMisc {
 		if (cursed){
 			return (BigInteger.ZERO.min(Ring.this.level().subtract(BigInteger.valueOf(2))).multiply(getRarityMultiplier()));
 		} else {
-			return ((Ring.this.level().add(BigInteger.ONE)).multiply(getRarityMultiplier()));
+			return GearEnhance.ringBonus( Ring.this, (((Ring.this.level().add(BigInteger.ONE)).multiply(getRarityMultiplier()))));
 		}
 	}
 
@@ -398,7 +399,7 @@ public class Ring extends KindofMisc {
 		if (cursed){
 			return (BigInteger.ZERO.min(Ring.this.buffedLvl().subtract(BigInteger.valueOf(2))).multiply(getRarityMultiplier()));
 		} else {
-			return ((Ring.this.buffedLvl().add(BigInteger.ONE)).multiply(getRarityMultiplier()));
+			return GearEnhance.ringBonus( Ring.this, (((Ring.this.buffedLvl().add(BigInteger.ONE)).multiply(getRarityMultiplier()))));
 		}
 	}
 

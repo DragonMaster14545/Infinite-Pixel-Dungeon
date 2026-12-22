@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -257,7 +258,7 @@ public class Artifact extends KindofMisc {
 	}
 
 	public BigInteger getChargeCap() {
-		return chargeCap.multiply(getRarityMultiplier());
+		return GearEnhance.artifactCap( this, chargeCap.multiply(getRarityMultiplier()) );
 	}
 
 	public void setChargeCap(BigInteger chargeCap) {

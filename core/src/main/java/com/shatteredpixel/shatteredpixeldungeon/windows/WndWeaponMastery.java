@@ -125,7 +125,8 @@ public class WndWeaponMastery extends Window {
 		RedButton enhance = new RedButton( Messages.get( this, "enhance" ), 7 ) {
 			@Override
 			public void onClick() {
-				GameScene.show( new WndWeaponEnhance( cls ) );
+				if (TypeMastery.category( cls ) == TypeMastery.Cat.WEAPON) GameScene.show( new WndWeaponEnhance( cls ) );
+				else GameScene.show( new WndGearEnhance( cls ) );
 			}
 		};
 		enhance.enable( Dungeon.hero != null );

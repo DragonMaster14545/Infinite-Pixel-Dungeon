@@ -4,6 +4,11 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDef;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyMarket;
 import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -58,6 +63,10 @@ public class TypeMastery {
 		}
 	}
 
+	public static void flush() {
+		save();
+	}
+
 	private static void save() {
 		try {
 			StringBuilder sb = new StringBuilder();
@@ -72,6 +81,18 @@ public class TypeMastery {
 			FileUtils.bundleToFile( FILE, b );
 		} catch (Exception ignored) {
 		}
+	}
+
+	public enum Cat { NONE, WEAPON, ARMOR, WAND, RING, ARTIFACT }
+
+	public static Cat category( Class<?> cls ) {
+		if (cls == null) return Cat.NONE;
+		if (MeleeWeapon.class.isAssignableFrom( cls )) return Cat.WEAPON;
+		if (Armor.class.isAssignableFrom( cls )) return Cat.ARMOR;
+		if (Wand.class.isAssignableFrom( cls )) return Cat.WAND;
+		if (Ring.class.isAssignableFrom( cls )) return Cat.RING;
+		if (Artifact.class.isAssignableFrom( cls )) return Cat.ARTIFACT;
+		return Cat.NONE;
 	}
 
 	public static Entry entry( Class<?> cls ) {
@@ -101,27 +122,51 @@ public class TypeMastery {
 	}
 
 	public static void addKill( Class<?> cls, long amount ) {
+		addKillQuiet( cls, amount );
+		save();
+	}
+
+	private static void addKillQuiet( Class<?> cls, long amount ) {
 		Entry e = entry( cls );
 		e.into = e.into.add( BigInteger.valueOf( amount ) );
 		while (e.into.compareTo( need( e.level ) ) >= 0) {
 			e.into = e.into.subtract( need( e.level ) );
 			e.level++;
 		}
-		save();
 	}
 
 	public static void onKill() {
 		if (Dungeon.hero == null || Dungeon.hero.belongings == null) return;
+		boolean any = false;
 		Object w = Dungeon.hero.belongings.attackingWeapon();
-		if (!(w instanceof MeleeWeapon)) return;
-		Class<?> cls = w.getClass();
-		addKill( cls, 1 + TypeEnhance.killXpBonus( cls ) );
+		if (w instanceof MeleeWeapon) {
+			Class<?> cls = w.getClass();
+			addKillQuiet( cls, 1 + TypeEnhance.killXpBonus( cls ) );
+			any = true;
+		}
+		for (Item item : Dungeon.hero.belongings.getEquippedArray()) {
+			if (item == null || item instanceof MeleeWeapon) continue;
+			Cat c = category( item.getClass() );
+			if (c == Cat.ARMOR || c == Cat.RING || c == Cat.ARTIFACT) {
+				addKillQuiet( item.getClass(), 1 + GearEnhance.killXpBonus( item.getClass() ) );
+				any = true;
+			}
+		}
+		for (Wand wand : Dungeon.hero.belongings.getAllItems( Wand.class )) {
+			addKillQuiet( wand.getClass(), 1 + GearEnhance.killXpBonus( wand.getClass() ) );
+			any = true;
+		}
+		if (any) save();
 	}
 
 	public static int rarity( Class<?> cls ) {
 		try {
-			Weapon w = (Weapon) cls.newInstance();
-			return Math.max( 0, Math.min( 4, w.tier - 1 ) );
+			Object o = cls.newInstance();
+			if (o instanceof Weapon) return Math.max( 0, Math.min( 4, ((Weapon) o).tier - 1 ) );
+			if (o instanceof Armor) return Math.max( 0, Math.min( 4, ((Armor) o).tier - 1 ) );
+			if (o instanceof Artifact) return 3;
+			if (o instanceof Wand || o instanceof Ring) return 1;
+			return 0;
 		} catch (Exception e) {
 			return 0;
 		}
@@ -137,7 +182,7 @@ public class TypeMastery {
 
 	public static String weaponName( Class<?> cls ) {
 		try {
-			return Messages.titleCase( ((Weapon) cls.newInstance()).trueName() );
+			return Messages.titleCase( ((Item) cls.newInstance()).trueName() );
 		} catch (Exception e) {
 			return cls.getSimpleName();
 		}
@@ -156,11 +201,15 @@ public class TypeMastery {
 	public static ArrayList<Class<?>> weapons() {
 		ArrayList<Class<?>> out = new ArrayList<>();
 		for (Class<?> c : Catalog.MELEE_WEAPONS.items()) out.add( c );
+		for (Class<?> c : Catalog.ARMOR.items()) out.add( c );
+		for (Class<?> c : Catalog.WANDS.items()) out.add( c );
+		for (Class<?> c : Catalog.RINGS.items()) out.add( c );
+		for (Class<?> c : Catalog.ARTIFACTS.items()) out.add( c );
 		return out;
 	}
 
 	public static boolean isMastered( Class<?> cls ) {
-		return cls != null && MeleeWeapon.class.isAssignableFrom( cls );
+		return category( cls ) != Cat.NONE;
 	}
 
 	public static void defineOwned( Collection<String> ids ) {
