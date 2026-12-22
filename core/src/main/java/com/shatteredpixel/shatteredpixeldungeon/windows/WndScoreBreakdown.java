@@ -31,10 +31,9 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.watabou.noosa.Group;
 
-import java.text.NumberFormat;
-import java.util.Locale;
 
 public class WndScoreBreakdown extends Window {
 
@@ -50,36 +49,35 @@ public class WndScoreBreakdown extends Window {
 
 		float pos = title.bottom()+2;
 
-		NumberFormat num = NumberFormat.getInstance(Locale.US);
 		if (Statistics.scoreV2) {
 			String[] keys = { "progress", "depth", "kills", "treasure", "explore", "bosses", "quests" };
 			for (int i = 0; i < keys.length; i++) {
 				pos = statSlot(this, Messages.get(this, "v2_" + keys[i] + "_title"),
-						num.format(Statistics.v2Parts[i]), pos, false);
+						f(Statistics.v2Parts[i]), pos, false);
 				pos = addInfo(this, Messages.get(this, "v2_" + keys[i] + "_desc"), pos);
 			}
 		} else if (Dungeon.initialVersion > 453) {
 			pos = statSlot(this, Messages.get(this, "progress_title"),
-					num.format(Statistics.progressScore), pos, Statistics.progressScore >= 250_000);
+					f(Statistics.progressScore), pos, Statistics.progressScore >= 250_000);
 			pos = addInfo(this, Messages.get(this, "progress_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "treasure_title"),
-					num.format(Statistics.treasureScore), pos, (Statistics.treasureScore.compareTo(BigInteger.valueOf(100_000)) >= 0));
+					f(Statistics.treasureScore), pos, (Statistics.treasureScore.compareTo(BigInteger.valueOf(100_000)) >= 0));
 			pos = addInfo(this, Messages.get(this, "treasure_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "explore_title"),
-					num.format(Statistics.exploreScore), pos, Statistics.exploreScore >= 20_000);
+					f(Statistics.exploreScore), pos, Statistics.exploreScore >= 20_000);
 			pos = addInfo(this, Messages.get(this, "explore_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "bosses_title"),
-					num.format(Statistics.totalBossScore), pos, Statistics.totalBossScore >= 15_000);
+					f(Statistics.totalBossScore), pos, Statistics.totalBossScore >= 15_000);
 			pos = addInfo(this, Messages.get(this, "bosses_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "quests_title"),
-					num.format(Statistics.totalQuestScore), pos, Statistics.totalQuestScore >= 10_000);
+					f(Statistics.totalQuestScore), pos, Statistics.totalQuestScore >= 10_000);
 			pos = addInfo(this, Messages.get(this, "quests_desc"), pos);
 		} else {
 			pos = statSlot(this, Messages.get(this, "progress_title"),
-					num.format(Statistics.progressScore), pos, Statistics.progressScore >= 78_000);
+					f(Statistics.progressScore), pos, Statistics.progressScore >= 78_000);
 			pos = addInfo(this, Messages.get(this, "progress_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "treasure_title"),
-					num.format(Statistics.treasureScore), pos, (Statistics.treasureScore.compareTo(BigInteger.valueOf(30_000)) >= 0));
+					f(Statistics.treasureScore), pos, (Statistics.treasureScore.compareTo(BigInteger.valueOf(30_000)) >= 0));
 			pos = addInfo(this, Messages.get(this, "treasure_desc_old"), pos);
 		}
 
@@ -101,7 +99,7 @@ public class WndScoreBreakdown extends Window {
 		if (Modifiers.anyActive()) {
 			pos = statSlot(this, Messages.get(this, "modifier_multiplier"), Modifiers.multiplierText(), pos, false);
 		}
-		pos = statSlot(this, Messages.get(this, "total"), num.format(Statistics.totalScore), pos, false);
+		pos = statSlot(this, Messages.get(this, "total"), f(Statistics.totalScore), pos, false);
 
 		if (!Statistics.scoreV2 && Dungeon.initialVersion <= 453){
 			pos = addInfo(this, Messages.get(this, "old_score_desc"), pos);
@@ -140,4 +138,12 @@ public class WndScoreBreakdown extends Window {
 	}
 
 
+
+	private static String f( BigInteger v ) {
+		return Big.fmt( v == null ? BigInteger.ZERO : v );
+	}
+
+	private static String f( long v ) {
+		return Big.fmt( BigInteger.valueOf( v ) );
+	}
 }
