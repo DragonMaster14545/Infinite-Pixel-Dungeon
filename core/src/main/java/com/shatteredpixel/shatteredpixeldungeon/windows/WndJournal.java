@@ -82,7 +82,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HorizontalScrollPane;
-import com.watabou.noosa.Game;
 import com.watabou.noosa.PointerArea;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesGrid;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesList;
@@ -109,6 +108,7 @@ import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.LinkedHashMap;
 
@@ -1763,11 +1763,14 @@ title = "???";
 			moreBtn.setRect( x + half + GAP, bottomY, half, BTN );
 			listH = Math.max( ROW * 2, bottomY - GAP - listTop );
 			pane.setRect( x, listTop, width, listH );
-			refresh();
+			dirty = true;
 		}
 
 		private float checkTimer = 0f;
 		private int lastSig = 0;
+		private boolean dirty = true;
+		private int renderedFrom = -1;
+		private int renderedTo = -1;
 
 		private int signature() {
 			int h = 17;
@@ -1782,16 +1785,22 @@ title = "???";
 		public void update() {
 			super.update();
 			if ( !visible || !active || content == null ) return;
-			checkTimer -= Game.elapsed;
+			if ( dirty ) {
+				dirty = false;
+				lastSig = signature();
+				checkTimer = 0.5f;
+				build();
+				return;
+			}
+			renderVisible( false );
+			checkTimer -= com.watabou.noosa.Game.elapsed;
 			if ( checkTimer > 0 ) return;
-			checkTimer = 0.3f;
-			int sig = signature();
-			if ( sig != lastSig ) refresh();
+			checkTimer = 0.5f;
+			if ( signature() != lastSig ) dirty = true;
 		}
 
 		private void refresh() {
-			lastSig = signature();
-			build();
+			dirty = true;
 		}
 
 		private boolean flat() {
@@ -1836,17 +1845,21 @@ title = "???";
 				if ( !flat && !wf.folderOf( id ).equals( cur ) ) continue;
 				rowIds.add( id );
 			}
+			final HashMap<String, String> names = new HashMap<>();
+			for (String id : rowIds) names.put( id, Currencies.displayName( id ) );
+			final HashMap<String, BigInteger> amounts = new HashMap<>();
+			for (String id : rowIds) amounts.put( id, Currencies.get( id ) );
 			Collections.sort( rowIds, new Comparator<String>() {
 				@Override
 				public int compare( String a, String b ) {
 					if ( sort == Sort.AMOUNT ) {
-						int c = Currencies.get( b ).compareTo( Currencies.get( a ) );
+						int c = amounts.get( b ).compareTo( amounts.get( a ) );
 						if ( c != 0 ) return c;
 					} else if ( sort == Sort.TYPE ) {
 						int c = rank( a ) - rank( b );
 						if ( c != 0 ) return c;
 					}
-					return Currencies.displayName( a ).compareToIgnoreCase( Currencies.displayName( b ) );
+					return names.get( a ).compareToIgnoreCase( names.get( b ) );
 				}
 			} );
 
@@ -1859,21 +1872,55 @@ title = "???";
 			searchBtn.text( query.isEmpty() ? Messages.get( WndWallet.class, "search" ) : Messages.get( WndWallet.class, "search_on", query ) );
 			info.text( Messages.get( WndWallet.class, "count", rowIds.size(), every.size() ) + ( flat ? "" : "  " + Folders.label( cur ) ) );
 
+			scrollYKeep = content.camera != null ? content.camera.scroll.y : 0;
+			rowCount = rowSubs.size() + rowIds.size();
+			subCounts.clear();
+			for (String sub : rowSubs) subCounts.put( sub, wf.countIn( sub, every ) );
+			content.setSize( width, Math.max( ROW, Math.max( 1, rowCount ) * ROW ) );
+			pane.setSize( width, listH );
+			pane.scrollTo( 0, scrollYKeep );
+			renderVisible( true );
+		}
+
+		private float scrollYKeep = 0;
+		private int rowCount = 0;
+		private final java.util.HashMap<String, Integer> subCounts = new java.util.HashMap<>();
+
+		private void renderVisible( boolean force ) {
+			if ( content == null || pane == null || width <= 0 ) return;
 			float scrollY = content.camera != null ? content.camera.scroll.y : 0;
+			int vf = Math.max( 0, (int) ( scrollY / ROW ) );
+			int vl = (int) ( ( scrollY + listH ) / ROW );
+			if ( !force && renderedFrom >= 0 && vf >= renderedFrom && vl <= renderedTo ) return;
+			int from = Math.max( 0, vf - 5 );
+			int to = Math.min( rowCount - 1, vl + 5 );
+			renderedFrom = from;
+			renderedTo = to;
 			ListRefresh.clear( content );
-			int row = 0;
-			for (String sub : rowSubs) {
-				ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x99404A52 );
-				bg.x = 0;
-				bg.y = row * ROW;
-				content.add( bg );
-				RenderedTextBlock name = PixelScene.renderTextBlock( "[+] " + Folders.leaf( sub ) + " (" + wf.countIn( sub, every ) + ")", 7 );
-				name.setPos( 3, row * ROW + ( ROW - 2 - name.height() ) / 2f );
-				content.add( name );
-				row++;
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			if ( rowCount == 0 ) {
+				RenderedTextBlock none = PixelScene.renderTextBlock( Messages.get( WndWallet.class, "none" ), 6 );
+				none.maxWidth( (int) width );
+				none.hardlight( 0x808080 );
+				none.setPos( 0, 2 );
+				content.add( none );
+				return;
 			}
-			for (String id : rowIds) {
+			for (int row = from; row <= to; row++) {
 				float top = row * ROW;
+				if ( row < rowSubs.size() ) {
+					String sub = rowSubs.get( row );
+					ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x99404A52 );
+					bg.x = 0;
+					bg.y = top;
+					content.add( bg );
+					Integer n = subCounts.get( sub );
+					RenderedTextBlock name = PixelScene.renderTextBlock( "[+] " + Folders.leaf( sub ) + " (" + ( n == null ? 0 : n ) + ")", 7 );
+					name.setPos( 3, top + ( ROW - 2 - name.height() ) / 2f );
+					content.add( name );
+					continue;
+				}
+				String id = rowIds.get( row - rowSubs.size() );
 				int rgb = Currencies.color( id );
 				ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x9953564D );
 				bg.x = 0;
@@ -1897,18 +1944,7 @@ title = "???";
 				tag.hardlight( perm ? ( tier >= 0 ? RunReward.tierColor( tier ) : 0xFFCC44 ) : 0x888888 );
 				tag.setPos( 6, top + 11 );
 				content.add( tag );
-				row++;
 			}
-			if ( row == 0 ) {
-				RenderedTextBlock none = PixelScene.renderTextBlock( Messages.get( WndWallet.class, "none" ), 6 );
-				none.maxWidth( (int) width );
-				none.hardlight( 0x808080 );
-				none.setPos( 0, 2 );
-				content.add( none );
-			}
-			content.setSize( width, Math.max( ROW, row * ROW ) );
-			pane.setSize( width, listH );
-			pane.scrollTo( 0, scrollY );
 		}
 
 		private String tagFor( String id ) {
