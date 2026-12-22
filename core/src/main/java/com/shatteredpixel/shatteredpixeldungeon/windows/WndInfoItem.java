@@ -50,6 +50,10 @@ public class WndInfoItem extends Window {
 	//only one WndInfoItem can appear at a time
 	private static WndInfoItem INSTANCE;
 
+	private ScrollPane pane;
+	private float paneTop, paneHeight;
+	private int paneWidth;
+
 	public WndInfoItem( Heap heap ) {
 
 		super();
@@ -137,35 +141,69 @@ public class WndInfoItem extends Window {
 		title.setRect( 0, 0, width, 0 );
 		add( title );
 
-		float top = title.bottom() + GAP;
+		float top = (float)Math.ceil( title.bottom() ) + GAP;
 		float maxHeight = Math.max(MIN_DESC_HEIGHT,
-				PixelScene.uiCamera.height - chrome.marginVer() - top - BUTTON_RESERVE - barH);
+				PixelScene.uiCamera.height - chrome.marginVer() - top - BUTTON_RESERVE);
 
+		boolean scrolls = info.height() + barH > maxHeight;
 		float bottom;
-		if (info.height() > maxHeight) {
+		if (scrolls) {
 			info.maxWidth( width - 3 );
+			paneTop = top;
+			paneWidth = width;
+			paneHeight = (float)Math.floor( maxHeight );
+			bottom = top + paneHeight + 2;
+		} else {
+			info.setPos( title.left(), top );
+			PixelScene.align( info );
+			add( info );
+			bottom = (float)Math.ceil( info.bottom() ) + 2;
+		}
+
+		float barTop = bottom;
+		if (bar && !scrolls) bottom += barH;
+
+		resize( width, (int)Math.ceil( bottom ) );
+
+		if (scrolls) {
 			Component content = new Component();
 			content.add( info );
 			info.setPos( 0, 0 );
-			content.setSize( width, info.height() );
+			float contentH = info.height();
 
-			ScrollPane pane = new ScrollPane( content );
+			if (bar) {
+				BattlePassUI.Bar b = new BattlePassUI.Bar();
+				content.add( b );
+				b.setRect( 0, (float)Math.ceil( info.height() ) + GAP, width - 3, 14 );
+				b.set( RarityAscension.barFraction( item ), RarityAscension.barText( item ), RarityAscension.barColor( item ) );
+				contentH = b.bottom();
+			}
+			content.setSize( width, contentH );
+
+			pane = new ScrollPane( content );
 			add( pane );
-			pane.setRect( 0, top, width, maxHeight );
-			bottom = top + maxHeight + 2;
-		} else {
-			info.setPos(title.left(), top);
-			add( info );
-			bottom = info.bottom() + 2;
-		}
-		if (bar) {
+			pane.setRect( 0, paneTop, paneWidth, paneHeight );
+		} else if (bar) {
 			BattlePassUI.Bar b = new BattlePassUI.Bar();
 			add( b );
-			b.setRect( 0, bottom, width, 14 );
+			b.setRect( 0, barTop, width, 14 );
 			b.set( RarityAscension.barFraction( item ), RarityAscension.barText( item ), RarityAscension.barColor( item ) );
-			bottom += 14 + GAP;
 		}
+	}
 
-		resize( width, (int)Math.ceil( bottom ) );
+	@Override
+	public void resize( int w, int h ) {
+		super.resize( w, h );
+		relayoutPane();
+	}
+
+	@Override
+	public void offset( int xOffset, int yOffset ) {
+		super.offset( xOffset, yOffset );
+		relayoutPane();
+	}
+
+	private void relayoutPane() {
+		if (pane != null) pane.setRect( 0, paneTop, paneWidth, paneHeight );
 	}
 }
