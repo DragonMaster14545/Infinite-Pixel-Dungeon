@@ -28,6 +28,7 @@ package com.shatteredpixel.shatteredpixeldungeon.journal;
 import java.math.BigInteger;
 
 import com.shatteredpixel.shatteredpixeldungeon.items.Ruby;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ConstellationInfusion;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SmokedBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SearingSlasher;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -350,7 +351,7 @@ public enum Catalog {
 				Vampirism.class, RespawnBooster.class, Raritize.class, Extractor.class, Gambler.class,
                 GalacticInfusion.class, Barricade.class, DeterminantInfusion.class, PocketAlchemy.class,
                 TierUpgrade.class, ArmorTierUpgrade.class, Powerless.class, ItemGetter.class,
-				SmokedBuffs.class);
+				SmokedBuffs.class, ConstellationInfusion.class);
 
 		LOOT_BAGS.addItems(GambleBag.class, BiggerGambleBag.class, QualityBag.class, AlchemyBag.class,
 				GooTreasureBag.class, RatSkull.class, TenguTreasureBag.class, TenguShuriken.class, TenguBomb.class,

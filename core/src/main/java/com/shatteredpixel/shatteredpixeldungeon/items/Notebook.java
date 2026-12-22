@@ -2,6 +2,9 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.badlogic.gdx.utils.Base64Coder;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ConstellationInfusion;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -345,5 +348,21 @@ public class Notebook extends Item implements Folders.Host {
             }
             open = true;
         }
+    }
+
+    public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe.SimpleRecipe {
+
+        private static final int OUT_QUANTITY = 1;
+
+        {
+            inputs =  new Class[]{ScrollOfUpgrade.class, Stylus.class};
+            inQuantity = new int[]{1, 1};
+
+            cost = 150;
+
+            output = Notebook.class;
+            outQuantity = OUT_QUANTITY;
+        }
+
     }
 }

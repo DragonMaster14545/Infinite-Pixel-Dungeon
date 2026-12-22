@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.CloakCloth;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.MageStaff;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.SealShard;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ConstellationInfusion;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SmokedBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -430,6 +431,7 @@ public class QuickRecipe extends Component {
 				result.add(new QuickRecipe(new Recycle.Recipe()));
 				result.add(new QuickRecipe(new FireBooster.Recipe()));
                 result.add(new QuickRecipe(new GalacticInfusion.Recipe()));
+				result.add(new QuickRecipe(new ConstellationInfusion.Recipe()));
                 result.add(new QuickRecipe(new DeterminantInfusion.Recipe()));
 				if (!PixelScene.landscape()) result.add(null);
 				result.add(null);
