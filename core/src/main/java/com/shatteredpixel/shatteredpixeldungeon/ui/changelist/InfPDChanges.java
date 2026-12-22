@@ -85,6 +85,10 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(Icons.get(Icons.STATS), "New Score System",
+                "The score system has been changed based on the latest BigInt formatting. The score limit has been removed."
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.WEAPON_HOLDER), "New Enchantments!",
                 "In this update, we added new enchantments!\n\n" +
                         "_- Momentum Enchantment:_ hitting the same target within 2.5 turns will deal +7% damage per stack, max 8\n" +
