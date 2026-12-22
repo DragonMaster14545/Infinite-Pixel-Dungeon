@@ -671,6 +671,8 @@ public class WndJournal extends WndTabbed {
 		private static String query = "";
 		private static boolean editMode = false;
 		private static String lastCategory = "";
+		private static String folder = "";
+		private static boolean moveMode = false;
 
 		@Override
 		protected void createChildren() {
@@ -745,63 +747,149 @@ public class WndJournal extends WndTabbed {
 			grid.addItem(tool(Icons.PREFS.get(), new Runnable() {
 				@Override
 				public void run() {
-					WndWikiPicker.manageCategories(new WndWikiPicker.Callback() {
+					WndFolderMenu.show(Wiki.HOST, folder, new WndFolderMenu.Callback() {
 						@Override
-						public void onPick(int index, String label) {
+						public void onDone(String newCurrent) {
+							folder = newCurrent;
 							updateList();
 						}
 					});
 				}
 			}));
 
-			LinkedHashMap<String, ArrayList<Wiki.Article>> groups = Wiki.grouped(query);
-			if (groups.isEmpty()) {
-				grid.addHeader(Messages.get(this, "empty"));
+			if (!folder.isEmpty()) {
+				grid.addItem(tool(Icons.LEFTARROW.get(), new Runnable() {
+					@Override
+					public void run() {
+						folder = Folders.parent(folder);
+						updateList();
+					}
+				}));
 			}
 
-			for (Map.Entry<String, ArrayList<Wiki.Article>> group : groups.entrySet()) {
-				grid.addHeader("_" + Messages.titleCase(group.getKey()) + "_ (" + group.getValue().size() + "):");
+			ScrollingGridPane.GridItem moveItem = tool(Icons.PASTE.get(), new Runnable() {
+				@Override
+				public void run() {
+					moveMode = !moveMode;
+					updateList();
+				}
+			});
+			if (moveMode) moveItem.hardLightBG(0.6f, 1.6f, 2f);
+			grid.addItem(moveItem);
 
-				int number = 1;
-				for (final Wiki.Article article : group.getValue()) {
-					final Wiki.Article art = article;
-					final boolean read = Wiki.isRead(article);
-					ScrollingGridPane.GridItem item = new ScrollingGridPane.GridItem(new ItemSprite(art.icon)) {
-						@Override
-						public boolean onClick(float x, float y) {
-							if (inside( x, y )) {
-								if (editMode && art.custom) {
-									askEdit(art);
-								} else {
-									show(new WndWikiArticle(art, new Runnable() {
-										@Override
-										public void run() {
-											WikiTab.this.updateList();
-										}
-									}));
-									Wiki.markRead(art);
-									hardLightBG(1, 1, 1);
-								}
-								return true;
-							}
-							return false;
-						}
-					};
+			if (!query.isEmpty()) {
+				LinkedHashMap<String, ArrayList<Wiki.Article>> groups = Wiki.grouped(query);
+				if (groups.isEmpty()) {
+					grid.addHeader(Messages.get(this, "empty"));
+				}
+				for (Map.Entry<String, ArrayList<Wiki.Article>> group : groups.entrySet()) {
+					grid.addHeader("_" + Messages.titleCase(group.getKey()) + "_ (" + group.getValue().size() + "):");
+					addArticles(group.getValue());
+				}
+			} else {
+				ArrayList<String> all = Wiki.allFolders();
+				if (!folder.isEmpty() && !Folders.exists(all, folder)) folder = "";
+				grid.addHeader("_" + Folders.label(folder) + "_ (" + Wiki.countIn(folder, true) + "):" + (moveMode ? " " + Messages.get(this, "move_on") : ""));
 
-					BitmapText num = new BitmapText(Integer.toString(number++), PixelScene.pixelFont);
-					num.measure();
-					item.addSecondIcon(num);
-
-					if (editMode && art.custom) {
-						item.hardLightBG(2f, 1.6f, 0.4f);
-					} else if (!read) {
-						item.hardLightBG(1f, 1f, 2f);
+				if (folder.isEmpty()) {
+					ArrayList<Wiki.Article> pinned = new ArrayList<>();
+					for (Wiki.Article a : Wiki.articles()) if (Wiki.isPinned(a)) pinned.add(a);
+					if (!pinned.isEmpty()) {
+						grid.addHeader("_" + Wiki.pinnedLabel() + "_ (" + pinned.size() + "):");
+						addArticles(pinned);
 					}
-					grid.addItem(item);
+				}
+
+				for (final String f : Folders.children(all, folder)) {
+					grid.addFolder("[+] " + Messages.titleCase(Folders.leaf(f)) + " (" + Wiki.countIn(f, true) + ")", new Runnable() {
+						@Override
+						public void run() {
+							if (moveMode) {
+								moveFolderPick(f);
+							} else {
+								folder = f;
+								updateList();
+							}
+						}
+					});
+				}
+
+				ArrayList<Wiki.Article> here = Wiki.articlesIn(folder);
+				if (!here.isEmpty()) {
+					grid.addHeader("_" + Messages.get(this, "articles_here") + "_ (" + here.size() + "):");
+					addArticles(here);
+				} else if (Folders.children(all, folder).isEmpty()) {
+					grid.addHeader(Messages.get(this, "empty"));
 				}
 			}
 
 			grid.setRect(x, y, width, height);
+		}
+
+		private void addArticles(ArrayList<Wiki.Article> list) {
+			int number = 1;
+			for (final Wiki.Article article : list) {
+				final Wiki.Article art = article;
+				final boolean read = Wiki.isRead(article);
+				ScrollingGridPane.GridItem item = new ScrollingGridPane.GridItem(new ItemSprite(art.icon)) {
+					@Override
+					public boolean onClick(float x, float y) {
+						if (inside( x, y )) {
+							if (moveMode && art.custom) {
+								moveArticlePick(art);
+							} else if (editMode && art.custom) {
+								askEdit(art);
+							} else {
+								show(new WndWikiArticle(art, new Runnable() {
+									@Override
+									public void run() {
+										WikiTab.this.updateList();
+									}
+								}));
+								Wiki.markRead(art);
+								hardLightBG(1, 1, 1);
+							}
+							return true;
+						}
+						return false;
+					}
+				};
+
+				BitmapText num = new BitmapText(Integer.toString(number++), PixelScene.pixelFont);
+				num.measure();
+				item.addSecondIcon(num);
+
+				if (editMode && art.custom) {
+					item.hardLightBG(2f, 1.6f, 0.4f);
+				} else if (!read) {
+					item.hardLightBG(1f, 1f, 2f);
+				}
+				grid.addItem(item);
+			}
+		}
+
+		private void moveFolderPick(final String f) {
+			show(new WndFolderPick(Messages.get(this, "move_folder"), Wiki.allFolders(), Folders.parent(f), f, new WndFolderPick.Callback() {
+				@Override
+				public void onPick(String path) {
+					WndFolderMenu.moveFolder(Wiki.HOST, f, path, new WndFolderMenu.Callback() {
+						@Override
+						public void onDone(String newCurrent) {
+							updateList();
+						}
+					});
+				}
+			}));
+		}
+
+		private void moveArticlePick(final Wiki.Article art) {
+			show(new WndFolderPick(Messages.get(this, "move_article"), Wiki.allFolders(), art.category, null, new WndFolderPick.Callback() {
+				@Override
+				public void onPick(String path) {
+					Wiki.update(art, null, path, null, null);
+					updateList();
+				}
+			}));
 		}
 
 		private void askSearch() {
@@ -822,6 +910,7 @@ public class WndJournal extends WndTabbed {
 		}
 
 		private void askNew() {
+			if (!folder.isEmpty()) lastCategory = folder;
 			show(new WndTextInput(
 					Messages.get(this, "new_title"),
 					Messages.get(this, "new_title_body"),
