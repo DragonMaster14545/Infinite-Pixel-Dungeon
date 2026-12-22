@@ -66,7 +66,7 @@ public class RingOfFuror extends Ring {
 	public static float attackDelayMultiplier(Char target ){
         float multiplier = 1f;
         if ((getBuffedBonus(target, Furor.class).compareTo(BigInteger.ZERO) > 0)) multiplier = 1.1f;
-        if ((getBuffedBonus(target, Furor.class).compareTo(BigInteger.ONE) > 0)) multiplier += Big.dec(getBuffedBonus(target, Furor.class)).multiply(Big.dec(0.00225)).floatValue();
+        if ((getBuffedBonus(target, Furor.class).compareTo(BigInteger.ONE) > 0)) multiplier += scaledBonus(getBuffedBonus(target, Furor.class), 0.00225);
         return multiplier;
 	}
 

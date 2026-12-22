@@ -69,7 +69,7 @@ public class RingOfAccuracy extends Ring {
 	public static float accuracyMultiplier( Char target ){
         float multiplier = 1f;
         if ((getBuffedBonus(target, Accuracy.class).compareTo(BigInteger.ZERO) > 0)) multiplier = 1.2f;
-        if ((getBuffedBonus(target, Accuracy.class).compareTo(BigInteger.ONE) > 0)) multiplier += Big.dec(getBuffedBonus(target, Accuracy.class)).multiply(Big.dec(0.02)).floatValue();
+        if ((getBuffedBonus(target, Accuracy.class).compareTo(BigInteger.ONE) > 0)) multiplier += scaledBonus(getBuffedBonus(target, Accuracy.class), 0.02);
 
 		return multiplier;
 	}

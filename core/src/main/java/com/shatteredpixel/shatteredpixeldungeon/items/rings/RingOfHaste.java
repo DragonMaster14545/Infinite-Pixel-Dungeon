@@ -64,8 +64,9 @@ public class RingOfHaste extends Ring {
 	}
 	
 	public static float speedMultiplier( Char target ){
-        return (float) Math.pow(1.015, getBuffedBonus(target, Haste.class).doubleValue());
-		//return (float)Math.pow(1.015, getBuffedBonus(target, Haste.class));
+		double m = Math.pow(1.015, getBuffedBonus(target, Haste.class).doubleValue());
+		if (Double.isNaN(m)) return 1f;
+		return (float) Math.max(1e-6d, Math.min(m, 1e6d));
 	}
 	
 	public class Haste extends RingBuff {

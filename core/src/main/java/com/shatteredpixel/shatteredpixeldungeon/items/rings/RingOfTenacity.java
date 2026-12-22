@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -53,9 +54,10 @@ public class RingOfTenacity extends Ring {
 		}
 	}
 
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (1f - Math.pow(0.99f, level+1))) + "%";
+	@Override
+	public String upgradeStat1(BigInteger level){
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return Messages.decimalFormat("#.##", 100f * (1f - Math.pow(0.99f, level.add(BigInteger.ONE).doubleValue()))) + "%";
 	}
 
 	@Override
@@ -64,7 +66,14 @@ public class RingOfTenacity extends Ring {
 	}
 	
 	public static double damageMultiplier( Char t ){
-		return Math.max(Math.pow(0.99d, Big.dec(getBuffedBonus( t, Tenacity.class)).multiply((Big.div(Big.dec((t.HT.subtract(t.HP)).doubleValue()), Big.dec(t.HT)))).doubleValue()), 0.001d);
+		if (t.HT.signum() <= 0) return 1d;
+		BigInteger bonus = getBuffedBonus( t, Tenacity.class );
+		if (bonus.signum() == 0) return 1d;
+
+		double missing = Big.div(Big.dec(t.HT.subtract(t.HP)), Big.dec(t.HT)).doubleValue();
+		double exponent = Big.dec(bonus).doubleValue() * missing;
+		if (Double.isNaN(exponent)) return 1d;
+		return Math.max(Math.pow(0.99d, exponent), 0.001d);
 	}
 
 	public class Tenacity extends RingBuff {

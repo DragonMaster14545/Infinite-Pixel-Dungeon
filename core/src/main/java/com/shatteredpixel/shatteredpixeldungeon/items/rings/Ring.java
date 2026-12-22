@@ -59,6 +59,15 @@ public class Ring extends KindofMisc {
 	
 	protected Buff buff;
 
+	public static final BigInteger MAX_BONUS = BigInteger.valueOf(200_000_000_000L);
+	protected static final double MAX_MULTIPLIER = 1e9d;
+
+	protected static float scaledBonus( BigInteger bonus, double perPoint ){
+		double v = Big.dec(bonus).multiply(Big.dec(perPoint)).doubleValue();
+		if (Double.isNaN(v)) return 0f;
+		return (float)Math.min(v, MAX_MULTIPLIER);
+	}
+
 	private static final LinkedHashMap<String, Integer> gems = new LinkedHashMap<String, Integer>() {
 		{
 			put("garnet",ItemSpriteSheet.RING_GARNET);
@@ -137,7 +146,7 @@ public class Ring extends KindofMisc {
 			gem = "garnet";
 		}
 	}
-	
+
 	public void activate( Char ch ) {
 		if (buff != null){
 			buff.detach();
@@ -367,13 +376,18 @@ public class Ring extends KindofMisc {
 		return lvl;
 	}
 
-	public static int getBonus(Char target, Class<?extends RingBuff> type){
-		if (target.buff(MagicImmune.class) != null) return 0;
-		int bonus = 0;
+	public static BigInteger getBonusBig(Char target, Class<?extends RingBuff> type){
+		if (target.buff(MagicImmune.class) != null) return BigInteger.ZERO;
+		BigInteger bonus = BigInteger.ZERO;
 		for (RingBuff buff : target.buffs(type)) {
-			bonus += Big.toLong(buff.level());
+			bonus = bonus.add(buff.level());
 		}
 		return bonus;
+	}
+
+	public static int getBonus(Char target, Class<?extends RingBuff> type){
+		BigInteger bonus = getBonusBig(target, type);
+		return Big.toInt(bonus.min(BigInteger.valueOf(Integer.MAX_VALUE)).max(BigInteger.valueOf(Integer.MIN_VALUE)));
 	}
 
 	public static BigInteger getBuffedBonus(Char target, Class<?extends RingBuff> type){
@@ -382,7 +396,7 @@ public class Ring extends KindofMisc {
 		for (RingBuff buff : target.buffs(type)) {
 			bonus = bonus.add(buff.buffedLvl());
 		}
-		return BigInteger.valueOf(200_000_000_000L).min(Modifiers.ring(bonus));
+		return MAX_BONUS.min(Modifiers.ring(bonus));
 	}
 
 	//just used for ring descriptions

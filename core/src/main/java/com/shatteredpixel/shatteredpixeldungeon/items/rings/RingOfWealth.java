@@ -67,6 +67,10 @@ public class RingOfWealth extends Ring {
 		icon = ItemSpriteSheet.Icons.RING_WEALTH;
 	}
 
+	private static final BigInteger MAX_TRIES = BigInteger.valueOf(1_000_000_000L);
+	private static final int MAX_DROPS_PER_CALL = 50;
+	private static final BigInteger MAX_EQUIP_BONUS = BigInteger.valueOf(1_000_000_000L);
+
 	private float triesToDrop = Float.MIN_VALUE;
 	private int dropsToRare = Integer.MIN_VALUE;
 
@@ -112,14 +116,13 @@ public class RingOfWealth extends Ring {
 	}
 
 	public static float dropChanceMultiplier( Char target ){
-		return (float)Math.pow(1.20, getBuffedBonus(target, Wealth.class).doubleValue());
+		double m = Math.pow(1.20, getBuffedBonus(target, Wealth.class).doubleValue());
+		if (Double.isNaN(m)) return 1f;
+		return (float) Math.min(m, 1e9d);
 	}
 
 	public static ArrayList<Item> tryForBonusDrop(Char target, BigInteger tries ){
 		BigInteger bonus = getBuffedBonus(target, Wealth.class);
-		System.out.println(bonus);
-		System.out.println(tries);
-
 		if ((bonus.compareTo(BigInteger.ZERO) <= 0)) return null;
 
 		HashSet<Wealth> buffs = target.buffs(Wealth.class);
@@ -143,8 +146,8 @@ public class RingOfWealth extends Ring {
 		//now handle reward logic
 		ArrayList<Item> drops = new ArrayList<>();
 
-		triesToDrop -= tries.floatValue();
-		while ( triesToDrop <= 0 ){
+		triesToDrop -= tries.min(MAX_TRIES).floatValue();
+		while ( triesToDrop <= 0 && drops.size() < MAX_DROPS_PER_CALL ){
 			if (dropsToEquip <= 0){
 				int equipBonus = 0;
 
@@ -153,7 +156,7 @@ public class RingOfWealth extends Ring {
 				//using the two to get substantially more upgrade value than intended
 				for (Wealth w : target.buffs(Wealth.class)){
 					if ((w.buffedLvl().compareTo(BigInteger.valueOf(equipBonus)) > 0)){
-						equipBonus = (Big.toInt(w.buffedLvl())) + Math.min(equipBonus, 2);
+						equipBonus = (Big.toInt(w.buffedLvl().min(MAX_EQUIP_BONUS))) + Math.min(equipBonus, 2);
 					} else {
 						equipBonus += Big.toLong(w.buffedLvl().min(BigInteger.valueOf(2)));
 					}
@@ -175,6 +178,8 @@ public class RingOfWealth extends Ring {
 			}
 			triesToDrop += Random.NormalIntRange(0, 20);
 		}
+
+		if (triesToDrop <= 0) triesToDrop = Random.NormalIntRange(1, 20);
 
 		//store values back into rings
 		for (Wealth w : buffs){

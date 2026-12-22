@@ -69,13 +69,14 @@ public class RingOfSharpshooting extends Ring {
 	}
 	
 	public static BigInteger levelDamageBonus( Char target ){
-        return getBuffedBonus(target, RingOfSharpshooting.Aim.class).add(BigInteger.ONE);
+        return getBuffedBonus(target, Aim.class).add(BigInteger.ONE);
 		//return getBuffedBonus(target, RingOfSharpshooting.Aim.class) + 1;
 	}
 	
 	public static float durabilityMultiplier( Char target ){
-        return (float) Math.pow(1.15, getBonus(target, Aim.class));
-		//return (float)(Math.pow(1.2, getBonus(target, Aim.class)));
+		double m = Math.pow(1.15, getBonusBig(target, Aim.class).doubleValue());
+		if (Double.isNaN(m)) return 1f;
+		return (float) Math.max(1e-6d, Math.min(m, 1e9d));
 	}
 
 	public class Aim extends RingBuff {

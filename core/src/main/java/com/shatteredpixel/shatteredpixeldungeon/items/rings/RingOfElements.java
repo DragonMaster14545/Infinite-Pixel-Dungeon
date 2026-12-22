@@ -63,9 +63,10 @@ public class RingOfElements extends Ring {
 		}
 	}
 
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (1f - Math.max(Math.pow(0.955f, level+1), 0.01f) )) + "%";
+	@Override
+	public String upgradeStat1(BigInteger level){
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return Messages.decimalFormat("#.##", 100f * (1f - Math.max(Math.pow(0.955f, level.add(BigInteger.ONE).doubleValue()), 0.01f) )) + "%";
 	}
 
 	@Override

@@ -342,7 +342,7 @@ public class Hero extends Char {
 		BigInteger curHT = HT;
 
 		HT = Modifiers.baseHt(level, HTBoost);
-		HT = HT.add(BigInteger.valueOf(RingOfMight.HTMultiplier(this)));
+		HT = HT.add(RingOfMight.HTBonus(this));
 		
 		if (buff(ElixirOfMight.HTBoost.class) != null){
 			HT = HT.add(BigInteger.valueOf(buff(ElixirOfMight.HTBoost.class).boost()));

@@ -117,11 +117,13 @@ public class RingOfMight extends Ring {
 		return (boost >= 1) ? boost : 0;
     }
 	
+	public static BigInteger HTBonus( Char target ){
+		BigInteger bonus = getBuffedBonus(target, Might.class);
+		return bonus.signum() > 0 ? bonus.multiply(BigInteger.valueOf(2)) : BigInteger.ZERO;
+	}
+
 	public static int HTMultiplier( Char target ){
-		int multiplier = 0;
-		if ((getBuffedBonus(target, Might.class).compareTo(BigInteger.ONE) == 0)) multiplier = 2;
-		if ((getBuffedBonus(target, Might.class).compareTo(BigInteger.ONE) > 0)) multiplier += Big.toLong(getBuffedBonus(target, Might.class).multiply(BigInteger.valueOf(2)));
-		return multiplier;
+		return Big.toInt(HTBonus(target).min(BigInteger.valueOf(Integer.MAX_VALUE)));
 	}
 
 	public class Might extends RingBuff {

@@ -69,7 +69,7 @@ public class RingOfExperience extends Ring {
 	public static float experienceMultiplier( Char target ){
         float multiplier = 1f;
         if ((getBuffedBonus(target, Experience.class).compareTo(BigInteger.ZERO) > 0)) multiplier = 1.02f;
-        if ((getBuffedBonus(target, Experience.class).compareTo(BigInteger.ONE) > 0)) multiplier += Big.dec(getBuffedBonus(target, Experience.class)).multiply(Big.dec(0.02)).floatValue();
+        if ((getBuffedBonus(target, Experience.class).compareTo(BigInteger.ONE) > 0)) multiplier += scaledBonus(getBuffedBonus(target, Experience.class), 0.02);
 
 		return multiplier;
 	}

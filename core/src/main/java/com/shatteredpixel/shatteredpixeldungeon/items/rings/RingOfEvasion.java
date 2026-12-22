@@ -68,7 +68,7 @@ public class RingOfEvasion extends Ring {
 	public static float evasionMultiplier( Char target ){
         float multiplier = 1f;
         if ((getBuffedBonus(target, Evasion.class).compareTo(BigInteger.ZERO) > 0)) multiplier = 1.2f;
-        if ((getBuffedBonus(target, Evasion.class).compareTo(BigInteger.ONE) > 0)) multiplier += Big.dec(getBuffedBonus(target, Evasion.class)).multiply(Big.dec(0.0025)).floatValue();
+        if ((getBuffedBonus(target, Evasion.class).compareTo(BigInteger.ONE) > 0)) multiplier += scaledBonus(getBuffedBonus(target, Evasion.class), 0.0025);
         return multiplier;
 	}
 

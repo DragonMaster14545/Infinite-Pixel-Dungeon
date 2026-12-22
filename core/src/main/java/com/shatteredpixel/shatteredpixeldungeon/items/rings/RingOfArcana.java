@@ -68,7 +68,7 @@ public class RingOfArcana extends Ring {
 	public static float enchantPowerMultiplier(Char target ){
 		float multiplier = 1f;
 		if ((getBuffedBonus(target, Arcana.class).compareTo(BigInteger.ZERO) > 0)) multiplier = 1.2f;
-		if ((getBuffedBonus(target, Arcana.class).compareTo(BigInteger.ONE) > 0)) multiplier += Big.dec(getBuffedBonus(target, Arcana.class)).multiply(Big.dec(0.015)).floatValue();
+		if ((getBuffedBonus(target, Arcana.class).compareTo(BigInteger.ONE) > 0)) multiplier += scaledBonus(getBuffedBonus(target, Arcana.class), 0.015);
 		return multiplier;
 	}
 
