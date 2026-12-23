@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.BattlePass;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.GlyphTracker;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
@@ -979,6 +980,8 @@ if (buff(RoundShield.GuardTracker.class) != null){
 	@Override
 	public boolean act() {
 		
+		BattlePass.sync();
+
 		//calls to dungeon.observe will also update hero's local FOV.
 		fieldOfView = Dungeon.level.heroFOV;
 
@@ -2393,6 +2396,7 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 		}
 
 		stealth += Modifiers.stealthBonus();
+		stealth /= Modifiers.stealthScale();
 		return stealth;
 	}
 	
@@ -2409,6 +2413,8 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 				ankh = i;
 			}
 		}
+
+		if (Modifiers.noRevive()) ankh = null;
 
 		if (ankh != null) {
 			interrupt();

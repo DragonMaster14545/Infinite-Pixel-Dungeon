@@ -69,14 +69,14 @@ public class BattlePass {
     private static int[] buildTierCosts(){
         int[] costs = new int[100];
         for (int i = 0; i < costs.length; i++){
-            costs[i] = 100 + i*100;
+            costs[i] = 100 + i*70;
         }
         return costs;
     }
 
     public static final int REPEATABLE_TIER    = TIER_XP.length + 1; //101
-    public static final int REPEATABLE_TIER_XP = 100 + TIER_XP.length*100; //3100, continues the same cost curve
-    public static final int REPEATABLE_STEP_XP = 100;
+    public static final int REPEATABLE_TIER_XP = 100 + TIER_XP.length*70;
+    public static final int REPEATABLE_STEP_XP = 70;
 
     public static int repeatableCost( int index ){
         return REPEATABLE_TIER_XP + Math.max( 0, index ) * REPEATABLE_STEP_XP;
@@ -574,41 +574,149 @@ public class BattlePass {
     private static int lastDeepestFloor;
     private static int lastEnemiesSlain;
     private static BigInteger lastGoldCollected = BigInteger.ZERO;
+    private static long runXP;
+    private static long runGoldXP;
+    private static long lastSaveTime;
+
+    public static final int GOLD_XP_RUN_CAP = 3000;
+    public static final int BOOST_COST_ENERGY = 2500;
+    public static final long BOOST_DURATION_MS = 24L * 60L * 60L * 1000L;
+    public static final float BOOST_MULT = 1.5f;
+    public static long boostUntil;
+
+    private static final String BOOST_UNTIL = "battlepass_boost_until";
+    private static final String PREMIUM_REPEATED = "battlepass_premium_repeated";
+    private static final String RUN_LAST_DEPTH = "bp_last_depth";
+    private static final String RUN_LAST_KILLS = "bp_last_kills";
+    private static final String RUN_LAST_GOLD = "bp_last_gold";
+    private static final String RUN_XP = "bp_run_xp";
+    private static final String RUN_GOLD_XP = "bp_run_gold_xp";
 
     public static void onRunStart(){
         lastDeepestFloor = 0;
         lastEnemiesSlain = 0;
         lastGoldCollected = BigInteger.ZERO;
+        runXP = 0;
+        runGoldXP = 0;
         Tasks.onRunStart();
     }
 
-    public static void onRunEnd(){
+    public static void storeRun( Bundle bundle ){
+        bundle.put( RUN_LAST_DEPTH, lastDeepestFloor );
+        bundle.put( RUN_LAST_KILLS, lastEnemiesSlain );
+        bundle.put( RUN_LAST_GOLD, lastGoldCollected.toString() );
+        bundle.put( RUN_XP, runXP );
+        bundle.put( RUN_GOLD_XP, runGoldXP );
+    }
+
+    public static void restoreRun( Bundle bundle ){
+        lastDeepestFloor = bundle.contains( RUN_LAST_DEPTH ) ? bundle.getInt( RUN_LAST_DEPTH ) : 0;
+        lastEnemiesSlain = bundle.contains( RUN_LAST_KILLS ) ? bundle.getInt( RUN_LAST_KILLS ) : 0;
+        lastGoldCollected = bundle.contains( RUN_LAST_GOLD ) ? new BigInteger( bundle.getString( RUN_LAST_GOLD ) ) : BigInteger.ZERO;
+        runXP = bundle.contains( RUN_XP ) ? bundle.getLong( RUN_XP ) : 0;
+        runGoldXP = bundle.contains( RUN_GOLD_XP ) ? bundle.getLong( RUN_GOLD_XP ) : 0;
+    }
+
+    public static boolean boostActive(){
         ensureLoaded();
-        SeasonalTasks.onRunCompleted();
+        return boostUntil > System.currentTimeMillis();
+    }
+
+    public static long boostRemainingMs(){
+        ensureLoaded();
+        return Math.max( 0L, boostUntil - System.currentTimeMillis() );
+    }
+
+    public static boolean canAffordBoost(){
+        return Dungeon.energy.compareTo( BigInteger.valueOf( BOOST_COST_ENERGY ) ) >= 0;
+    }
+
+    public static boolean buyBoost(){
+        ensureLoaded();
+        if (!canAffordBoost()) return false;
+        Dungeon.energy = Dungeon.energy.subtract( BigInteger.valueOf( BOOST_COST_ENERGY ) );
+        boostUntil = Math.max( boostUntil, System.currentTimeMillis() ) + BOOST_DURATION_MS;
+        saveGlobal();
+        return true;
+    }
+
+    public static int expectedTier(){
+        ensureLoaded();
+        if (monthKey != null && monthKey.contains( "-r" )) return 0;
+        Calendar c = Calendar.getInstance();
+        int days = c.getActualMaximum( Calendar.DAY_OF_MONTH );
+        float frac = ((c.get( Calendar.DAY_OF_MONTH ) - 1) + c.get( Calendar.HOUR_OF_DAY ) / 24f) / days;
+        return (int) (TIER_XP.length * frac);
+    }
+
+    public static float catchUpBonus(){
+        ensureLoaded();
+        if (isBattlePassFinished()) return 0f;
+        int deficit = expectedTier() - tiersReached();
+        if (deficit < 10) return 0f;
+        return Math.min( 1f, deficit / 50f );
+    }
+
+    public static float xpMultiplier(){
+        float m = 1f + catchUpBonus();
+        if (boostActive()) m *= BOOST_MULT;
+        return m;
+    }
+
+    private static void grant( long base ){
+        if (base <= 0) return;
+        long gained = Math.max( 1L, Math.round( base * xpMultiplier() ) );
+        int before = tiersReached();
+        totalXP += gained;
+        runXP += gained;
+        int after = tiersReached();
+        if (after > before){
+            GLog.p( Messages.get( BattlePass.class, "tier_up", after ) );
+            saveGlobal();
+        } else if (System.currentTimeMillis() - lastSaveTime > 20000L){
+            saveGlobal();
+        }
+    }
+
+    public static void sync(){
+        ensureLoaded();
+        long base = 0;
 
         int deltaDepth = Statistics.deepestFloor - lastDeepestFloor;
         if (deltaDepth > 0){
-            totalXP += deltaDepth * XP_PER_DEPTH;
+            base += (long) deltaDepth * XP_PER_DEPTH;
             lastDeepestFloor = Statistics.deepestFloor;
         }
 
         int deltaKills = Statistics.enemiesSlain - lastEnemiesSlain;
         if (deltaKills > 0){
-            totalXP += deltaKills * XP_PER_KILL;
+            base += (long) deltaKills * XP_PER_KILL;
             lastEnemiesSlain = Statistics.enemiesSlain;
         }
 
-        BigInteger deltaGold = Statistics.goldCollected.subtract(lastGoldCollected);
-        if ((deltaGold.compareTo(BigInteger.ZERO) > 0)){
-            totalXP += Big.toInt((deltaGold.divide(BigInteger.valueOf(GOLD_PER_XP))));
-            lastGoldCollected = Statistics.goldCollected;
+        BigInteger units = Statistics.goldCollected.subtract( lastGoldCollected ).divide( BigInteger.valueOf( GOLD_PER_XP ) );
+        if (units.signum() > 0){
+            lastGoldCollected = lastGoldCollected.add( units.multiply( BigInteger.valueOf( GOLD_PER_XP ) ) );
+            long room = GOLD_XP_RUN_CAP - runGoldXP;
+            if (room > 0){
+                long add = Big.toLong( units.min( BigInteger.valueOf( room ) ) );
+                base += add;
+                runGoldXP += add;
+            }
         }
 
-        boolean deltaIsAscended = Statistics.ascended;
-        if (deltaIsAscended) {
-            totalXP *= 2; // hehe
-        }
+        grant( base );
+    }
 
+    public static void onRunEnd(){
+        ensureLoaded();
+        SeasonalTasks.onRunCompleted();
+        sync();
+
+        if (Statistics.ascended && runXP > 0){
+            totalXP += runXP;
+        }
+        runXP = 0;
         saveGlobal();
     }
 
@@ -716,7 +824,7 @@ public class BattlePass {
         ArrayList<Item> extras = BattlePassTiers.premiumRewardExtrasFor( tier );
 
         if (tier == REPEATABLE_TIER) {
-            BattlePassCurrencies.deliver( com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies.bonusAt( monthKey, premiumRepeatableTiersClaimed, true ) );
+            BattlePassCurrencies.deliver( BattlePassCurrencies.bonusAt( monthKey, premiumRepeatableTiersClaimed, true ) );
             bonus = BattlePassTiers.premiumRepeatableRewardFor();
             premiumRepeatableTiersClaimed++;
         } else {
@@ -863,6 +971,9 @@ public class BattlePass {
         try {
             Bundle bundle = new Bundle();
             bundle.put( TOTAL_XP, totalXP );
+            bundle.put( BOOST_UNTIL, boostUntil );
+            bundle.put( PREMIUM_REPEATED, premiumRepeatableTiersClaimed );
+            lastSaveTime = System.currentTimeMillis();
             int[] claimedArr = new int[claimedTiers.size()];
             for (int i = 0; i < claimedArr.length; i++){
                 claimedArr[i] = claimedTiers.get(i);
@@ -903,7 +1014,9 @@ public class BattlePass {
     public static void loadGlobal(){
         try {
             Bundle bundle = FileUtils.bundleFromFile( FILE );
-            totalXP = bundle.contains( TOTAL_XP ) ? bundle.getInt( TOTAL_XP ) : 0;
+            totalXP = bundle.contains( TOTAL_XP ) ? bundle.getLong( TOTAL_XP ) : 0;
+            boostUntil = bundle.contains( BOOST_UNTIL ) ? bundle.getLong( BOOST_UNTIL ) : 0;
+            premiumRepeatableTiersClaimed = bundle.contains( PREMIUM_REPEATED ) ? bundle.getInt( PREMIUM_REPEATED ) : 0;
             claimedTiers = new ArrayList<>();
             if (bundle.contains( CLAIMED )){
                 for (int t : bundle.getIntArray( CLAIMED )){

@@ -335,7 +335,30 @@ public class Dungeon {
 		}
 	}
 
+	private static final HashMap<Integer, Bundle> genSnapshots = new HashMap<>();
+	private static final String GENSNAP = "gensnap_";
+	private static final String GENSNAP_KEYS = "gensnap_keys";
+
+	private static Bundle takeGenSnapshot() {
+		Bundle b = new Bundle();
+		Bundle lim = new Bundle();
+		LimitedDrops.store( lim );
+		b.put( LIMDROPS, lim );
+		SpecialRoom.storeRoomsInBundle( b );
+		SecretRoom.storeRoomsInBundle( b );
+		Generator.storeInBundle( b );
+		return b;
+	}
+
+	private static void applyGenSnapshot( Bundle b ) {
+		LimitedDrops.restore( b.getBundle( LIMDROPS ) );
+		SpecialRoom.restoreRoomsFromBundle( b );
+		SecretRoom.restoreRoomsFromBundle( b );
+		Generator.restoreFromBundle( b );
+	}
+
 	public static void init() {
+		genSnapshots.clear();
 
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
@@ -382,7 +405,7 @@ public class Dungeon {
 		respawn_timer = 75;
 		additionalMobs = 0;
 		fireDamage = 1d;
-		luck = 1;
+		luck = 1 + Modifiers.luckBonus();
 		energy = BigInteger.ZERO;
 		Currencies.resetRun();
 		resetDamage = 1d;
@@ -428,6 +451,7 @@ public class Dungeon {
 		SecretRoom.initForRun();
         Generator.generalReset();
 		generatedLevels.clear();
+		genSnapshots.clear();
 		BeaconOfReturning beacon = Dungeon.hero.belongings.getItem(BeaconOfReturning.class);
 		if (beacon != null) beacon.returnDepth = -1;
 		InterlevelScene.curTransition = new LevelTransition(Dungeon.level, -1, LevelTransition.Type.REGULAR_EXIT, 1, Dungeon.branch, null);
@@ -599,6 +623,14 @@ public class Dungeon {
 
 		//dead end levels get cleared, don't count as generated
 		if (!(level instanceof DeadEndLevel)){
+			int snapKey = depth + 1000 * branch;
+			if (!practice) {
+				if (generatedLevels.contains( snapKey ) && genSnapshots.containsKey( snapKey )) {
+					applyGenSnapshot( genSnapshots.get( snapKey ) );
+				} else if (!genSnapshots.containsKey( snapKey )) {
+					genSnapshots.put( snapKey, takeGenSnapshot() );
+				}
+			}
 			//this assumes that we will never have a depth value outside the range 0 to 999
 			// or -500 to 499, etc.
 			if (!generatedLevels.contains(depth + 1000*branch)) {
@@ -858,7 +890,7 @@ public class Dungeon {
 
 	public static boolean trinketCataNeeded(){
 		//one trinket catalyst on floors 1-3
-		return depth < 5 && !LimitedDrops.TRINKET_CATA.dropped() && Random.Int(4-depth) == 0;
+		return depth < 5 && !LimitedDrops.TRINKET_CATA.dropped() && Modifiers.trinketChance(Random.Int(4-depth) == 0);
 	}
 
 	public static boolean labRoomNeeded(){
@@ -948,6 +980,7 @@ public class Dungeon {
 			Big.put(bundle, GOLD, gold);
 			Big.put(bundle, ENERGY, energy);
 			Currencies.storeRun( bundle );
+			BattlePass.storeRun( bundle );
 			bundle.put( CYCLE, cycle);
 			bundle.put( RESPAWN_TIMER, respawn_timer);
 			bundle.put( ADDMOBS, additionalMobs);
@@ -982,6 +1015,14 @@ public class Dungeon {
 			
 			SpecialRoom.storeRoomsInBundle( bundle );
 			SecretRoom.storeRoomsInBundle( bundle );
+
+			int[] snapKeys = new int[genSnapshots.size()];
+			int snapCount = 0;
+			for (int k : genSnapshots.keySet()) {
+				snapKeys[snapCount++] = k;
+				bundle.put( GENSNAP + k, genSnapshots.get( k ) );
+			}
+			bundle.put( GENSNAP_KEYS, snapKeys );
 			
 			Statistics.storeInBundle( bundle );
 			Notes.storeInBundle( bundle );
@@ -1130,6 +1171,12 @@ public class Dungeon {
 			
 			SpecialRoom.restoreRoomsFromBundle(bundle);
 			SecretRoom.restoreRoomsFromBundle(bundle);
+
+			genSnapshots.clear();
+			int[] snapKeys = bundle.getIntArray( GENSNAP_KEYS );
+			if (snapKeys != null) {
+				for (int k : snapKeys) genSnapshots.put( k, bundle.getBundle( GENSNAP + k ) );
+			}
 		}
 		
 		Bundle badges = bundle.getBundle(BADGES);
@@ -1150,6 +1197,7 @@ public class Dungeon {
 		gold = Big.getBig(bundle, GOLD);
 		energy = Big.getBig(bundle, ENERGY);
 		Currencies.restoreRun( bundle );
+		BattlePass.restoreRun( bundle );
 
 		cycle = bundle.getInt( CYCLE);
 		respawn_timer = bundle.getFloat(RESPAWN_TIMER);
