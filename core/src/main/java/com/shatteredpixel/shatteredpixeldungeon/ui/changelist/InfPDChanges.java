@@ -98,6 +98,10 @@ public class InfPDChanges {
                 "We've added many new modifiers, with some of them now blocks one another!"
         ));
 
+        changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
+                "_-_ Black Mimic's attack speed has been capped to x25\n"
+        ));
+
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
                 "_-_ Fixed level generation becomes different when reset in some cases\n"
         ));

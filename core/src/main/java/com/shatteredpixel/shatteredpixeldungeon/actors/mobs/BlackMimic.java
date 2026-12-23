@@ -475,7 +475,7 @@ public class BlackMimic extends Mob {
 
 	@Override
 	public float attackDelay() {
-		return  (Dungeon.hero != null ? Dungeon.hero.attackDelay() : super.attackDelay()) / (enraged ? 1.3f : 1f);
+		return Math.min(25f, (Dungeon.hero != null ? Dungeon.hero.attackDelay() : super.attackDelay()) / (enraged ? 1.3f : 1f));
 	}
 
 	@Override
