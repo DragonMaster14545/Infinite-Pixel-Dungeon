@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -317,6 +318,7 @@ public class Item implements Bundlable {
 	}
 
 	public boolean doPickUp(Hero hero, int pos, float time) {
+		Modifiers.onPickup(this);
 		if (collect( hero.belongings.backpack )) {
 			
 			GameScene.pickUp( this, pos );

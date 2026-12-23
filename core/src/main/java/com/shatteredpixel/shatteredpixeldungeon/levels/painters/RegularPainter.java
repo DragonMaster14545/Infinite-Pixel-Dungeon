@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.painters;
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -48,7 +49,7 @@ public abstract class RegularPainter extends Painter {
 	private int waterSmoothness;
 	
 	public RegularPainter setWater(float fill, int smoothness){
-		waterFill = fill;
+		waterFill = Modifiers.areaFill(fill, Modifiers.WATER);
 		waterSmoothness = smoothness;
 		return this;
 	}
@@ -57,7 +58,7 @@ public abstract class RegularPainter extends Painter {
 	private int grassSmoothness;
 	
 	public RegularPainter setGrass(float fill, int smoothness){
-		grassFill = fill;
+		grassFill = Modifiers.areaFill(fill, Modifiers.GRASS);
 		grassSmoothness = smoothness;
 		return this;
 	}
@@ -211,7 +212,7 @@ public abstract class RegularPainter extends Painter {
 				int door = d.x + d.y * l.width();
 				
 				if (d.type == Room.Door.Type.REGULAR){
-					if (Random.Float() < hiddenDoorChance) {
+					if (Random.Float() < Modifiers.hiddenDoors(hiddenDoorChance)) {
 						d.type = Room.Door.Type.HIDDEN;
 						//all standard rooms must have an unbroken path to all other standard rooms
 						if (l.feeling != Level.Feeling.SECRETS){
@@ -473,7 +474,7 @@ public abstract class RegularPainter extends Painter {
 			validCells.remove(trapPos);
 			validNonHallways.remove(trapPos);
 
-			if (i < nTraps) trap.hide();
+			if (i < nTraps || Modifiers.hiddenTraps()) trap.hide();
 			else            trap.reveal();
 
 			l.setTrap( trap, trapPos );

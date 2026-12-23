@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -89,7 +90,7 @@ public class ShopRoom extends SpecialRoom {
 	}
 
 	public int spacesNeeded(){
-		if (itemsToSpawn == null) itemsToSpawn = generateItems();
+		if (itemsToSpawn == null) itemsToSpawn = Modifiers.shopStock(generateItems());
 
 		//sandbags spawn based on current level of an hourglass the player may be holding
 		// so, to avoid rare cases of min sizes differing based on that, we ignore all sandbags
@@ -135,7 +136,7 @@ public class ShopRoom extends SpecialRoom {
 	protected void placeItems( Level level ){
 
 		if (itemsToSpawn == null){
-			itemsToSpawn = generateItems();
+			itemsToSpawn = Modifiers.shopStock(generateItems());
 		}
 
 		Point entryInset = new Point(entrance());

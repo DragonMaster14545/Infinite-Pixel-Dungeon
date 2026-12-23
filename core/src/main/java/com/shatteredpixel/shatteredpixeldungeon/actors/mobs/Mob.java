@@ -912,6 +912,8 @@ public abstract class Mob extends Char {
 	@Override
 	public void die( Object cause ) {
 
+		Modifiers.onMobDeath(this, cause);
+
 		if (cause == Chasm.class){
 			//50% chance to round up, 50% to round down
 			if ((EXP.remainder(BigInteger.valueOf(2)).compareTo(BigInteger.ONE) == 0)) EXP = EXP.add(BigInteger.valueOf(Random.Int(2)));
@@ -1007,7 +1009,7 @@ public abstract class Mob extends Char {
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);
 		if (stolen == null || !stolen.itemWasStolen()) {
-			if (Random.Float() < lootChance() * Modifiers.get(Modifiers.ENEMY_LOOT)) {
+			if (Random.Float() < lootChance() * Modifiers.get(Modifiers.ENEMY_LOOT) * Modifiers.splitLootFactor(this)) {
 				Item loot = createLoot();
 				if (loot != null) {
 					Dungeon.level.drop(loot, pos).sprite.drop();

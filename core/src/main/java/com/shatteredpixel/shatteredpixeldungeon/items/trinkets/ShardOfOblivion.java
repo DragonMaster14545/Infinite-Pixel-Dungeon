@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
@@ -138,7 +139,7 @@ public class ShardOfOblivion extends Trinket {
 	};
 
 	public static boolean passiveIDDisabled(){
-		return trinketLevel(ShardOfOblivion.class) >= 0;
+		return trinketLevel(ShardOfOblivion.class) >= 0 || Modifiers.noPassiveId();
 	}
 
 	public static class WandUseTracker extends FlavourBuff{

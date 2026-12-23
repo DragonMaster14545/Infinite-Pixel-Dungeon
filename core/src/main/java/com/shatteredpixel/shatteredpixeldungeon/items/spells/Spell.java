@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.spells;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -66,6 +67,7 @@ public abstract class Spell extends Item {
 				return;
 			}
 			
+			Modifiers.bloodPrice( hero );
 			onCast( hero );
 			
 		}

@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -59,7 +60,7 @@ public class Belongings implements Iterable<Item> {
 			image = ItemSpriteSheet.BACKPACK;
 		}
 		public int capacity(){
-			int cap = super.capacity();
+			int cap = super.capacity() + Modifiers.bagSlots();
 			for (Item item : items){
 				if (item instanceof Bag){
 					cap++;

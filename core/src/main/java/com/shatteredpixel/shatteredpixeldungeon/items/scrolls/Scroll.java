@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SeasonalTasks;
@@ -186,7 +187,9 @@ public abstract class Scroll extends Item {
                     && !(this instanceof ScrollOfRemoveCurse || this instanceof ScrollOfAntiMagic)) {
                 GLog.n(Messages.get(this, "exam_cursed"));
             } else {
+				Item dupe = Modifiers.dupeRoll( this );
 				doRead();
+				Modifiers.dupeGive( dupe, hero );
 				Tasks.onScrollRead();
 				SeasonalTasks.onScrollRead();
 			}

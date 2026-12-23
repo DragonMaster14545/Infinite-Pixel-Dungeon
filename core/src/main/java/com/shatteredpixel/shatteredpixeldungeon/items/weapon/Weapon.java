@@ -426,7 +426,7 @@ abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tiera
 				n++;
 			}
 		}
-		level(BigInteger.valueOf(n));
+		level(BigInteger.valueOf(Modifiers.lootQuality(n)));
 
 //we use a separate RNG here so that variance due to things like parchment scrap
 		//does not affect levelgen

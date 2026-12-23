@@ -276,13 +276,13 @@ public class WndModifiers extends Window {
             minus = new Tap("-") {
                 @Override
                 public void onClick() {
-                    if (editable) change(Modifiers.get(mod) - mod.step);
+                    if (editable) change(Modifiers.raw(mod) - mod.step);
                 }
             };
             plus = new Tap("+") {
                 @Override
                 public void onClick() {
-                    if (editable) change(Modifiers.get(mod) + mod.step);
+                    if (editable) change(Modifiers.raw(mod) + mod.step);
                 }
             };
             value = new Tap("") {
@@ -315,7 +315,7 @@ public class WndModifiers extends Window {
         }
 
         void askValue() {
-            ShatteredPixelDungeon.scene().addToFront(new WndTextInput(mod.name(), Modifiers.format(mod.min) + " - " + Modifiers.format(mod.max), Modifiers.format(Modifiers.get(mod)), 8, false, Messages.get(WndModifiers.class, "set"), Messages.get(WndModifiers.class, "cancel")) {
+            ShatteredPixelDungeon.scene().addToFront(new WndTextInput(mod.name(), Modifiers.format(mod.min) + " - " + Modifiers.format(mod.max), Modifiers.format(Modifiers.raw(mod)), 8, false, Messages.get(WndModifiers.class, "set"), Messages.get(WndModifiers.class, "cancel")) {
                 @Override
                 public void onSelect(boolean positive, String text) {
                     if (!positive) return;
@@ -328,10 +328,17 @@ public class WndModifiers extends Window {
         }
 
         void refresh() {
+            if (Modifiers.disabled(mod)) {
+                name.text(mod.name() + "\n" + Modifiers.blockedText(mod));
+                name.hardlight(0x888888);
+                value.text(Modifiers.format(Modifiers.raw(mod)));
+                return;
+            }
             float c = Modifiers.contribution(mod);
             String sign = c > 0 ? "+" : "";
             name.text(mod.name() + "\n" + sign + Modifiers.format(c));
-            value.text(Modifiers.format(Modifiers.get(mod)));
+            name.resetColor();
+            value.text(Modifiers.format(Modifiers.raw(mod)));
         }
     }
 }

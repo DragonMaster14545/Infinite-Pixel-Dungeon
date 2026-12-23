@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.currency;
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -50,6 +51,8 @@ public class CurrencyDrops {
 	}
 
 	public static CurrencyItem roll( float multiplier ) {
+		multiplier *= Modifiers.walletDrop();
+		if (multiplier <= 0f) return null;
 		ArrayList<String> ids = new ArrayList<>();
 		for (String t : CurrencyMarket.tradableIds()) {
 			if (Currencies.isPermanent( t )) continue;
