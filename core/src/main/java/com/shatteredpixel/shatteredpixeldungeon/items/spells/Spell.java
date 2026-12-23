@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.spells;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -32,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 
 public abstract class Spell extends Item {
@@ -68,7 +70,9 @@ public abstract class Spell extends Item {
 			}
 			
 			Modifiers.bloodPrice( hero );
+			BigInteger before = quantity();
 			onCast( hero );
+			if (GearEnhance.consumed( this, before, hero )) GearEnhance.consumableUsed( this, hero );
 			
 		}
 	}

@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.potions;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -306,6 +307,7 @@ public class Potion extends Item {
 		Item dupe = Modifiers.dupeRoll( this );
 		detach( hero.belongings.backpack );
 		Modifiers.dupeGive( dupe, hero );
+		GearEnhance.consumableUsed( this, hero );
 		
 		hero.spend( TIME_TO_DRINK );
 		hero.busy();

@@ -25,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArtifactRecharge;
@@ -81,6 +82,7 @@ public class Food extends Item {
 			
 			detach( hero.belongings.backpack );
 			Catalog.countUse(getClass());
+			GearEnhance.consumableUsed( this, hero );
 			
 			satisfy(hero);
 			GLog.i( Messages.get(this, "eat_msg") );
@@ -122,6 +124,7 @@ public class Food extends Item {
 			foodVal /= 7f;
 		}
 		foodVal *= Modifiers.get(Modifiers.FOOD_EFFECT);
+		foodVal *= GearEnhance.foodMult( this );
 
 		Artifact.ArtifactBuff buff = hero.buff( HornOfPlenty.hornRecharge.class );
 		if (buff != null && buff.isCursed()){

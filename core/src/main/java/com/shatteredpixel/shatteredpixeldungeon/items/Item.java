@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.BagQol;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
@@ -1042,6 +1043,7 @@ public class Item implements Bundlable {
 						public void call() {
 							curUser = user;
 							Item i = Item.this.detach(user.belongings.backpack);
+							if (i != null) GearEnhance.consumableUsed( i, user );
 							if (i != null) i.onThrow(cell);
 							if (curUser.heroClass == HeroClass.WARRIOR
 									&& !(Item.this instanceof MissileWeapon)

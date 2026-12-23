@@ -7,7 +7,13 @@ import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.Brew;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.Elixir;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Spell;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
@@ -20,6 +26,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.TreeSet;
 
 public class TypeMastery {
@@ -83,7 +90,19 @@ public class TypeMastery {
 		}
 	}
 
-	public enum Cat { NONE, WEAPON, ARMOR, WAND, RING, ARTIFACT }
+	public enum Cat { NONE, WEAPON, ARMOR, WAND, RING, ARTIFACT, CONSUMABLE }
+
+	private static HashSet<Class<?>> consumables;
+
+	public static boolean isConsumable( Class<?> cls ) {
+		if (consumables == null) {
+			consumables = new java.util.HashSet<>();
+			Catalog[] cats = { Catalog.POTIONS, Catalog.SCROLLS, Catalog.SEEDS, Catalog.STONES, Catalog.FOOD, Catalog.EXOTIC_POTIONS,
+					Catalog.EXOTIC_SCROLLS, Catalog.BOMBS, Catalog.BREWS_ELIXIRS, Catalog.SPELLS };
+			for (Catalog c : cats) consumables.addAll( c.items() );
+		}
+		return consumables.contains( cls );
+	}
 
 	public static Cat category( Class<?> cls ) {
 		if (cls == null) return Cat.NONE;
@@ -92,6 +111,7 @@ public class TypeMastery {
 		if (Wand.class.isAssignableFrom( cls )) return Cat.WAND;
 		if (Ring.class.isAssignableFrom( cls )) return Cat.RING;
 		if (Artifact.class.isAssignableFrom( cls )) return Cat.ARTIFACT;
+		if (isConsumable( cls )) return Cat.CONSUMABLE;
 		return Cat.NONE;
 	}
 
@@ -160,6 +180,15 @@ public class TypeMastery {
 	}
 
 	public static int rarity( Class<?> cls ) {
+		if (isConsumable( cls )) {
+			if (Elixir.class.isAssignableFrom( cls )
+					|| Brew.class.isAssignableFrom( cls )) return 3;
+			if (ExoticPotion.class.isAssignableFrom( cls )
+					|| ExoticScroll.class.isAssignableFrom( cls )
+					|| Spell.class.isAssignableFrom( cls )) return 2;
+			if (Bomb.class.isAssignableFrom( cls )) return 1;
+			return 0;
+		}
 		try {
 			Object o = cls.newInstance();
 			if (o instanceof Weapon) return Math.max( 0, Math.min( 4, ((Weapon) o).tier - 1 ) );
@@ -205,6 +234,9 @@ public class TypeMastery {
 		for (Class<?> c : Catalog.WANDS.items()) out.add( c );
 		for (Class<?> c : Catalog.RINGS.items()) out.add( c );
 		for (Class<?> c : Catalog.ARTIFACTS.items()) out.add( c );
+		Catalog[] cats = { Catalog.POTIONS, Catalog.SCROLLS, Catalog.SEEDS, Catalog.STONES, Catalog.FOOD, Catalog.EXOTIC_POTIONS,
+				Catalog.EXOTIC_SCROLLS, Catalog.BOMBS, Catalog.BREWS_ELIXIRS, Catalog.SPELLS };
+		for (Catalog c : cats) for (Class<?> k : c.items()) out.add( k );
 		return out;
 	}
 

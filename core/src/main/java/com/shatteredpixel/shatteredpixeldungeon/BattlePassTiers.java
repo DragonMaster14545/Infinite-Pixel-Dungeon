@@ -28,9 +28,14 @@ package com.shatteredpixel.shatteredpixeldungeon;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.Blueprint;
+import com.shatteredpixel.shatteredpixeldungeon.items.CurrencyItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.Notebook;
+import com.shatteredpixel.shatteredpixeldungeon.items.emblem.EpicEmblem;
 import com.shatteredpixel.shatteredpixeldungeon.items.fishingrods.GoldenFishingRod;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Cheese;
+import com.shatteredpixel.shatteredpixeldungeon.items.modules.CycleModule;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
@@ -185,16 +190,30 @@ public class BattlePassTiers {
 
     private static final HashMap<Integer, CustomReward> eliteItems = new HashMap<>();
 
+    //for the custom rewards to be valid.
+    public static class EliteCoin extends CurrencyItem {
+        public EliteCoin() { super( "elite_coin", BigInteger.ONE ); }
+    }
+
     static {
         eliteItems.put( 10, new CustomReward( ScrollOfUpgrade.class, 25 ) );
+        eliteItems.put( 15, new CustomReward( EliteCoin.class, 5 ) );
         eliteItems.put( 20, new CustomReward( GalacticInfusion.class, 3 ) );
+        eliteItems.put( 25, new CustomReward( EliteCoin.class, 15 ) );
         eliteItems.put( 30, new CustomReward( ConstellationInfusion.class, 3 ) );
+        eliteItems.put( 35, new CustomReward( EliteCoin.class, 25 ) );
         eliteItems.put( 40, new CustomReward( BiggerGambleBag.class, 2 ) );
+        eliteItems.put( 45, new CustomReward( EliteCoin.class, 35 ) );
         eliteItems.put( 50, new CustomReward( ScrollOfEnchantment.class, 5 ) );
+        eliteItems.put( 55, new CustomReward( CycleModule.class, 5));
         eliteItems.put( 60, new CustomReward( Raritize.class, 10 ) );
+        eliteItems.put( 65, new CustomReward( Cheese.class, 10));
         eliteItems.put( 70, new CustomReward( PotionOfHealing.class, 20 ) );
+        eliteItems.put( 75, new CustomReward( EpicEmblem.class, 25));
         eliteItems.put( 80, new CustomReward( ScrollOfUpgrade.class, 50 ) );
+        eliteItems.put( 85, new CustomReward( WandOfTeleportation.class, 1));
         eliteItems.put( 90, new CustomReward( GalacticInfusion.class, 10 ) );
+        eliteItems.put( 95, new CustomReward( Notebook.class, 1));
         eliteItems.put( 100, new CustomReward( ConstellationInfusion.class, 10 ) );
     }
 

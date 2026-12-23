@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.bombs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -199,6 +200,8 @@ public class Bomb extends Item {
 				if (ch.pos != cell){
 					dmg = Big.round(Big.dec(dmg).multiply(Big.dec(0.67f)));
 				}
+
+				dmg = GearEnhance.bombDamage( this, dmg );
 
 				dmg = dmg.subtract(ch.drRoll());
 

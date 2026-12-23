@@ -85,6 +85,11 @@ public class Currencies {
 		return define( new CurrencyDef( id ) );
 	}
 
+	//elite currency for the entire life
+	static {
+		define( new CurrencyDef( "elite_coin" ).name( "Elite Coin" ).color( 0xFF3DFF ).sprite( ItemSpriteSheet.ANKH ).permanent( true ).value( 250 ) );
+	}
+
 	public static CurrencyDef def( String id ) {
 		ensureLoaded();
 		return defs.get( id );

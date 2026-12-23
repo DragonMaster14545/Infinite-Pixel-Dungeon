@@ -142,7 +142,7 @@ public class BattlePassCurrencies {
 		if (item == null) return;
 		if (item instanceof CurrencyItem) {
 			CurrencyItem c = (CurrencyItem) item;
-			Currencies.add( c.currencyId, c.amount );
+			Currencies.add( c.currencyId, c.amount.multiply( c.quantity() ) );
 		} else {
 			item.collect();
 		}
