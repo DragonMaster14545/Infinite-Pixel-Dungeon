@@ -85,6 +85,15 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.INFO_PAGE), "Battlepass Adjustments",
+                "Battlepass has some changes:\n\n" +
+                        "_-_ Added some new seasonal tasks, tiers and you can now reroll them.\n" +
+                        "_-_ Added Elite track, costs x3 of the Premium's price (can't be shown on seasonal history)\n" +
+                        "_-_ Added themes that generates per month\n" +
+                        "_-_ You can now buy XP multiplier\n" +
+                        "_-_ The XPs can now be given without finishing your run!"
+        ));
+
         changes.addButton( new ChangeButton(Icons.get(Icons.CHALLENGE_COLOR), "New Modifiers",
                 "We've added many new modifiers, with some of them now blocks one another!"
         ));

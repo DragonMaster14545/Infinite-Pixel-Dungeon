@@ -109,6 +109,7 @@ public class BattlePass {
             loaded = true;
         }
         checkRollover();
+        SeasonalTasks.checkWeek();
     }
 
     private static void checkRollover(){
@@ -135,6 +136,9 @@ public class BattlePass {
         premiumRepeatableTiersClaimed = 0;
         premiumClaimedTiers = new ArrayList<>();
         premium = false;
+        elite = false;
+        eliteClaimedTiers = new ArrayList<>();
+        eliteRepeatableClaimed = 0;
         BattlePassTiers.resetRewards();
         SeasonalTasks.rollForNewSeason();
         saveGlobal();
@@ -172,6 +176,9 @@ public class BattlePass {
         premiumClaimedTiers = new ArrayList<>();
         premiumRepeatableTiersClaimed = 0;
         premium = false;
+        elite = false;
+        eliteClaimedTiers = new ArrayList<>();
+        eliteRepeatableClaimed = 0;
         BattlePassTiers.resetRewards();
         SeasonalTasks.rollForNewSeason();
 
@@ -302,6 +309,160 @@ public class BattlePass {
     public static Class<? extends Item> premiumCostItem = null;
 
     public static boolean premium;
+    public static boolean elite;
+    public static ArrayList<Integer> eliteClaimedTiers = new ArrayList<>();
+    public static int eliteRepeatableClaimed;
+    public static final int ELITE_COST_MULT = 3;
+    public static final float ELITE_XP_BONUS = 0.1f;
+
+    public enum Theme { FORTUNE, CARNAGE, DEPTHS, ALCHEMY, ARCANE, SURVIVAL }
+
+    public static Theme theme(){
+        String key = monthKey == null ? MONTH_KEY_FORMAT.format( new Date() ) : monthKey;
+        long hash = 1125899906842597L;
+        for (int i = 0; i < key.length(); i++){
+            hash = 31*hash + key.charAt(i);
+        }
+        return Theme.values()[(int) Math.floorMod( hash, (long) Theme.values().length )];
+    }
+
+    public static String themeName(){
+        return Messages.get( BattlePass.class, "theme_" + theme().name().toLowerCase() );
+    }
+
+    public static String themeDesc(){
+        return Messages.get( BattlePass.class, "theme_" + theme().name().toLowerCase() + "_desc" );
+    }
+
+    public static float taskXpMult(){
+        return theme() == Theme.SURVIVAL ? 1.5f : 1f;
+    }
+
+    public static void onWandUsed(){
+        SeasonalTasks.onWandUsed();
+        if (theme() == Theme.ARCANE) grant( 2 );
+    }
+
+    public static void onConsumableUsed( Item item ){
+        SeasonalTasks.onConsumableUsed( item );
+        if (theme() == Theme.ALCHEMY) grant( 2 );
+    }
+
+    public static int eliteCostQuantity(){
+        return premiumCostItemQuantity * ELITE_COST_MULT;
+    }
+
+    public static boolean isElite(){
+        ensureLoaded();
+        return elite;
+    }
+
+    public static boolean canAffordElite(){
+        ensureLoaded();
+        return premium && Dungeon.hero != null
+                && Dungeon.hero.belongings.count( premiumCostItem() ).compareTo( BigInteger.valueOf( eliteCostQuantity() ) ) >= 0;
+    }
+
+    public static boolean purchaseElite(){
+        ensureLoaded();
+        if (elite) return true;
+        if (!canAffordElite()) return false;
+        Dungeon.hero.belongings.removeItem( premiumCostItem(), BigInteger.valueOf( eliteCostQuantity() ) );
+        elite = true;
+        saveGlobal();
+        return true;
+    }
+
+    public static boolean isEliteClaimed( int tier ){
+        ensureLoaded();
+        if (tier == REPEATABLE_TIER) return eliteRepeatableClaimed >= repeatableTiersUnlocked();
+        return eliteClaimedTiers.contains( tier );
+    }
+
+    public static boolean isEliteClaimable( int tier ){
+        ensureLoaded();
+        return elite && BattlePassTiers.hasEliteReward( tier ) && isUnlocked( tier ) && !isEliteClaimed( tier );
+    }
+
+    public static Item claimElite( int tier ){
+        ensureLoaded();
+        if (!isEliteClaimable( tier )) return null;
+
+        Item reward = BattlePassTiers.eliteRewardFor( tier );
+        if (tier == REPEATABLE_TIER) eliteRepeatableClaimed++;
+        else eliteClaimedTiers.add( tier );
+
+        if (reward instanceof Gold){
+            Dungeon.gold = Dungeon.gold.add( reward.quantity() );
+        } else if (reward != null){
+            if (!reward.isIdentified()) reward.identify();
+            BattlePassCurrencies.deliver( reward );
+        }
+        saveGlobal();
+        return reward;
+    }
+
+    public static void unlockElite(){
+        if (!isPremium()){
+            ShatteredPixelDungeon.scene().addToFront( new WndMessage( Messages.get( BattlePassScene.class, "elite_need_premium" ) ) );
+            return;
+        }
+        if (isElite()){
+            ShatteredPixelDungeon.scene().addToFront( new WndMessage( Messages.get( BattlePassScene.class, "elite_already_unlocked" ) ) );
+            return;
+        }
+        Class<? extends Item> costItem = premiumCostItem();
+        int qty = eliteCostQuantity();
+        if (!canAffordElite()){
+            ShatteredPixelDungeon.scene().addToFront( new WndMessage(
+                    Messages.get( BattlePassScene.class, "elite_cant_afford", qty, Messages.get( costItem, "name" ) ) ) );
+            return;
+        }
+        Item costIcon;
+        try {
+            costIcon = costItem.newInstance();
+        } catch (Exception e){
+            costIcon = new Gold( BigInteger.valueOf( qty ) );
+        }
+        ItemSprite icon = new ItemSprite();
+        icon.view( costIcon );
+        ShatteredPixelDungeon.scene().addToFront( new WndOptions(
+                icon,
+                Messages.get( BattlePassScene.class, "elite_confirm_title" ),
+                Messages.get( BattlePassScene.class, "elite_confirm_body", qty, Messages.get( costItem, "name" ) ),
+                Messages.get( BattlePassScene.class, "premium_confirm_yes" ),
+                Messages.get( BattlePassScene.class, "premium_confirm_no" ) ){
+            @Override
+            protected void onSelect( int index ){
+                if (index == 0 && BattlePass.purchaseElite()){
+                    GLog.p( Messages.get( BattlePassScene.class, "elite_unlocked" ) );
+                    BattlePassScene.seeCurrentMonth();
+                }
+            }
+        } );
+    }
+
+    public static void unlockBoost(){
+        if (!canAffordBoost()){
+            ShatteredPixelDungeon.scene().addToFront( new WndMessage(
+                    Messages.get( BattlePassScene.class, "boost_cant_afford", BOOST_COST_ENERGY ) ) );
+            return;
+        }
+        ShatteredPixelDungeon.scene().addToFront( new WndOptions(
+                new ItemSprite(),
+                Messages.get( BattlePassScene.class, "boost_confirm_title" ),
+                Messages.get( BattlePassScene.class, "boost_confirm_body", BOOST_COST_ENERGY, Math.round( (BOOST_MULT - 1f) * 100f ), BOOST_DURATION_MS / 3600000L ),
+                Messages.get( BattlePassScene.class, "premium_confirm_yes" ),
+                Messages.get( BattlePassScene.class, "premium_confirm_no" ) ){
+            @Override
+            protected void onSelect( int index ){
+                if (index == 0 && BattlePass.buyBoost()){
+                    GLog.p( Messages.get( BattlePassScene.class, "boost_bought" ) );
+                    BattlePassScene.seeCurrentMonth();
+                }
+            }
+        } );
+    }
     public static int premiumCostItemQuantity = 300;
     private static final Class<? extends Item>[] PREMIUM_COST_POOL = new Class[] {
             Raritize.class, ScrollOfUpgrade.class, GalacticInfusion.class,
@@ -660,6 +821,7 @@ public class BattlePass {
     public static float xpMultiplier(){
         float m = 1f + catchUpBonus();
         if (boostActive()) m *= BOOST_MULT;
+        if (elite) m *= 1f + ELITE_XP_BONUS;
         return m;
     }
 
@@ -684,20 +846,20 @@ public class BattlePass {
 
         int deltaDepth = Statistics.deepestFloor - lastDeepestFloor;
         if (deltaDepth > 0){
-            base += (long) deltaDepth * XP_PER_DEPTH;
+            base += Math.round( deltaDepth * XP_PER_DEPTH * (theme() == Theme.DEPTHS ? 1.5f : 1f) );
             lastDeepestFloor = Statistics.deepestFloor;
         }
 
         int deltaKills = Statistics.enemiesSlain - lastEnemiesSlain;
         if (deltaKills > 0){
-            base += (long) deltaKills * XP_PER_KILL;
+            base += Math.round( deltaKills * XP_PER_KILL * (theme() == Theme.CARNAGE ? 1.5f : 1f) );
             lastEnemiesSlain = Statistics.enemiesSlain;
         }
 
         BigInteger units = Statistics.goldCollected.subtract( lastGoldCollected ).divide( BigInteger.valueOf( GOLD_PER_XP ) );
         if (units.signum() > 0){
             lastGoldCollected = lastGoldCollected.add( units.multiply( BigInteger.valueOf( GOLD_PER_XP ) ) );
-            long room = GOLD_XP_RUN_CAP - runGoldXP;
+            long room = GOLD_XP_RUN_CAP * (theme() == Theme.FORTUNE ? 3 : 1) - runGoldXP;
             if (room > 0){
                 long add = Big.toLong( units.min( BigInteger.valueOf( room ) ) );
                 base += add;
@@ -972,6 +1134,11 @@ public class BattlePass {
             Bundle bundle = new Bundle();
             bundle.put( TOTAL_XP, totalXP );
             bundle.put( BOOST_UNTIL, boostUntil );
+            bundle.put( "battlepass_elite", elite );
+            bundle.put( "battlepass_elite_repeated", eliteRepeatableClaimed );
+            int[] eliteArr = new int[eliteClaimedTiers.size()];
+            for (int i = 0; i < eliteArr.length; i++) eliteArr[i] = eliteClaimedTiers.get( i );
+            bundle.put( "battlepass_elite_claimed", eliteArr );
             bundle.put( PREMIUM_REPEATED, premiumRepeatableTiersClaimed );
             lastSaveTime = System.currentTimeMillis();
             int[] claimedArr = new int[claimedTiers.size()];
@@ -1016,6 +1183,12 @@ public class BattlePass {
             Bundle bundle = FileUtils.bundleFromFile( FILE );
             totalXP = bundle.contains( TOTAL_XP ) ? bundle.getLong( TOTAL_XP ) : 0;
             boostUntil = bundle.contains( BOOST_UNTIL ) ? bundle.getLong( BOOST_UNTIL ) : 0;
+            elite = bundle.contains( "battlepass_elite" ) && bundle.getBoolean( "battlepass_elite" );
+            eliteRepeatableClaimed = bundle.contains( "battlepass_elite_repeated" ) ? bundle.getInt( "battlepass_elite_repeated" ) : 0;
+            eliteClaimedTiers = new ArrayList<>();
+            if (bundle.contains( "battlepass_elite_claimed" )){
+                for (int t : bundle.getIntArray( "battlepass_elite_claimed" )) eliteClaimedTiers.add( t );
+            }
             premiumRepeatableTiersClaimed = bundle.contains( PREMIUM_REPEATED ) ? bundle.getInt( PREMIUM_REPEATED ) : 0;
             claimedTiers = new ArrayList<>();
             if (bundle.contains( CLAIMED )){

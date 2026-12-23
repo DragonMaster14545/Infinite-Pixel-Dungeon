@@ -884,6 +884,7 @@ public abstract class Mob extends Char {
 				RarityAscension.onKill();
 				Tasks.onEnemySlain();
 				SeasonalTasks.onEnemySlain();
+				if (Char.hasProp(this, Property.BOSS)) SeasonalTasks.onBossSlain();
 				Badges.validateMonstersSlain();
 				Statistics.qualifiedForNoKilling = false;
 				Bestiary.setSeen(getClass());

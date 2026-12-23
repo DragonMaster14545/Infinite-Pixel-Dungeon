@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.BattlePass;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
@@ -717,6 +718,7 @@ public abstract class Wand extends Item {
 				if (curWand.tryToZap(curUser, target)) {
 
 					Tasks.onWandUsed();
+					BattlePass.onWandUsed();
 					curUser.busy();
 
 					//backup barrier logic

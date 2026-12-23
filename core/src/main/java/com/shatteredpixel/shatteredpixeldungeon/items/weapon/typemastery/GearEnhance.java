@@ -1,5 +1,11 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery;
 
+import com.shatteredpixel.shatteredpixeldungeon.BattlePass;
+import com.watabou.utils.Random;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -20,6 +26,9 @@ public class GearEnhance {
 	public static final String[] WAND_IDS = { "dmg", "cap", "xp", "upg" };
 	public static final String[] RING_IDS = { "pow", "xp", "upg" };
 	public static final String[] ARTIFACT_IDS = { "cap", "xp", "upg" };
+	public static final String[] CONSUMABLE_IDS = { "save", "xp" };
+	public static final String[] FOOD_IDS = { "save", "xp", "meal" };
+	public static final String[] BOMB_IDS = { "save", "xp", "boom" };
 
 	private static final HashMap<String, Integer> MAX = new HashMap<>();
 	private static final HashMap<String, Long> BASE = new HashMap<>();
@@ -35,6 +44,9 @@ public class GearEnhance {
 		MAX.put( "pow", 10 ); BASE.put( "pow", 20L );
 		MAX.put( "xp", 10 ); BASE.put( "xp", 25L );
 		MAX.put( "upg", 0 ); BASE.put( "upg", 40L );
+		MAX.put( "save", 10 ); BASE.put( "save", 15L );
+		MAX.put( "meal", 10 ); BASE.put( "meal", 18L );
+		MAX.put( "boom", 20 ); BASE.put( "boom", 12L );
 	}
 
 	private static HashMap<String, HashMap<String, Integer>> levels = new HashMap<>();
@@ -81,6 +93,10 @@ public class GearEnhance {
 			case WAND: return WAND_IDS;
 			case RING: return RING_IDS;
 			case ARTIFACT: return ARTIFACT_IDS;
+			case CONSUMABLE:
+				if (Food.class.isAssignableFrom( cls )) return FOOD_IDS;
+				if (Bomb.class.isAssignableFrom( cls )) return BOMB_IDS;
+				return CONSUMABLE_IDS;
 			default: return new String[0];
 		}
 	}
@@ -137,6 +153,34 @@ public class GearEnhance {
 		map( cls.getName() ).put( id, level( cls, id ) + 1 );
 		if (copy != null) copy.upgrade();
 		return OK;
+	}
+
+	public static boolean consumed( Item item, BigInteger before, Hero hero ) {
+		return !hero.belongings.backpack.contains( item ) || item.quantity().compareTo( before ) < 0;
+	}
+
+	public static void consumableUsed( Item item, Hero hero ) {
+		Class<?> cls = item.getClass();
+		if (hero == null || TypeMastery.category( cls ) != TypeMastery.Cat.CONSUMABLE) return;
+		TypeMastery.addKill( cls, 1 + killXpBonus( cls ) );
+		BattlePass.onConsumableUsed( item );
+		int save = level( cls, "save" );
+		if (save > 0 && Random.Float() * 100f < 3f * save) {
+			Item copy = item.duplicate();
+			if (copy == null) return;
+			copy.quantity( BigInteger.ONE );
+			if (!copy.collect( hero.belongings.backpack )) Dungeon.level.drop( copy, hero.pos ).sprite.drop();
+			GLog.p( Messages.get( GearEnhance.class, "saved", item.name() ) );
+		}
+	}
+
+	public static float foodMult( Item item ) {
+		return 1f + 0.05f * level( item.getClass(), "meal" );
+	}
+
+	public static BigInteger bombDamage( Item bomb, BigInteger dmg ) {
+		int l = level( bomb.getClass(), "boom" );
+		return l == 0 ? dmg : dmg.add( pct( dmg, 0.05d * l ) );
 	}
 
 	public static long killXpBonus( Class<?> cls ) {

@@ -57,11 +57,15 @@ public class BattlePassScene extends PixelScene {
     private static final int MARGIN     = BattlePassUI.MARGIN;
     private static final int BTN_H      = 18;
     private static final int BTN_GAP    = 3;
-    private static final int FOOTER_H   = BTN_H * 4 + BTN_GAP * 5;
+    private static final int FOOTER_H   = BTN_H * 5 + BTN_GAP * 6;
     private static final int BADGE_W    = 30;
     private static final int CAPTION_H  = 14;
 
     private static String pendingViewMonth = null;
+    private static boolean showElite = false;
+    private RenderedTextBlock themeLine;
+    private RenderedTextBlock multLine;
+    private StyledButton btnTrack;
 
     public static void seeMonth(String monthKey) {
         pendingViewMonth = monthKey;
@@ -159,7 +163,25 @@ public class BattlePassScene extends PixelScene {
         updateHeader();
         bonusLine.setPos( (w - bonusLine.width()) / 2f, y );
         align( bonusLine );
-        y = bonusLine.bottom() + 6;
+        y = bonusLine.bottom() + 3;
+
+        if (live) {
+            themeLine = renderTextBlock( "", 7 );
+            themeLine.hardlight( BattlePassUI.CYAN );
+            add( themeLine );
+            multLine = renderTextBlock( "", 7 );
+            multLine.hardlight( BattlePassUI.GREEN );
+            add( multLine );
+            updateInfoLines();
+            themeLine.setPos( (w - themeLine.width()) / 2f, y );
+            align( themeLine );
+            y = themeLine.bottom() + 1;
+            multLine.setPos( (w - multLine.width()) / 2f, y );
+            align( multLine );
+            y = multLine.bottom() + 5;
+        } else {
+            y += 3;
+        }
 
         Component content = new Component();
 
@@ -203,6 +225,7 @@ public class BattlePassScene extends PixelScene {
         float row2Y = row1Y + BTN_H + BTN_GAP;
         float row3Y = row2Y + BTN_H + BTN_GAP;
         float row4Y = row3Y + BTN_H + BTN_GAP;
+        float row5Y = row4Y + BTN_H + BTN_GAP;
         float rightX = MARGIN + btnW + BTN_GAP;
 
         StyledButton btnBack = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( this, "back" ), 8 ){
@@ -267,10 +290,55 @@ public class BattlePassScene extends PixelScene {
                     BattlePass.unlockPremium();
                 }
             };
-            btnPremium.setRect( MARGIN, row3Y, inner, BTN_H );
+            btnPremium.setRect( MARGIN, row3Y, btnW, BTN_H );
             add( btnPremium );
 
-            btnBack.setRect( MARGIN, row4Y, btnW, BTN_H );
+            String eliteLabel;
+            if (BattlePass.isElite()) {
+                eliteLabel = Messages.get( this, "elite_owned" );
+            } else if (!BattlePass.isPremium()) {
+                eliteLabel = Messages.get( this, "buy_elite_locked" );
+            } else {
+                try {
+                    Item sample = BattlePass.premiumCostItem().newInstance();
+                    eliteLabel = Messages.get( this, "buy_elite", BattlePass.eliteCostQuantity(), sample.name() );
+                } catch (Exception e) {
+                    eliteLabel = Messages.get( this, "buy_elite_locked" );
+                }
+            }
+            StyledButton btnElite = new StyledButton( Chrome.Type.GREY_BUTTON_TR, eliteLabel, 8 ){
+                @Override
+                public void onClick(){
+                    BattlePass.unlockElite();
+                }
+            };
+            btnElite.setRect( rightX, row3Y, btnW, BTN_H );
+            add( btnElite );
+
+            String boostLabel = BattlePass.boostActive()
+                    ? Messages.get( this, "boost_active", BattlePass.boostRemainingMs() / 3600000L, (BattlePass.boostRemainingMs() / 60000L) % 60L )
+                    : Messages.get( this, "buy_boost", BattlePass.BOOST_COST_ENERGY );
+            StyledButton btnBoost = new StyledButton( Chrome.Type.GREY_BUTTON_TR, boostLabel, 8 ){
+                @Override
+                public void onClick(){
+                    BattlePass.unlockBoost();
+                }
+            };
+            btnBoost.setRect( MARGIN, row4Y, btnW, BTN_H );
+            add( btnBoost );
+
+            btnTrack = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( this, showElite ? "track_elite" : "track_premium" ), 8 ){
+                @Override
+                public void onClick(){
+                    showElite = !showElite;
+                    btnTrack.text( Messages.get( BattlePassScene.this, showElite ? "track_elite" : "track_premium" ) );
+                    refresh();
+                }
+            };
+            btnTrack.setRect( rightX, row4Y, btnW, BTN_H );
+            add( btnTrack );
+
+            btnBack.setRect( MARGIN, row5Y, btnW, BTN_H );
             add( btnBack );
 
             StyledButton btnReset = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( this, "reset" ), 8 ){
@@ -279,7 +347,7 @@ public class BattlePassScene extends PixelScene {
                     resetPass();
                 }
             };
-            btnReset.setRect( rightX, row4Y, btnW, BTN_H );
+            btnReset.setRect( rightX, row5Y, btnW, BTN_H );
             btnReset.active = BattlePass.isBattlePassFinished();
             add( btnReset );
         } else {
@@ -291,6 +359,17 @@ public class BattlePassScene extends PixelScene {
 
         BattlePass.saveGlobal();
         fadeIn();
+    }
+
+    private void updateInfoLines(){
+        if (themeLine == null) return;
+        float w = Camera.main.width;
+        themeLine.text( Messages.get( this, "theme_line", BattlePass.themeName(), BattlePass.themeDesc() ) );
+        themeLine.setPos( (w - themeLine.width()) / 2f, themeLine.top() );
+        float catchUp = BattlePass.catchUpBonus();
+        multLine.text( Messages.get( this, "mult_line", Math.round( BattlePass.xpMultiplier() * 100f ), Math.round( catchUp * 100f ),
+                BattlePass.boostActive() ? 1 : 0, BattlePass.isElite() ? 1 : 0 ) );
+        multLine.setPos( (w - multLine.width()) / 2f, multLine.top() );
     }
 
     private void updateHeader(){
@@ -317,6 +396,7 @@ public class BattlePassScene extends PixelScene {
             row.layout();
         }
         updateHeader();
+        updateInfoLines();
     }
 
     @Override
@@ -327,6 +407,7 @@ public class BattlePassScene extends PixelScene {
             if (!t.equals( lastTime )) {
                 lastTime = t;
                 timeLine.text( Messages.get( this, "days_left", t ) );
+                updateInfoLines();
             }
         }
     }
@@ -351,6 +432,10 @@ public class BattlePassScene extends PixelScene {
                 BattlePass.claimPremium( tier );
                 count++;
             }
+            if (BattlePass.isEliteClaimable( tier )) {
+                BattlePass.claimElite( tier );
+                count++;
+            }
         }
         if (count == 0) {
             GLog.i( Messages.get( this, "nothing_to_claim" ) );
@@ -364,7 +449,7 @@ public class BattlePassScene extends PixelScene {
         if (viewMonthKey != null) return -1;
         for (int i = 0; i < rows.size(); i++) {
             int tier = i < totalTiers() ? i + 1 : BattlePass.REPEATABLE_TIER;
-            if (BattlePass.isClaimable( tier ) || BattlePass.isPremiumClaimable( tier )) return i;
+            if (BattlePass.isClaimable( tier ) || BattlePass.isPremiumClaimable( tier ) || BattlePass.isEliteClaimable( tier )) return i;
         }
         return -1;
     }
@@ -698,6 +783,15 @@ public class BattlePassScene extends PixelScene {
                 BattlePassScene.seeMonth( viewMonthKey );
                 return;
             }
+            if (showElite) {
+                if (!BattlePass.isEliteClaimable( tier )) return;
+                Item eliteBonus = BattlePass.claimElite( tier );
+                if (eliteBonus != null) {
+                    GLog.p( Messages.get( BattlePassScene.class, "claimed_item", eliteBonus.title() ) );
+                }
+                refresh();
+                return;
+            }
             if (!BattlePass.isPremiumClaimable( tier )) return;
             Item bonus = BattlePass.claimPremium( tier );
             if (bonus != null) {
@@ -776,15 +870,21 @@ public class BattlePassScene extends PixelScene {
             freeCard.show( reward, rewardExtras, unlocked, true, claimed, claimable );
 
             if (showPremium) {
-                Item premiumReward = viewRecord != null ? viewRecord.premiumRewardSnapshot.get( tier )
+                boolean eliteView = viewRecord == null && showElite;
+                Item premiumReward = eliteView ? BattlePassTiers.eliteRewardFor( tier )
+                        : viewRecord != null ? viewRecord.premiumRewardSnapshot.get( tier )
                         : repeat ? BattlePassTiers.premiumRepeatableRewardFor() : BattlePassTiers.premiumRewardFor( tier );
-                ArrayList<Item> premiumExtras = viewRecord != null
+                ArrayList<Item> premiumExtras = eliteView ? new ArrayList<Item>()
+                        : viewRecord != null
                         ? viewRecord.premiumRewardExtraSnapshot.containsKey( tier ) ? viewRecord.premiumRewardExtraSnapshot.get( tier ) : new ArrayList<Item>()
                         : BattlePassTiers.premiumRewardExtrasFor( tier );
-                boolean owned = viewRecord != null ? viewRecord.premium : BattlePass.isPremium();
+                boolean owned = eliteView ? BattlePass.isElite()
+                        : viewRecord != null ? viewRecord.premium : BattlePass.isPremium();
+                boolean trackClaimed = eliteView ? BattlePass.isEliteClaimed( tier ) : premiumClaimed( tier );
+                boolean trackClaimable = eliteView ? BattlePass.isEliteClaimable( tier ) : premiumClaimable( tier );
                 premiumCard.visible = true;
                 premiumCard.setRect( cardsX + freeW + gap, y + top + 3, freeW, bodyH - 6 );
-                premiumCard.show( premiumReward, premiumExtras, unlocked, owned, premiumClaimed( tier ) && owned, premiumClaimable( tier ) );
+                premiumCard.show( premiumReward, premiumExtras, unlocked, owned, trackClaimed && owned, trackClaimable );
             } else {
                 premiumCard.visible = false;
                 premiumCard.active = false;

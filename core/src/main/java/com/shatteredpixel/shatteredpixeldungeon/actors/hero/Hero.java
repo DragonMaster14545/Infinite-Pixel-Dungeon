@@ -1361,6 +1361,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 				
 				sprite.operate( dst );
 				Tasks.onChestOpened();
+				SeasonalTasks.onChestOpened();
 				
 			} else {
 				ready();

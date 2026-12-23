@@ -36,8 +36,11 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfEnchantment;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ConstellationInfusion;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.GalacticInfusion;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Raritize;
 import com.shatteredpixel.shatteredpixeldungeon.items.test_tubes.Tubes;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.BiggerGambleBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.WondrousResin;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLifesteal;
@@ -178,6 +181,47 @@ public class BattlePassTiers {
         setPremiumItem( 10, ScrollOfUpgrade.class, 10 );
         setPremiumItem( 75, WandOfLifesteal.class, 1 );
         setPremiumItem( 100, GoldenFishingRod.class, 1 );
+    }
+
+    private static final HashMap<Integer, CustomReward> eliteItems = new HashMap<>();
+
+    static {
+        eliteItems.put( 10, new CustomReward( ScrollOfUpgrade.class, 25 ) );
+        eliteItems.put( 20, new CustomReward( GalacticInfusion.class, 3 ) );
+        eliteItems.put( 30, new CustomReward( ConstellationInfusion.class, 3 ) );
+        eliteItems.put( 40, new CustomReward( BiggerGambleBag.class, 2 ) );
+        eliteItems.put( 50, new CustomReward( ScrollOfEnchantment.class, 5 ) );
+        eliteItems.put( 60, new CustomReward( Raritize.class, 10 ) );
+        eliteItems.put( 70, new CustomReward( PotionOfHealing.class, 20 ) );
+        eliteItems.put( 80, new CustomReward( ScrollOfUpgrade.class, 50 ) );
+        eliteItems.put( 90, new CustomReward( GalacticInfusion.class, 10 ) );
+        eliteItems.put( 100, new CustomReward( ConstellationInfusion.class, 10 ) );
+    }
+
+    public static boolean hasEliteReward( int tier ){
+        return tier >= 1 && tier <= BattlePass.TIER_XP.length + 1;
+    }
+
+    public static BigInteger eliteGoldFor( int tier ){
+        if (tier == BattlePass.REPEATABLE_TIER) return BigInteger.valueOf( 500L );
+        return BigInteger.valueOf( 100L + tier * 25L );
+    }
+
+    public static boolean eliteHasItem( int tier ){
+        return eliteItems.containsKey( tier );
+    }
+
+    public static Item eliteRewardFor( int tier ){
+        if (!hasEliteReward( tier )) return null;
+        CustomReward custom = eliteItems.get( tier );
+        if (custom == null) return new com.shatteredpixel.shatteredpixeldungeon.items.Gold( eliteGoldFor( tier ) );
+        try {
+            Item item = custom.itemClass.newInstance();
+            item.quantity( BigInteger.valueOf( custom.quantity ) );
+            return item;
+        } catch (Exception e){
+            return new com.shatteredpixel.shatteredpixeldungeon.items.Gold( eliteGoldFor( tier ) );
+        }
     }
 
     public static boolean isFeaturedPremiumReward( int tier ){

@@ -88,20 +88,15 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
 
         rows.clear();
         int y = 0;
-        if (SeasonalTasks.tasks.isEmpty()) {
+        if (SeasonalTasks.tasks.isEmpty() && SeasonalTasks.weeklyTasks.isEmpty()) {
             RenderedTextBlock empty = renderTextBlock( Messages.get( this, "empty" ), 9 );
             empty.maxWidth( (int) inner );
             empty.setPos( 0, 0 );
             content.add( empty );
             y = (int) empty.height();
         } else {
-            for (SeasonalTasks.Task task : SeasonalTasks.tasks) {
-                TaskRow row = new TaskRow( task );
-                row.setRect( 0, y, inner, ROW_HEIGHT );
-                content.add( row );
-                rows.add( row );
-                y += ROW_HEIGHT + ROW_GAP;
-            }
+            y = addSection( content, "section_season", SeasonalTasks.tasks, y, inner );
+            y = addSection( content, "section_weekly", SeasonalTasks.weeklyTasks, y, inner );
         }
         content.setSize( inner, Math.max( 0, y - ROW_GAP ) );
 
@@ -119,22 +114,57 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
         add( list );
         list.setRect( MARGIN, listTop, inner, h - listTop - FOOTER_H );
 
+        float btnW = (inner - 4) / 2f;
+        StyledButton btnClaimAll = new StyledButton( Chrome.Type.RED_BUTTON, Messages.get( this, "claim_all" ), 8 ){
+            @Override
+            public void onClick(){
+                int count = SeasonalTasks.claimAll();
+                if (count == 0) {
+                    GLog.i( Messages.get( BattlePassSeasonalTasksScene.class, "nothing_to_claim" ) );
+                } else {
+                    GLog.p( Messages.get( BattlePassSeasonalTasksScene.class, "claimed_all", count ) );
+                    refresh();
+                }
+            }
+        };
+        btnClaimAll.setRect( MARGIN, h - FOOTER_H + 6, btnW, BTN_H );
+        add( btnClaimAll );
+
         StyledButton btnBack = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( this, "back" ), 8 ){
             @Override
             public void onClick(){
                 onBackPressed();
             }
         };
-        btnBack.setRect( MARGIN, h - FOOTER_H + 6, inner, BTN_H );
+        btnBack.setRect( MARGIN + btnW + 4, h - FOOTER_H + 6, btnW, BTN_H );
         add( btnBack );
 
         fadeIn();
     }
 
+    private int addSection( Component content, String key, ArrayList<SeasonalTasks.Task> list, int y, float inner ){
+        if (list.isEmpty()) return y;
+        RenderedTextBlock header = renderTextBlock( Messages.get( this, key ), 8 );
+        header.hardlight( BattlePassUI.CYAN );
+        header.setPos( 0, y );
+        content.add( header );
+        y += (int) header.height() + 3;
+        for (SeasonalTasks.Task task : list) {
+            TaskRow row = new TaskRow( task );
+            row.setRect( 0, y, inner, ROW_HEIGHT );
+            content.add( row );
+            rows.add( row );
+            y += ROW_HEIGHT + ROW_GAP;
+        }
+        return y + 3;
+    }
+
     private void updateSummary(){
         int done = 0;
         for (SeasonalTasks.Task t : SeasonalTasks.tasks) if (t.claimed) done++;
-        summary.text( Messages.get( this, "summary", done, SeasonalTasks.tasks.size() ) );
+        int wdone = 0;
+        for (SeasonalTasks.Task t : SeasonalTasks.weeklyTasks) if (t.claimed) wdone++;
+        summary.text( Messages.get( this, "summary", done, SeasonalTasks.tasks.size(), wdone, SeasonalTasks.weeklyTasks.size(), SeasonalTasks.rerollsLeft ) );
     }
 
     @Override
@@ -157,6 +187,7 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
         private RenderedTextBlock status;
         private BattlePassUI.Bar bar;
         private StyledButton btnClaim;
+        private StyledButton btnReroll;
 
         TaskRow( SeasonalTasks.Task task ){
             super();
@@ -185,6 +216,17 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
                 }
             };
             add( btnClaim );
+
+            btnReroll = new StyledButton( Chrome.Type.GREY_BUTTON_TR, Messages.get( BattlePassSeasonalTasksScene.class, "reroll" ), 7 ){
+                @Override
+                public void onClick(){
+                    if (SeasonalTasks.reroll( task )) {
+                        GLog.p( Messages.get( BattlePassSeasonalTasksScene.class, "rerolled" ) );
+                        ShatteredPixelDungeon.switchNoFade( BattlePassSeasonalTasksScene.class );
+                    }
+                }
+            };
+            add( btnReroll );
         }
 
         private void claim(){
@@ -199,6 +241,12 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
                     && px >= btnClaim.left() && px <= btnClaim.right()
                     && py >= btnClaim.top() && py <= btnClaim.bottom()) {
                 claim();
+                return true;
+            }
+            if (btnReroll.visible && btnReroll.active
+                    && px >= btnReroll.left() && px <= btnReroll.right()
+                    && py >= btnReroll.top() && py <= btnReroll.bottom()) {
+                btnReroll.onClick();
                 return true;
             }
             return false;
@@ -219,8 +267,11 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
             panel.setRect( x, y, width, height );
 
             float btnW = 40;
+            boolean canReroll = SeasonalTasks.canReroll( task );
             btnClaim.visible = btnClaim.active = ready;
             btnClaim.setRect( x + width - btnW - 4, y + 4, btnW, height - 8 );
+            btnReroll.visible = btnReroll.active = canReroll;
+            btnReroll.setRect( x + width - btnW - 4, y + height - 17, btnW, 13 );
 
             String st = task.claimed
                     ? Messages.get( BattlePassSeasonalTasksScene.class, "claimed" )
@@ -233,12 +284,12 @@ public class BattlePassSeasonalTasksScene extends PixelScene {
             status.setPos( x + width - status.width() - 5, y + 4 );
 
             float textRight = (ready ? btnClaim.left() : (status.visible ? status.left() : x + width - 4)) - 4;
-            label.text( task.description() );
+            label.text( "[" + task.tierLabel() + "] " + task.description() + "\n" + Messages.get( BattlePassSeasonalTasksScene.class, "reward", task.xpReward(), task.goldReward() ) );
             label.hardlight( task.claimed ? 0x888888 : BattlePassUI.GREY );
             label.maxWidth( (int) Math.max( 20, textRight - (x + 5) ) );
             label.setPos( x + 5, y + 4 );
 
-            float barW = (ready ? btnClaim.left() - 4 : x + width - 5) - (x + 5);
+            float barW = (ready ? btnClaim.left() - 4 : canReroll ? btnReroll.left() - 4 : x + width - 5) - (x + 5);
             bar.setRect( x + 5, y + height - 13, Math.max( 10, barW ), 9 );
             BigInteger target = task.target == null ? BigInteger.ONE : task.target;
             BigInteger prog = task.progress == null ? BigInteger.ZERO : task.progress;
