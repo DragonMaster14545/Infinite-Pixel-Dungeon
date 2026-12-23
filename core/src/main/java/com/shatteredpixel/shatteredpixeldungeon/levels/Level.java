@@ -233,6 +233,8 @@ public abstract class Level implements Bundlable {
 		//TODO maybe just make this part of RegularLevel?
 		if (!Dungeon.bossLevel() && Dungeon.branch == 0) {
 
+			Random.pushGenerator( Random.Long() );
+
 			for (int i = 0; i < Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.FOOD_COUNT); i++) addItemToSpawn(Generator.random(Generator.Category.FOOD));
 
 			if (Dungeon.posNeeded()) {
@@ -272,6 +274,10 @@ public abstract class Level implements Bundlable {
 				addItemToSpawn( new TrinketCatalyst());
 			}
 
+			Random.popGenerator();
+
+			Random.pushGenerator( Random.Long() );
+
 			if (Dungeon.depth > 1) {
 				//50% chance of getting a level feeling
 				//~7.15% chance for each feeling
@@ -310,6 +316,8 @@ public abstract class Level implements Bundlable {
 						}
 				}
 			}
+
+			Random.popGenerator();
 		}
 		
 		do {
@@ -377,7 +385,9 @@ public abstract class Level implements Bundlable {
 				mobs.remove( mob );
 			}
 		}
+		Random.pushGenerator( Dungeon.seedCurDepth() + 31L );
 		createMobs();
+		Random.popGenerator();
 		for (Mob monthlyMob : mobs.toArray(new Mob[0])) MonthlyRun.scale(monthlyMob);
 	}
 
