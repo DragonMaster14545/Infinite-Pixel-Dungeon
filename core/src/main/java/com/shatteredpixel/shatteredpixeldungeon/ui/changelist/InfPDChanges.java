@@ -89,6 +89,10 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(Icons.get(Icons.RANKINGS), "New Achievements System",
+                "We've added a new achievement system, to be incuded with the badge, tracks some of your statistics and can be leveled up to get titles."
+        ));
+
         changes.addButton(new ChangeButton(new Image(new RatSprite()), "Mob Adjustments",
                 "From now on, after cycle 0, the mobs will now evolve along with you:\n\n" +
                         "_-_ Stats of them now scales with our max HP, weapon damage rolls, armor, and 0.75x your best missile/damage wand (cached 10 turns).\n" +

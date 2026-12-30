@@ -130,6 +130,7 @@ public class WndJournal extends WndTabbed {
 	private GlobalNotesTab globalNotesTab;
 	private WikiTab wikiTab;
 	private WalletTab walletTab;
+	private AchievementsTab achievementsTab;
 	public static int last_index = 0;
     private static WndJournal INSTANCE = null;
 
@@ -184,6 +185,10 @@ public class WndJournal extends WndTabbed {
 		walletTab.closer = new Runnable() { public void run() { WndJournal.this.hide(); } };
 		add(walletTab);
 		walletTab.setRect(0, 0, width, height);
+
+		achievementsTab = new AchievementsTab();
+		add(achievementsTab);
+		achievementsTab.setRect(0, 0, width, height);
 
 		Tab[] tabs = {
 				new IconTab( Icons.JOURNAL.get() ) {
@@ -281,6 +286,18 @@ public class WndJournal extends WndTabbed {
 					protected String hoverText() {
 						return Messages.get(WndWallet.class, "title_tab");
 					}
+				},
+				new IconTab( Icons.get(Icons.RANKINGS) ) {
+					protected void select( boolean value ) {
+						super.select( value );
+						achievementsTab.active = achievementsTab.visible = value;
+						if (value) last_index = 8;
+					}
+
+					@Override
+					protected String hoverText() {
+						return Messages.get(AchievementsTab.class, "title");
+					}
 				}
 		};
 
@@ -324,6 +341,7 @@ public class WndJournal extends WndTabbed {
 		globalNotesTab.layout();
 		wikiTab.layout();
 		walletTab.layout();
+		achievementsTab.layout();
 	}
 
 	public static void refreshGlobalNotes(){

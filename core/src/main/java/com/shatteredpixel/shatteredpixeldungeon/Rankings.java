@@ -129,12 +129,14 @@ public enum Rankings {
         rec.weekly       = Dungeon.weekly;
 		rec.monthly		= Dungeon.monthly;
 		RunReward.onSubmit( win );
+		Achievements.onRunEnd( win, rec.score );
 
 		Badges.validateHighScore( rec.score );
 		
 		INSTANCE.saveGameData(rec);
 
 		rec.gameID = UUID.randomUUID().toString();
+		Achievements.onRecord( rec.gameID );
 
 		if (rec.daily){
 			if (Dungeon.dailyReplay){

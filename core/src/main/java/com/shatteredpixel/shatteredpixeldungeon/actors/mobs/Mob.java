@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Achievements;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.cycle.CycleHooks;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
@@ -916,6 +917,7 @@ public abstract class Mob extends Char {
 	public void die( Object cause ) {
 
 		Modifiers.onMobDeath(this, cause);
+		Achievements.onMobDied( this, cause );
 		CycleHooks.onDeath(this, cause);
 
 		if (cause == Chasm.class){

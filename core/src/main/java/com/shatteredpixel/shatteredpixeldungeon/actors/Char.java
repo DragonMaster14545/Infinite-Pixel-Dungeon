@@ -26,6 +26,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors;
 
 
 
+import com.shatteredpixel.shatteredpixeldungeon.Achievements;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConquestZone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DanceFloor;
@@ -523,6 +524,7 @@ public abstract class Char extends Actor {
 
 			enemy.damage( effectiveDamage, this );
 			Modifiers.afterHit(this, enemy, effectiveDamage);
+			Achievements.onHit( this, enemy, effectiveDamage );
 			CycleHooks.afterHit(this, enemy, effectiveDamage);
 
 			if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);

@@ -177,6 +177,7 @@ public class SeasonalTasks {
     }
 
     private static void progress( Type type, BigInteger amount ){
+        Achievements.onSeasonal( type, amount );
         for (int pass = 0; pass < 2; pass++){
             for (Task t : pass == 0 ? tasks : weeklyTasks){
                 if (t.type != type || t.completed) continue;
@@ -250,6 +251,7 @@ public class SeasonalTasks {
     }
 
     public static void onDepthReached( int depth ){
+        Achievements.onDepth( depth );
         BigInteger d = BigInteger.valueOf( depth );
         for (int pass = 0; pass < 2; pass++){
             for (Task t : pass == 0 ? tasks : weeklyTasks){

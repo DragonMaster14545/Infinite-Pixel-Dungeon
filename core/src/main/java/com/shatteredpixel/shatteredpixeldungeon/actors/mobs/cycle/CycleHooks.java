@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.cycle;
 
+import com.shatteredpixel.shatteredpixeldungeon.Achievements;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -177,6 +178,7 @@ public final class CycleHooks {
 		if (attacker == null || enemy == null || dealt.signum() <= 0) return;
 		boolean crit = Crit.lastWasCrit;
 		Crit.lastWasCrit = false;
+		if (crit && attacker instanceof Hero) Achievements.onCrit();
 		if (crit && enemy.sprite != null && enemy.isAlive()) {
 			enemy.sprite.showStatus( CharSprite.WARNING, Messages.get( Crit.class, "crit" ) );
 		}
@@ -189,6 +191,7 @@ public final class CycleHooks {
 			if (wep instanceof Rapier || wep instanceof Whip || wep instanceof Sai) chance += MobWeapon.DUELIST_DISARM;
 			if (chance > 0f && Random.Float() < chance) {
 				victim.disarm( MobWeapon.DISARM_TURNS );
+				Achievements.onDisarm();
 				if (enemy.sprite != null) enemy.sprite.showStatus( CharSprite.POSITIVE, Messages.get( CycleHooks.class, "disarmed" ) );
 			}
 		}

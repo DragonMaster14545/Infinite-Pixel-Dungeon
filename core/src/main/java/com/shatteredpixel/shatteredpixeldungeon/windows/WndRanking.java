@@ -160,7 +160,8 @@ public class WndRanking extends WndTabbed {
 			
 			IconTitle title = new IconTitle();
 			title.icon( HeroSprite.avatar( record.heroClass, record.armorTier ) );
-			title.label( Messages.get(this, "title", record.herolevel, heroClass ).toUpperCase( Locale.ENGLISH ) );
+			String rankingTitle = com.shatteredpixel.shatteredpixeldungeon.Achievements.recordTitle( record.gameID );
+			title.label( Messages.get(this, "title", record.herolevel, heroClass ).toUpperCase( Locale.ENGLISH ) + ( rankingTitle == null ? "" : "\n" + rankingTitle.toUpperCase( Locale.ENGLISH ) ) );
 			title.color(Window.TITLE_COLOR);
 			title.setRect( 0, 0, WIDTH, 0 );
 			add( title );

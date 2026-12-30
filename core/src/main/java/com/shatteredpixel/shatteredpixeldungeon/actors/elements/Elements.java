@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.elements;
 
+import com.shatteredpixel.shatteredpixeldungeon.Achievements;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -291,6 +292,7 @@ public final class Elements {
 	}
 
 	private static void reactionEffect( Char attacker, Char target, int a, int b, int type, BigInteger dmg, int power ) {
+		if (attacker instanceof Hero) Achievements.onReaction();
 		switch (type) {
 			case BURST:
 				target.damage( dmg, new ElementSource( a ) );

@@ -26,6 +26,8 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 
 import java.math.BigInteger;
+
+import com.shatteredpixel.shatteredpixeldungeon.Achievements;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
@@ -163,6 +165,8 @@ public class WndHero extends WndTabbed {
 			else
 				titleText = (hero.name() + "\n" + Messages.get(this, "title", hero.lvl, hero.className())).toUpperCase(Locale.ENGLISH);
 			if (levelFix != null) titleText = titleText.replace( Integer.toString( Integer.MAX_VALUE ), levelFix.toUpperCase( Locale.ENGLISH ) );
+			String achievementTitle = Achievements.equippedTitle();
+			if (achievementTitle != null) titleText = titleText + "\n" + achievementTitle.toUpperCase( Locale.ENGLISH );
 			title.label( titleText );
 			title.color(Window.TITLE_COLOR);
 			title.setRect( 0, 0, bx - 2, 0 );
