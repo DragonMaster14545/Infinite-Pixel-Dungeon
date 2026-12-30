@@ -3,6 +3,9 @@ package com.shatteredpixel.shatteredpixeldungeon.currency;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndStocks;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.FileUtils;
 import com.watabou.utils.Random;
@@ -12,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -20,15 +24,23 @@ public class StockMarket {
 	public static final double[] BASE_RUN = { 20, 50, 120, 300, 800 };
 	public static final double[] BASE_PERM = { 4, 12, 30, 90, 250 };
 	public static final double[] VOLATILITY = { 0.05, 0.08, 0.12, 0.18, 0.28 };
-	public static final double[] DIVIDEND_PER_DAY = { 0.004, 0.006, 0.009, 0.013, 0.02 };
+	public static final double[] MONTHLY_RATE = { 0.02, 0.035, 0.05, 0.065, 0.08 };
+	public static final int DAYS_PER_MONTH = 30;
+	public static final int DIVIDEND_FULL_SHARES = 100;
+	public static final double[] DIVIDEND_TIER_END = { 1, 4, 16 };
+	public static final double[] DIVIDEND_TIER_RATE = { 1.0, 0.5, 0.2, 0.05 };
+	public static final long LOCK_MIN_PERM = 3 * 24 * 60;
+	public static final long LOCK_MIN_RUN = 30;
+	public static final int SLIP_PER_MILLE = 1;
+	public static final int SLIP_FLOOR_PER_MILLE = 50;
 	public static final int[] TIER_COLOR = { 0xB8B8B8, 0x4FD04F, 0x4F8FFF, 0xB04FFF, 0xFFA500 };
 	public static final String[] COMPANY_TYPE = { "Holdings", "Corp", "Group", "Industries", "Trust", "Capital", "Works", "Ventures" };
 
-	public static final int BASE_FEE_BP = 300;
-	public static final int MIN_FEE_BP = 50;
-	public static final double IMPACT_PER_SHARE = 0.01;
-	public static final double IMPACT_MAX_TRADE = 0.35;
-	public static final double IMPACT_HALF_LIFE_MIN = 30;
+	public static final int BASE_FEE_BP = 500;
+	public static final int MIN_FEE_BP = 200;
+	public static final double IMPACT_PER_SHARE = 0.004;
+	public static final double IMPACT_MAX_TRADE = 0.6;
+	public static final double IMPACT_HALF_LIFE_MIN = 120;
 	public static final double MIN_FACTOR = 0.3;
 	public static final double MAX_FACTOR = 4.0;
 	public static final int SLOT_MIN = 180;
@@ -52,11 +64,17 @@ public class StockMarket {
 		public long seed;
 	}
 
+	public static class Lot {
+		public BigInteger qty;
+		public long stamp;
+	}
+
 	public static class Holding {
 		public BigInteger shares = BigInteger.ZERO;
 		public BigInteger cost = BigInteger.ZERO;
 		public BigDecimal accrued = BigDecimal.ZERO;
 		public long stamp = 0;
+		public ArrayList<Lot> lots = new ArrayList<>();
 	}
 
 	public static class Impact {
@@ -76,6 +94,20 @@ public class StockMarket {
 		z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
 		z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
 		return z ^ (z >>> 31);
+	}
+
+	public static long monthKey( long millis ) {
+		Calendar c = Calendar.getInstance();
+		c.setTimeInMillis( millis );
+		return c.get( java.util.Calendar.YEAR ) * 12L + c.get( java.util.Calendar.MONTH ) + 1;
+	}
+
+	public static long monthEndMillis( long key ) {
+		long index = key - 1;
+		Calendar c = Calendar.getInstance();
+		c.clear();
+		c.set( (int) ( ( index + 1 ) / 12 ), (int) ( ( index + 1 ) % 12 ), 1, 0, 0, 0 );
+		return c.getTimeInMillis();
 	}
 
 	public static double nowMin() {
@@ -100,6 +132,8 @@ public class StockMarket {
 		private String signature = null;
 		private long permSeed = 0;
 		private boolean permLoaded = false;
+		private long month = 0;
+		private boolean settling = false;
 
 		Market( boolean permanent ) {
 			this.permanent = permanent;
@@ -110,6 +144,70 @@ public class StockMarket {
 		}
 
 		public ArrayList<Company> companies() {
+			checkMonth();
+			return buildCompanies();
+		}
+
+		public long month() {
+			return month;
+		}
+
+		private void checkMonth() {
+			if (settling) return;
+			if (permanent) loadPerm();
+			long now = monthKey( System.currentTimeMillis() );
+			if (month == 0) {
+				month = now;
+				return;
+			}
+			if (now <= month) return;
+			settling = true;
+			try {
+				settleMonth( now );
+			} finally {
+				settling = false;
+			}
+		}
+
+		private void settleMonth( long newMonth ) {
+			long endMs = monthEndMillis( month );
+			double endMin = endMs / 60000.0;
+			ArrayList<Company> list = buildCompanies();
+			ArrayList<Object[]> paid = new ArrayList<>();
+			for (Company c : list) {
+				Holding h = holdings.get( c.id );
+				if (h == null) continue;
+				BigDecimal div = pendingAt( c, Math.min( endMs, System.currentTimeMillis() ) );
+				BigInteger pay = div.setScale( 0, RoundingMode.DOWN ).toBigInteger();
+				if (h.shares.signum() > 0) {
+					BigInteger close = closePrice( c, endMin );
+					BigInteger gross = close.multiply( h.shares );
+					pay = pay.add( gross.multiply( BigInteger.valueOf( 10000 - feeBp() ) ).divide( BigInteger.valueOf( 10000 ) ) );
+				}
+				if (pay.signum() > 0) {
+					Currencies.add( c.currency, pay );
+					paid.add( new Object[] { c.name, pay, Currencies.displayName( c.currency ) } );
+				}
+			}
+			holdings.clear();
+			impacts.clear();
+			companies.clear();
+			signature = null;
+			month = newMonth;
+			persist();
+			for (Object[] p : paid) {
+				GLog.p( Messages.get( WndStocks.class, "expired", p[0], Big.fmt( (BigInteger) p[1] ), p[2] ) );
+			}
+		}
+
+		private BigInteger closePrice( Company c, double tMin ) {
+			double f = Math.max( MIN_FACTOR, Math.min( MAX_FACTOR, trend( c, tMin ) * eventFactor( c, tMin ) ) );
+			BigInteger v = basePrice( c ).multiply( BigDecimal.valueOf( f ) ).setScale( 0, RoundingMode.HALF_UP ).toBigInteger();
+			return v.signum() <= 0 ? BigInteger.ONE : v;
+		}
+
+		private ArrayList<Company> buildCompanies() {
+			if (month == 0) month = monthKey( System.currentTimeMillis() );
 			if (permanent) {
 				loadPerm();
 				if (companies.isEmpty()) {
@@ -118,7 +216,7 @@ public class StockMarket {
 						c.id = "perm_" + t;
 						c.tier = t;
 						c.currency = Currencies.RUBY;
-						c.seed = mix( permSeed + t * 7919L );
+						c.seed = mix( permSeed + t * 7919L + month * 104729L );
 						c.name = companyName( c );
 						companies.add( c );
 					}
@@ -132,7 +230,7 @@ public class StockMarket {
 				CurrencyDef def = Currencies.def( id );
 				if (def != null && !def.permanent && !Currencies.isBuiltin( id )) ids.add( id );
 			}
-			String sig = Dungeon.seed + "|" + String.join( ",", ids );
+			String sig = Dungeon.seed + "|" + month + "|" + String.join( ",", ids );
 			if (!sig.equals( signature )) {
 				signature = sig;
 				companies.clear();
@@ -141,7 +239,7 @@ public class StockMarket {
 					c.id = id;
 					c.tier = Math.max( 0, Math.min( 4, RunReward.tierOf( id ) ) );
 					c.currency = id;
-					c.seed = mix( Dungeon.seed * 31L + id.hashCode() );
+					c.seed = mix( Dungeon.seed * 31L + id.hashCode() + month * 104729L );
 					c.name = companyName( c );
 					companies.add( c );
 				}
@@ -162,6 +260,7 @@ public class StockMarket {
 		}
 
 		public Holding holding( Company c ) {
+			checkMonth();
 			Holding h = holdings.get( c.id );
 			if (h == null) {
 				h = new Holding();
@@ -280,7 +379,27 @@ public class StockMarket {
 		}
 
 		public double dividendRate( Company c ) {
-			return DIVIDEND_PER_DAY[c.tier] * (1 + PERK_DIVIDEND[perkLevel( 0 )]);
+			return MONTHLY_RATE[c.tier] / DAYS_PER_MONTH * (1 + PERK_DIVIDEND[perkLevel( 0 )]);
+		}
+
+		public double monthlyRate( Company c ) {
+			return dividendRate( c ) * DAYS_PER_MONTH;
+		}
+
+		private BigDecimal effectiveCost( Company c, BigInteger cost ) {
+			BigDecimal unit = basePrice( c ).multiply( BigDecimal.valueOf( DIVIDEND_FULL_SHARES ) );
+			BigDecimal left = new BigDecimal( cost );
+			BigDecimal total = BigDecimal.ZERO;
+			BigDecimal start = BigDecimal.ZERO;
+			for (int i = 0; i <= DIVIDEND_TIER_END.length; i++) {
+				BigDecimal end = i < DIVIDEND_TIER_END.length ? unit.multiply( BigDecimal.valueOf( DIVIDEND_TIER_END[i] ) ) : null;
+				BigDecimal span = end == null ? left.subtract( start ) : left.min( end ).subtract( start );
+				if (span.signum() <= 0) break;
+				total = total.add( span.multiply( BigDecimal.valueOf( DIVIDEND_TIER_RATE[i] ) ) );
+				if (end == null) break;
+				start = end;
+			}
+			return total;
 		}
 
 		public int capDays() {
@@ -292,11 +411,14 @@ public class StockMarket {
 		}
 
 		public BigDecimal pending( Company c ) {
+			return pendingAt( c, System.currentTimeMillis() );
+		}
+
+		private BigDecimal pendingAt( Company c, long nowMs ) {
 			Holding h = holding( c );
 			if (h.shares.signum() <= 0) return h.accrued;
-			double days = Math.max( 0, Math.min( capDays(), (System.currentTimeMillis() - h.stamp) / 86400000.0 ) );
-			BigDecimal add = new BigDecimal( h.shares.multiply( price( c ) ) )
-					.multiply( BigDecimal.valueOf( dividendRate( c ) * days ) );
+			double days = Math.max( 0, Math.min( capDays(), (nowMs - h.stamp) / 86400000.0 ) );
+			BigDecimal add = effectiveCost( c, h.cost ).multiply( BigDecimal.valueOf( dividendRate( c ) * days ) );
 			return h.accrued.add( add );
 		}
 
@@ -330,7 +452,7 @@ public class StockMarket {
 		}
 
 		private void bump( Company c, double direction, BigInteger qty ) {
-			double q = Math.min( IMPACT_MAX_TRADE, qty.min( BigInteger.valueOf( 1000 ) ).doubleValue() * IMPACT_PER_SHARE );
+			double q = Math.min( IMPACT_MAX_TRADE, qty.min( BigInteger.valueOf( 100000 ) ).doubleValue() * IMPACT_PER_SHARE );
 			q *= PERK_IMPACT[perkLevel( 2 )];
 			Impact i = impacts.get( c.id );
 			if (i == null) {
@@ -343,17 +465,61 @@ public class StockMarket {
 			i.stamp = System.currentTimeMillis();
 		}
 
+		private static final BigInteger THOUSAND = BigInteger.valueOf( 1000 );
+
 		public BigInteger buyCost( Company c, BigInteger qty ) {
-			return price( c ).multiply( qty );
+			BigInteger factor = THOUSAND.add( qty.multiply( BigInteger.valueOf( SLIP_PER_MILLE ) ) );
+			return price( c ).multiply( qty ).multiply( factor ).add( BigInteger.valueOf( 999 ) ).divide( THOUSAND );
 		}
 
 		public BigInteger sellPayout( Company c, BigInteger qty ) {
-			return price( c ).multiply( qty ).multiply( BigInteger.valueOf( 10000 - feeBp() ) ).divide( BigInteger.valueOf( 10000 ) );
+			BigInteger factor = THOUSAND.subtract( qty.multiply( BigInteger.valueOf( SLIP_PER_MILLE ) ) ).max( BigInteger.valueOf( SLIP_FLOOR_PER_MILLE ) );
+			return price( c ).multiply( qty ).multiply( factor ).divide( THOUSAND )
+					.multiply( BigInteger.valueOf( 10000 - feeBp() ) ).divide( BigInteger.valueOf( 10000 ) );
 		}
 
 		public BigInteger maxBuy( Company c ) {
-			BigInteger p = price( c );
-			return Currencies.get( c.currency ).divide( p );
+			BigInteger money = Currencies.get( c.currency );
+			BigInteger lo = BigInteger.ZERO;
+			BigInteger hi = money.divide( price( c ) );
+			while (lo.compareTo( hi ) < 0) {
+				BigInteger mid = lo.add( hi ).add( BigInteger.ONE ).shiftRight( 1 );
+				if (buyCost( c, mid ).compareTo( money ) <= 0) lo = mid;
+				else hi = mid.subtract( BigInteger.ONE );
+			}
+			return lo;
+		}
+
+		public long lockMillis() {
+			return ( permanent ? LOCK_MIN_PERM : LOCK_MIN_RUN ) * 60000L;
+		}
+
+		private void prune( Holding h ) {
+			long now = System.currentTimeMillis();
+			long lock = lockMillis();
+			for (int i = h.lots.size() - 1; i >= 0; i--) {
+				if (h.lots.get( i ).stamp + lock <= now) h.lots.remove( i );
+			}
+		}
+
+		public BigInteger locked( Company c ) {
+			Holding h = holding( c );
+			prune( h );
+			BigInteger sum = BigInteger.ZERO;
+			for (Lot l : h.lots) sum = sum.add( l.qty );
+			return sum.min( h.shares );
+		}
+
+		public BigInteger sellable( Company c ) {
+			return holding( c ).shares.subtract( locked( c ) ).max( BigInteger.ZERO );
+		}
+
+		public long lockEnds( Company c ) {
+			Holding h = holding( c );
+			prune( h );
+			long best = 0;
+			for (Lot l : h.lots) best = Math.max( best, l.stamp + lockMillis() );
+			return best;
 		}
 
 		public boolean buy( Company c, BigInteger qty ) {
@@ -364,6 +530,10 @@ public class StockMarket {
 			Holding h = holding( c );
 			h.shares = h.shares.add( qty );
 			h.cost = h.cost.add( cost );
+			Lot lot = new Lot();
+			lot.qty = qty;
+			lot.stamp = System.currentTimeMillis();
+			h.lots.add( lot );
 			bump( c, 1, qty );
 			persist();
 			return true;
@@ -371,7 +541,7 @@ public class StockMarket {
 
 		public BigInteger sell( Company c, BigInteger qty ) {
 			Holding h = holding( c );
-			if (qty.signum() <= 0 || h.shares.compareTo( qty ) < 0) return null;
+			if (qty.signum() <= 0 || sellable( c ).compareTo( qty ) < 0) return null;
 			BigInteger payout = sellPayout( c, qty );
 			settle( c );
 			BigInteger costPart = h.cost.multiply( qty ).divide( h.shares );
@@ -388,6 +558,7 @@ public class StockMarket {
 		}
 
 		public void reset() {
+			month = 0;
 			companies.clear();
 			holdings.clear();
 			impacts.clear();
@@ -408,7 +579,11 @@ public class StockMarket {
 				b.put( prefix + "c_" + e.getKey(), h.cost.toString() );
 				b.put( prefix + "a_" + e.getKey(), h.accrued.toString() );
 				b.put( prefix + "t_" + e.getKey(), Long.toString( h.stamp ) );
+				StringBuilder lots = new StringBuilder();
+				for (Lot l : h.lots) lots.append( l.qty ).append( ':' ).append( l.stamp ).append( ';' );
+				b.put( prefix + "l_" + e.getKey(), lots.toString() );
 			}
+			b.put( prefix + "month", Long.toString( month ) );
 			b.put( prefix + "ids", ids.toArray( new String[0] ) );
 			ArrayList<String> imp = new ArrayList<>();
 			for ( Map.Entry<String, Impact> e : impacts.entrySet() ) {
@@ -422,7 +597,9 @@ public class StockMarket {
 		private void get( Bundle b, String prefix ) {
 			holdings.clear();
 			impacts.clear();
+			month = 0;
 			try {
+				if (b.contains( prefix + "month" )) month = Long.parseLong( b.getString( prefix + "month" ) );
 				if (b.contains( prefix + "ids" )) {
 					for (String id : b.getStringArray( prefix + "ids" )) {
 						Holding h = new Holding();
@@ -430,6 +607,16 @@ public class StockMarket {
 						h.cost = new BigInteger( b.getString( prefix + "c_" + id ) );
 						h.accrued = new BigDecimal( b.getString( prefix + "a_" + id ) );
 						h.stamp = Long.parseLong( b.getString( prefix + "t_" + id ) );
+						if (b.contains( prefix + "l_" + id )) {
+							for (String part : b.getString( prefix + "l_" + id ).split( ";" )) {
+								int k = part.indexOf( ':' );
+								if (k <= 0) continue;
+								Lot l = new Lot();
+								l.qty = new BigInteger( part.substring( 0, k ) );
+								l.stamp = Long.parseLong( part.substring( k + 1 ) );
+								h.lots.add( l );
+							}
+						}
 						holdings.put( id, h );
 					}
 				}

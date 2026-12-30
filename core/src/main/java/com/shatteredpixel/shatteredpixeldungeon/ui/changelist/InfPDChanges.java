@@ -87,6 +87,20 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes.addButton( new ChangeButton(Icons.get(Icons.MAGNIFY), "Stock Market Adjustments",
+                "Stock Market has some changes:\n\n" +
+                        "_-_ Dividends are paid on cost (on what you paid), no longer on market value, so a price boom no longer multiplies payouts.\n" +
+                        "_-_ Rate per month has been changed, +1.5% per rarity, starts at 2% from common\n" +
+                        "_-_ Diminishing returns for big stakes.\n" +
+                        "_-_ Buying stocks now locks for 3 days (for rubies) and 30 mins (for temporary currencies) on selling to avoid inflation\n" +
+                        "_-_ Increased sell fee to 5%, from 3%\n" +
+                        "_-_ Companies now refreshes every month, works the same for everyone.\n"
+        ));
+
+        changes.addButton( new ChangeButton(new CardDeck(),
+                "A new card game added in this update, it can give you limited rewards per floor, use this for fun only. However, you need to craft them to use."
+        ));
+
         changes.addButton( new ChangeButton(new ItemSprite(ItemSpriteSheet.INFO_PAGE), "Battlepass Adjustments",
                 "Battlepass has some changes:\n\n" +
                         "_-_ Added some new seasonal tasks, tiers and you can now reroll them.\n" +
@@ -112,10 +126,6 @@ public class InfPDChanges {
         changes = new ChangeInfo("D", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
-
-        changes.addButton( new ChangeButton(new CardDeck(),
-                "A new card game added in this update, it can give you limited rewards per floor, use this for fun only. However, you need to craft them to use."
-        ));
 
         changes.addButton( new ChangeButton(Icons.get(Icons.STATS), "New Score System",
                 "The score system has been changed based on the latest BigInt formatting. The score limit has been removed."

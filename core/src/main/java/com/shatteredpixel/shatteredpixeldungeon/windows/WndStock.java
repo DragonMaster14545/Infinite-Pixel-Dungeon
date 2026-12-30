@@ -44,6 +44,7 @@ public class WndStock extends WndOptions {
 		BigInteger value = m.value( c );
 		BigInteger pending = m.claimable( c );
 		BigInteger maxBuy = m.maxBuy( c );
+		BigInteger sellable = m.sellable( c );
 
 		s.title = c.name;
 		StringBuilder sb = new StringBuilder();
@@ -57,8 +58,15 @@ public class WndStock extends WndOptions {
 			sb.append( "\n" ).append( Messages.get( WndStock.class, "profit", Big.fmt( avg ), (pl.signum() > 0 ? "+" : "") + Big.fmt( pl ), cur ) );
 		}
 		sb.append( "\n" ).append( Messages.get( WndStock.class, "dividend",
-				Big.fmt( pending ), cur, Math.round( m.dividendRate( c ) * 1000 ) / 10f, m.capDays() ) );
+				Big.fmt( pending ), cur, Math.round( m.monthlyRate( c ) * 1000 ) / 10f, m.capDays() ) );
 		sb.append( "\n" ).append( Messages.get( WndStock.class, "fee", m.feeBp() / 100f ) );
+		BigInteger locked = m.locked( c );
+		if (locked.signum() > 0) {
+			long mins = Math.max( 1, ( m.lockEnds( c ) - System.currentTimeMillis() ) / 60000L );
+			sb.append( "\n" ).append( Messages.get( WndStock.class, "locked", Big.fmt( locked ), mins / 60, mins % 60 ) );
+		}
+		long daysLeft = Math.max( 0, ( StockMarket.monthEndMillis( m.month() ) - System.currentTimeMillis() ) / 86400000L );
+		sb.append( "\n" ).append( Messages.get( WndStock.class, "month_end", daysLeft ) );
 
 		StockMarket.Event ev = m.currentEvent( c );
 		if (ev != null) sb.append( "\n" ).append( Messages.get( WndStocks.class, ev.boom ? "event_boom" : "event_crash", c.name ) );
@@ -90,10 +98,10 @@ public class WndStock extends WndOptions {
 		for (int q : QTY) {
 			BigInteger n = BigInteger.valueOf( q );
 			labels.add( Messages.get( WndStock.class, "sell", q, Big.fmt( m.sellPayout( c, n ) ) ) );
-			on.add( h.shares.compareTo( n ) >= 0 );
+			on.add( sellable.compareTo( n ) >= 0 );
 		}
-		labels.add( Messages.get( WndStock.class, "sell_all", Big.fmt( m.sellPayout( c, h.shares ) ) ) );
-		on.add( h.shares.signum() > 0 );
+		labels.add( Messages.get( WndStock.class, "sell_all", Big.fmt( m.sellPayout( c, sellable ) ) ) );
+		on.add( sellable.signum() > 0 );
 		labels.add( Messages.get( WndStock.class, "collect", Big.fmt( pending ) ) );
 		on.add( pending.signum() > 0 );
 		labels.add( Messages.get( WndStock.class, "back" ) );
@@ -129,7 +137,7 @@ public class WndStock extends WndOptions {
 			BigInteger pay = market.sell( company, n );
 			if (pay != null) GLog.p( Messages.get( WndStock.class, "sold", QTY[index - 4], Big.fmt( pay ), cur ) );
 		} else if (index == 7) {
-			BigInteger n = h.shares;
+			BigInteger n = market.sellable( company );
 			BigInteger pay = market.sell( company, n );
 			if (pay != null) GLog.p( Messages.get( WndStock.class, "sold", Big.fmt( n ), Big.fmt( pay ), cur ) );
 		} else if (index == 8) {
