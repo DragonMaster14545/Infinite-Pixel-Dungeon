@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConquestZone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DanceFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ElementZone;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.cycle.CycleHooks;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -461,6 +462,7 @@ public abstract class Char extends Actor {
 			}
 
 			dmg *= Modifiers.attackFactor(this);
+			dmg *= CycleHooks.attackFactor(this, enemy);
 
 			for (ChampionEnemy buff : buffs(ChampionEnemy.class)){
 				dmg *= buff.meleeDamageFactor();
@@ -521,6 +523,7 @@ public abstract class Char extends Actor {
 
 			enemy.damage( effectiveDamage, this );
 			Modifiers.afterHit(this, enemy, effectiveDamage);
+			CycleHooks.afterHit(this, enemy, effectiveDamage);
 
 			if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);
 			if (buff(FrostImbue.class) != null) buff(FrostImbue.class).proc(enemy);
@@ -609,7 +612,9 @@ public abstract class Char extends Actor {
 		float acuStat = attacker.attackSkill( defender ).floatValue();
 		float defStat = defender.defenseSkill( attacker ).floatValue();
 		acuStat *= Modifiers.accuracyFactor(attacker);
+		acuStat *= CycleHooks.accuracy(attacker);
 		defStat *= Modifiers.evasionFactor(defender);
+		defStat *= CycleHooks.evasion(defender);
 
 		if (defender instanceof Hero && ((Hero) defender).damageInterrupt){
 			((Hero) defender).interrupt();
@@ -755,6 +760,7 @@ public abstract class Char extends Actor {
 		}
 
 		dmg = Modifiers.takenDamage(this, dmg, src);
+		dmg = CycleHooks.incoming(this, dmg, src);
 
 		if(isInvulnerable(src.getClass())){
 			sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));

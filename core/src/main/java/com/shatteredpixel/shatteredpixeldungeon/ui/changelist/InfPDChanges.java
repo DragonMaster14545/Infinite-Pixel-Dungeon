@@ -50,6 +50,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.ShurikenOf
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.MimicSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.RatSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.watabou.noosa.Image;
 
@@ -86,6 +88,17 @@ public class InfPDChanges {
         changes = new ChangeInfo("E", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
+
+        changes.addButton(new ChangeButton(new Image(new RatSprite()), "Mob Adjustments",
+                "From now on, after cycle 0, the mobs will now evolve along with you:\n\n" +
+                        "_-_ Stats of them now scales with our max HP, weapon damage rolls, armor, and 0.75x your best missile/damage wand (cached 10 turns).\n" +
+                        "_-_ Random visible affixes starting from 1 at cycle 1, +1 every 2 cycles, max 6\n" +
+                        "_-_ Mobs now grow with +1% for all stats every 10 turns\n" +
+                        "_-_ Hidden immunity per type (physical / elemental / magical), random 0-3% at cycle 1, +2% per cycle, capped at 99%.\n" +
+                        "_-_ Crits for hero, mobs and allies (hero base 5% / x1.5, grows with level and gear, caps 75% / x10, mobs 3%+1%/cycle, cap 50%).\n" +
+                        "_-_ Mobs now wield weapon to adjustively boost their damage, chance 20% at cycle 1, +5%/cycle, max 90% (bosses 100% from cycle 3), and can be disarmed for 20 turns when dealt with critical hit\n" +
+                        "_-_ Elemental damage now reacts with each other."
+        ));
 
         changes.addButton( new ChangeButton(Icons.get(Icons.MAGNIFY), "Stock Market Adjustments",
                 "Stock Market has some changes:\n\n" +

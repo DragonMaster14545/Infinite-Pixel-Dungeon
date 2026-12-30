@@ -27,6 +27,7 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
 import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.cycle.CycleHooks;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
@@ -265,7 +266,8 @@ public abstract class Mob extends Char {
 	
 	@Override
 	protected boolean act() {
-		
+
+		CycleHooks.ensure(this);
 		super.act();
 		
 		boolean justAlerted = alerted;
@@ -696,7 +698,7 @@ public abstract class Mob extends Char {
 	public float attackDelay() {
 		float delay = 1f / Modifiers.get(Modifiers.ENEMY_ATTACK_SPEED);
 		if ( buff(Adrenaline.class) != null) delay /= 1.5f;
-		return delay;
+		return delay * CycleHooks.attackDelayFactor(this);
 	}
 	
 	protected boolean doAttack( Char enemy ) {
@@ -914,6 +916,7 @@ public abstract class Mob extends Char {
 	public void die( Object cause ) {
 
 		Modifiers.onMobDeath(this, cause);
+		CycleHooks.onDeath(this, cause);
 
 		if (cause == Chasm.class){
 			//50% chance to round up, 50% to round down
