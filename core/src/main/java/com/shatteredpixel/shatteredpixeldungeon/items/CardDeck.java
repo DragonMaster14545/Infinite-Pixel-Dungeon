@@ -58,7 +58,7 @@ public class CardDeck extends Item {
 
 			cost = 75;
 
-			output = Notebook.class;
+			output = CardDeck.class;
 			outQuantity = OUT_QUANTITY;
 		}
 
