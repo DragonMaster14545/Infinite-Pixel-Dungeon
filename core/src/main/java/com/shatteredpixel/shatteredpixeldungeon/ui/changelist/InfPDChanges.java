@@ -3,8 +3,10 @@ package com.shatteredpixel.shatteredpixeldungeon.ui.changelist;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BadgeBanner;
 import com.shatteredpixel.shatteredpixeldungeon.items.BlackPsycheChest;
+import com.shatteredpixel.shatteredpixeldungeon.items.CardDeck;
 import com.shatteredpixel.shatteredpixeldungeon.items.CompartmentBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.GiftBox;
 import com.shatteredpixel.shatteredpixeldungeon.items.InfoPage;
@@ -110,6 +112,10 @@ public class InfPDChanges {
         changes = new ChangeInfo("D", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
+
+        changes.addButton( new ChangeButton(new CardDeck(),
+                "A new card game added in this update, it can give you limited rewards per floor, use this for fun only. However, you need to craft them to use."
+        ));
 
         changes.addButton( new ChangeButton(Icons.get(Icons.STATS), "New Score System",
                 "The score system has been changed based on the latest BigInt formatting. The score limit has been removed."

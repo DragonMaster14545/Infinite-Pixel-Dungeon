@@ -274,7 +274,8 @@ public abstract class Recipe {
 			new GiftBox.Recipe(),
 			new RarityAscension.Recipe(),
 			new ConstellationInfusion.Recipe(),
-			new Notebook.Recipe()
+			new Notebook.Recipe(),
+			new CardDeck.Recipe()
 	};
 	
 	private static Recipe[] threeIngredientRecipes = new Recipe[]{

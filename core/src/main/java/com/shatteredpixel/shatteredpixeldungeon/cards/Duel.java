@@ -1,0 +1,605 @@
+package com.shatteredpixel.shatteredpixeldungeon.cards;
+
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndDuel;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Random;
+
+public class Duel {
+
+	public static class Fighter {
+		public int hp;
+		public int max;
+		public int block;
+		public int str;
+		public int vuln;
+		public int weak;
+		public int frail;
+		public int poison;
+	}
+
+	public static final int HAND_LIMIT = 10;
+	public static final int FATIGUE_TURN = 20;
+
+	public static final int FX_ENEMY_HIT = 0;
+	public static final int FX_PLAYER_HIT = 1;
+	public static final int FX_ENEMY_BLOCKED = 2;
+	public static final int FX_PLAYER_BLOCKED = 3;
+	public static final int FX_PLAYER_BLOCK = 4;
+	public static final int FX_PLAYER_HEAL = 5;
+	public static final int FX_ENEMY_HEAL = 6;
+	public static final int FX_ENEMY_POISON = 7;
+	public static final int FX_PLAYER_POISON = 8;
+	public static final int FX_ENEMY_BLOCK = 9;
+
+	public final Fighter p = new Fighter();
+	public final Fighter e = new Fighter();
+	public final Opponents.Opp opp;
+	public final int tier;
+	public final boolean elite;
+	public final int depth;
+	public final HashSet<String> relics = new HashSet<>();
+	public int energy;
+	public int maxEnergy = 3;
+	public int turn = 0;
+	public int handSize = 5;
+	public int strTurn = 0;
+	public int blockTurn = 0;
+	public int drawTurn = 0;
+	public int thorns = 0;
+	public int poisonTurn = 0;
+	public int healTurn = 0;
+	public int ward = 0;
+	public int energyNext = 0;
+	public int freeNext = 0;
+	public int blockKeep = 0;
+	public boolean keepBlock = false;
+	public boolean doubleNext = false;
+	public int cardsThisTurn = 0;
+	public int totalPlayed = 0;
+	public boolean phase2 = false;
+	public boolean over = false;
+	public boolean won = false;
+	public Opponents.Move intent;
+	public Opponents.Move next;
+	public Card last;
+	public final ArrayList<Card> drawPile = new ArrayList<>();
+	public final ArrayList<Card> hand = new ArrayList<>();
+	public final ArrayList<Card> discard = new ArrayList<>();
+	public final ArrayList<Card> exhausted = new ArrayList<>();
+	public final ArrayList<String> log = new ArrayList<>();
+	public final ArrayList<int[]> fx = new ArrayList<>();
+	private final Random rnd = new Random();
+	private final ArrayList<Opponents.Move> bag = new ArrayList<>();
+	private Opponents.Move lastMove = null;
+	private boolean attackedThisTurn = false;
+	private boolean revived = false;
+	private boolean enemyActing = false;
+
+	public Duel( Opponents.Opp opp, int tier, boolean elite, List<Card> deck, int playerMax, Collection<String> relicIds, int depth ) {
+		this.opp = opp;
+		this.tier = tier;
+		this.depth = Math.max( 1, depth );
+		this.elite = elite && !opp.boss;
+		if ( relicIds != null ) relics.addAll( relicIds );
+		p.hp = p.max = playerMax + ( has( "vigor" ) ? 12 : 0 );
+		float hpMult = Opponents.HP_MULT[tier] * Opponents.depthHp( this.depth ) * ( this.elite ? Opponents.ELITE_HP : 1f );
+		e.hp = e.max = Math.max( 1, Math.round( opp.hp * hpMult ) );
+		if ( this.elite ) e.str += 1;
+		if ( has( "whetstone" ) ) p.str += 1;
+		if ( has( "ember" ) ) e.poison += 4;
+		if ( has( "thorn_ring" ) ) thorns += 2;
+		if ( has( "scholar" ) ) handSize += 1;
+		if ( has( "aegis" ) ) blockKeep = 8;
+		drawPile.addAll( deck );
+		Collections.shuffle( drawPile, rnd );
+		ArrayList<Card> inn = new ArrayList<>();
+		for (Iterator<Card> it = drawPile.iterator(); it.hasNext(); ) {
+			Card c = it.next();
+			if ( c.innate ) {
+				it.remove();
+				inn.add( c );
+			}
+		}
+		drawPile.addAll( inn );
+		intent = scaled( drawMove() );
+		next = scaled( drawMove() );
+		startPlayerTurn();
+	}
+
+	public boolean has( String relic ) {
+		return relics.contains( relic );
+	}
+
+	private void say( String s ) {
+		log.add( s );
+		while ( log.size() > 6 ) log.remove( 0 );
+	}
+
+	private void fx( int type, int amount ) {
+		if ( amount > 0 ) fx.add( new int[] { type, amount } );
+	}
+
+	public ArrayList<int[]> takeFx() {
+		ArrayList<int[]> out = new ArrayList<>( fx );
+		fx.clear();
+		return out;
+	}
+
+	private Opponents.Move scaled( Opponents.Move m ) {
+		float f = Opponents.DMG_MULT[tier] * Opponents.depthDmg( depth ) * ( elite ? Opponents.ELITE_DMG : 1f );
+		switch ( m.type ) {
+			case ATK: case DRAIN: case ATKBLK:
+				return new Opponents.Move( m.type, Math.max( 1, Math.round( m.v * f ) ), m.hits, m.v2 );
+			default:
+				return m;
+		}
+	}
+
+	private Opponents.Move drawMove() {
+		Opponents.Move[] ms = phase2 && opp.moves2 != null ? opp.moves2 : opp.moves;
+		if ( lastMove == null ) {
+			lastMove = ms[0];
+			return ms[0];
+		}
+		if ( bag.isEmpty() ) {
+			for (Opponents.Move m : ms) bag.add( m );
+			Collections.shuffle( bag, rnd );
+			if ( bag.get( 0 ).type == lastMove.type ) {
+				for (int i = 1; i < bag.size(); i++) {
+					if ( bag.get( i ).type != lastMove.type ) {
+						Collections.swap( bag, 0, i );
+						break;
+					}
+				}
+			}
+		}
+		Opponents.Move m = bag.remove( 0 );
+		lastMove = m;
+		return m;
+	}
+
+	private void advanceIntent() {
+		if ( next == null ) intent = scaled( drawMove() );
+		else intent = next;
+		next = scaled( drawMove() );
+	}
+
+	private void checkPhase() {
+		if ( phase2 || opp.moves2 == null || e.hp <= 0 || e.hp * 2 > e.max ) return;
+		phase2 = true;
+		e.str += 2;
+		say( Messages.get( WndDuel.class, "l_phase" ) );
+		bag.clear();
+		lastMove = null;
+		if ( enemyActing ) {
+			next = null;
+		} else {
+			intent = scaled( drawMove() );
+			next = scaled( drawMove() );
+		}
+	}
+
+	private int calc( Fighter from, Fighter to, int base ) {
+		float d = base + from.str;
+		if ( from.weak > 0 ) d *= 0.75f;
+		if ( to.vuln > 0 ) d *= 1.5f;
+		return Math.max( 0, (int) d );
+	}
+
+	private boolean isAttack( Opponents.Move m ) {
+		return m.type == Opponents.T.ATK || m.type == Opponents.T.DRAIN || m.type == Opponents.T.ATKBLK;
+	}
+
+	public String moveText( Opponents.Move m ) {
+		int dmg = isAttack( m ) ? calc( e, p, m.v ) : m.v;
+		switch ( m.type ) {
+			case ATK: return m.hits > 1 ? Messages.get( WndDuel.class, "i_atk_hits", dmg, m.hits ) : Messages.get( WndDuel.class, "i_atk", dmg );
+			case DRAIN: return Messages.get( WndDuel.class, "i_drain", dmg );
+			case ATKBLK: return Messages.get( WndDuel.class, "i_atkblk", dmg, m.v2 );
+			case BLK: return Messages.get( WndDuel.class, "i_blk", m.v );
+			case STR: return Messages.get( WndDuel.class, "i_str", m.v );
+			case WEAK: return Messages.get( WndDuel.class, "i_weak", m.v );
+			case VULN: return Messages.get( WndDuel.class, "i_vuln", m.v );
+			case FRAIL: return Messages.get( WndDuel.class, "i_frail", m.v );
+			case POISON: return Messages.get( WndDuel.class, "i_poison", m.v );
+			case HEAL: return Messages.get( WndDuel.class, "i_heal", m.v );
+			default: return Messages.get( WndDuel.class, "i_wound", m.v );
+		}
+	}
+
+	public String intentText() {
+		return moveText( intent );
+	}
+
+	public String nextText() {
+		return next == null ? "" : moveText( next );
+	}
+
+	public int expectedLoss() {
+		Opponents.Move m = intent;
+		if ( !isAttack( m ) || ward > 0 ) return 0;
+		int dmg = calc( e, p, m.v );
+		int b = p.block;
+		int total = 0;
+		for (int h = 0; h < m.hits; h++) {
+			int soak = Math.min( b, dmg );
+			b -= soak;
+			total += dmg - soak;
+		}
+		return total;
+	}
+
+	public boolean intentIsAttack() {
+		return isAttack( intent );
+	}
+
+	private void draw( int n ) {
+		while ( n > 0 ) {
+			if ( drawPile.isEmpty() ) {
+				drawPile.addAll( discard );
+				discard.clear();
+				Collections.shuffle( drawPile, rnd );
+			}
+			if ( drawPile.isEmpty() ) return;
+			Card c = drawPile.remove( drawPile.size() - 1 );
+			if ( hand.size() >= HAND_LIMIT ) discardCard( c ); else hand.add( c );
+			n--;
+		}
+	}
+
+	private void discardCard( Card c ) {
+		if ( c.origin == Card.Origin.TOKEN ) exhausted.add( c ); else discard.add( c );
+	}
+
+	private void addToHand( Card c ) {
+		if ( c == null ) return;
+		if ( hand.size() >= HAND_LIMIT ) discardCard( c ); else hand.add( c );
+	}
+
+	private void heal( int n ) {
+		if ( n <= 0 ) return;
+		int before = p.hp;
+		p.hp = Math.min( p.max, p.hp + n );
+		fx( FX_PLAYER_HEAL, p.hp - before );
+	}
+
+	private void healEnemy( int n ) {
+		if ( n <= 0 ) return;
+		int before = e.hp;
+		e.hp = Math.min( e.max, e.hp + n );
+		fx( FX_ENEMY_HEAL, e.hp - before );
+	}
+
+	private void gainBlock( int b ) {
+		if ( p.frail > 0 ) b = b * 3 / 4;
+		if ( b <= 0 ) return;
+		p.block += b;
+		fx( FX_PLAYER_BLOCK, b );
+	}
+
+	private void gainEnemyBlock( int b ) {
+		if ( e.frail > 0 ) b = b * 3 / 4;
+		if ( b <= 0 ) return;
+		e.block += b;
+		fx( FX_ENEMY_BLOCK, b );
+	}
+
+	private void damageEnemy( int n ) {
+		if ( n <= 0 ) return;
+		e.hp -= n;
+		checkPhase();
+	}
+
+	private void startPlayerTurn() {
+		turn++;
+		if ( turn > FATIGUE_TURN ) {
+			e.str += 1;
+			say( Messages.get( WndDuel.class, "l_fatigue" ) );
+		}
+		cardsThisTurn = 0;
+		attackedThisTurn = false;
+		freeNext = 0;
+		if ( !keepBlock ) p.block = Math.min( p.block, blockKeep );
+		energy = maxEnergy + energyNext;
+		energyNext = 0;
+		if ( turn == 1 && has( "lantern" ) ) energy += 1;
+		if ( p.poison > 0 ) {
+			p.hp -= p.poison;
+			fx( FX_PLAYER_POISON, p.poison );
+			say( Messages.get( WndDuel.class, "l_poison_you", p.poison ) );
+			p.poison--;
+			if ( checkEnd() ) return;
+		}
+		p.str += strTurn;
+		if ( blockTurn > 0 ) gainBlock( blockTurn );
+		if ( has( "seal" ) ) p.block += 3;
+		if ( turn == 1 && has( "anchor" ) ) p.block += 10;
+		heal( healTurn + ( has( "moss" ) ? 2 : 0 ) );
+		if ( poisonTurn > 0 ) e.poison += poisonTurn;
+		if ( has( "spirit_bow" ) ) e.poison += 2;
+		draw( handSize + drawTurn + ( turn == 1 && has( "satchel" ) ? 2 : 0 ) );
+		if ( has( "rat_crown" ) ) addToHand( Cards.get( "rat_token" ) );
+	}
+
+	public int costOf( Card c ) {
+		if ( c.isX() || !c.playable() ) return 0;
+		if ( freeNext > 0 ) return 0;
+		int cost = c.cost;
+		if ( cardsThisTurn == 0 && has( "focus_staff" ) ) cost = Math.max( 0, cost - 1 );
+		return cost;
+	}
+
+	public boolean canPlay( int i ) {
+		if ( over || i < 0 || i >= hand.size() ) return false;
+		Card c = hand.get( i );
+		if ( !c.playable() ) return false;
+		return c.isX() || costOf( c ) <= energy;
+	}
+
+	private int debuffTypes( Fighter f ) {
+		int n = 0;
+		if ( f.vuln > 0 ) n++;
+		if ( f.weak > 0 ) n++;
+		if ( f.frail > 0 ) n++;
+		if ( f.poison > 0 ) n++;
+		return n;
+	}
+
+	private int baseDamage( Card c ) {
+		int base = c.dmg;
+		switch ( c.sp ) {
+			case BLOCK_TO_DMG: base = p.block; break;
+			case LOWHP: if ( p.hp * 2 <= p.max ) base += c.spv; break;
+			case PER_PLAY: base += c.spv * cardsThisTurn; break;
+			case PER_DEBUFF: base += c.spv * debuffTypes( e ); break;
+			case OPENER: if ( cardsThisTurn == 0 ) base += c.spv; break;
+			case DETONATE: base = e.poison * c.spv; break;
+			default: break;
+		}
+		if ( c.kind == Card.Kind.ATTACK && base > 0 && !attackedThisTurn && has( "shadow_cloak" ) ) base += 4;
+		return base;
+	}
+
+	public int previewHit( Card c ) {
+		int base = baseDamage( c );
+		return base <= 0 ? 0 : calc( p, e, base );
+	}
+
+	public boolean play( int i ) {
+		if ( !canPlay( i ) ) return false;
+		Card c = hand.remove( i );
+		int x = 0;
+		if ( c.isX() ) {
+			x = energy;
+			energy = 0;
+		} else {
+			energy -= costOf( c );
+		}
+		if ( freeNext > 0 ) freeNext--;
+		say( Messages.get( WndDuel.class, "l_play", c.name() ) );
+		Card prev = last;
+		apply( c, x, prev, false );
+		last = c;
+		if ( c.kind == Card.Kind.POWER || c.exhaust || c.origin == Card.Origin.TOKEN ) exhausted.add( c ); else discard.add( c );
+		cardsThisTurn++;
+		totalPlayed++;
+		if ( !over && totalPlayed % 3 == 0 && has( "rapier_grip" ) ) draw( 1 );
+		checkEnd();
+		return true;
+	}
+
+	private void apply( Card c, int x, Card prev, boolean repeat ) {
+		if ( c.self > 0 ) {
+			p.hp -= c.self;
+			fx( FX_PLAYER_HIT, c.self );
+			if ( checkEnd() ) return;
+		}
+		if ( c.block > 0 ) gainBlock( c.block );
+		int base = baseDamage( c );
+		if ( c.sp == Card.Sp.DETONATE ) e.poison = 0;
+		int hits = c.sp == Card.Sp.X_ATTACK ? x : c.hits;
+		if ( c.kind == Card.Kind.ATTACK && !repeat ) attackedThisTurn = true;
+		int reps = 1;
+		if ( doubleNext && c.kind == Card.Kind.ATTACK && base > 0 && !repeat ) {
+			reps = 2;
+			doubleNext = false;
+		}
+		int dealt = 0;
+		for (int r = 0; r < reps; r++) {
+			for (int h = 0; h < hits && e.hp > 0; h++) {
+				if ( base > 0 ) dealt += hit( p, e, base );
+			}
+		}
+		if ( c.sp == Card.Sp.LIFESTEAL ) heal( dealt );
+		e.vuln += c.vuln;
+		e.weak += c.weak;
+		e.frail += c.frail;
+		if ( c.poison > 0 ) {
+			e.poison += c.poison;
+			fx( FX_ENEMY_POISON, c.poison );
+		}
+		p.str += c.str;
+		heal( c.heal );
+		energy += c.energy;
+		draw( c.draw );
+		switch ( c.sp ) {
+			case DOUBLE_POISON: e.poison *= 2; break;
+			case DOUBLE_STR: p.str *= 2; break;
+			case GAMBLE: {
+				int n = hand.size();
+				for (Card h : hand) discardCard( h );
+				hand.clear();
+				draw( n );
+				break;
+			}
+			case COPY_LAST:
+				if ( prev != null && prev.kind != Card.Kind.POWER && prev.sp != Card.Sp.COPY_LAST && prev.origin != Card.Origin.TOKEN ) apply( prev, 0, null, true );
+				break;
+			case CLEANSE: p.weak = 0; p.vuln = 0; p.frail = 0; p.poison = 0; break;
+			case EXHAUST_DRAW:
+				if ( !hand.isEmpty() ) exhausted.add( hand.remove( rnd.nextInt( hand.size() ) ) );
+				draw( c.spv );
+				break;
+			case STR_TURN: strTurn += c.spv; break;
+			case BLOCK_TURN: blockTurn += c.spv; break;
+			case DRAW_TURN: drawTurn += c.spv; break;
+			case THORNS: thorns += c.spv; break;
+			case POISON_TURN: poisonTurn += c.spv; break;
+			case HEAL_TURN: healTurn += c.spv; break;
+			case ENERGY_MAX: maxEnergy += c.spv; break;
+			case ADD_TOKEN: {
+				Card t = Cards.get( c.token );
+				for (int i = 0; i < c.spv; i++) addToHand( t );
+				break;
+			}
+			case WARD: ward += c.spv; break;
+			case ENERGY_NEXT: energyNext += c.spv; break;
+			case FREE_NEXT: freeNext += c.spv; break;
+			case BLOCK_KEEP: keepBlock = true; break;
+			case DOUBLE_NEXT: doubleNext = true; break;
+			case DOUBLE_BLOCK: {
+				int add = Math.min( p.block, 999 );
+				p.block += add;
+				fx( FX_PLAYER_BLOCK, add );
+				break;
+			}
+			default: break;
+		}
+	}
+
+	private int hit( Fighter from, Fighter to, int base ) {
+		int dmg = calc( from, to, base );
+		int soak = Math.min( to.block, dmg );
+		to.block -= soak;
+		int through = dmg - soak;
+		to.hp -= through;
+		if ( to == e ) {
+			fx( FX_ENEMY_BLOCKED, soak );
+			fx( FX_ENEMY_HIT, through );
+			checkPhase();
+		} else {
+			fx( FX_PLAYER_BLOCKED, soak );
+			fx( FX_PLAYER_HIT, through );
+		}
+		return through;
+	}
+
+	private boolean checkEnd() {
+		if ( over ) return true;
+		if ( e.hp <= 0 ) {
+			over = true;
+			won = true;
+			say( Messages.get( WndDuel.class, "l_win" ) );
+			return true;
+		}
+		if ( p.hp <= 0 ) {
+			if ( has( "phoenix" ) && !revived ) {
+				revived = true;
+				p.hp = Math.max( 1, p.max / 5 );
+				p.poison = 0;
+				say( Messages.get( WndDuel.class, "l_revive" ) );
+				fx( FX_PLAYER_HEAL, p.hp );
+				return false;
+			}
+			over = true;
+			won = false;
+			say( Messages.get( WndDuel.class, "l_lose" ) );
+			return true;
+		}
+		return false;
+	}
+
+	public void endTurn() {
+		if ( over ) return;
+		ArrayList<Card> keep = new ArrayList<>();
+		for (Card c : hand) {
+			if ( c.retain ) keep.add( c ); else discardCard( c );
+		}
+		hand.clear();
+		hand.addAll( keep );
+		e.block = 0;
+		if ( e.poison > 0 ) {
+			int pd = e.poison;
+			fx( FX_ENEMY_POISON, pd );
+			damageEnemy( pd );
+			e.poison--;
+			if ( checkEnd() ) return;
+		}
+		Opponents.Move acted = intent;
+		enemyAct();
+		if ( checkEnd() ) return;
+		if ( p.vuln > 0 && acted.type != Opponents.T.VULN ) p.vuln--;
+		if ( p.weak > 0 && acted.type != Opponents.T.WEAK ) p.weak--;
+		if ( p.frail > 0 && acted.type != Opponents.T.FRAIL ) p.frail--;
+		if ( e.vuln > 0 ) e.vuln--;
+		if ( e.weak > 0 ) e.weak--;
+		if ( e.frail > 0 ) e.frail--;
+		advanceIntent();
+		startPlayerTurn();
+	}
+
+	private void enemyAct() {
+		Opponents.Move m = intent;
+		enemyActing = true;
+		say( Messages.get( WndDuel.class, "l_enemy", moveText( m ) ) );
+		switch ( m.type ) {
+			case ATK: case DRAIN: case ATKBLK:
+				if ( m.type == Opponents.T.ATKBLK ) gainEnemyBlock( m.v2 );
+				if ( ward > 0 ) {
+					ward--;
+					say( Messages.get( WndDuel.class, "l_ward" ) );
+					break;
+				}
+				for (int h = 0; h < m.hits && !over; h++) {
+					int through = hit( e, p, m.v );
+					if ( m.type == Opponents.T.DRAIN ) healEnemy( through );
+					if ( thorns > 0 ) damageEnemy( thorns );
+					if ( p.hp <= 0 || e.hp <= 0 ) break;
+				}
+				break;
+			case BLK: gainEnemyBlock( m.v ); break;
+			case STR: e.str += m.v; break;
+			case WEAK: p.weak += m.v; break;
+			case VULN: p.vuln += m.v; break;
+			case FRAIL: p.frail += m.v; break;
+			case POISON:
+				p.poison += m.v;
+				fx( FX_PLAYER_POISON, m.v );
+				break;
+			case HEAL: healEnemy( m.v ); break;
+			case WOUND:
+				for (int i = 0; i < m.v; i++) discard.add( Cards.get( "wound" ) );
+				break;
+		}
+		enemyActing = false;
+	}
+
+	public String statusText( Fighter f ) {
+		ArrayList<String> parts = new ArrayList<>();
+		if ( f.str != 0 ) parts.add( Messages.get( WndDuel.class, "s_str", f.str ) );
+		if ( f.vuln > 0 ) parts.add( Messages.get( WndDuel.class, "s_vuln", f.vuln ) );
+		if ( f.weak > 0 ) parts.add( Messages.get( WndDuel.class, "s_weak", f.weak ) );
+		if ( f.frail > 0 ) parts.add( Messages.get( WndDuel.class, "s_frail", f.frail ) );
+		if ( f.poison > 0 ) parts.add( Messages.get( WndDuel.class, "s_poison", f.poison ) );
+		if ( f == p ) {
+			if ( thorns > 0 ) parts.add( Messages.get( WndDuel.class, "s_thorns", thorns ) );
+			if ( ward > 0 ) parts.add( Messages.get( WndDuel.class, "s_ward", ward ) );
+			if ( freeNext > 0 ) parts.add( Messages.get( WndDuel.class, "s_free", freeNext ) );
+			if ( doubleNext ) parts.add( Messages.get( WndDuel.class, "s_double" ) );
+			if ( energyNext > 0 ) parts.add( Messages.get( WndDuel.class, "s_nextenergy", energyNext ) );
+			if ( keepBlock ) parts.add( Messages.get( WndDuel.class, "s_barricade" ) );
+		}
+		StringBuilder s = new StringBuilder();
+		for (int i = 0; i < parts.size(); i++) {
+			if ( i > 0 ) s.append( ", " );
+			s.append( parts.get( i ) );
+		}
+		return s.toString();
+	}
+}
