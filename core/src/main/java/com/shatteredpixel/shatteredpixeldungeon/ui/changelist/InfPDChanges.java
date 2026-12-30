@@ -132,7 +132,8 @@ public class InfPDChanges {
         ));
 
         changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
-                "_-_ Black Mimic's attack speed has been capped to x25\n"
+                "_-_ Black Mimic's attack speed has been capped to x25\n" +
+                        "_-_ Changed how the portable shop's items' displayed, and staying on the level now freezes time"
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",

@@ -956,7 +956,7 @@ if (buff(RoundShield.GuardTracker.class) != null){
 
 	@Override
 	public void spend( float time ) {
-		super.spend(time);
+		super.spend(Dungeon.branch == Dungeon.BRANCH_PORTABLE ? 0f : time);
 	}
 
 	@Override
