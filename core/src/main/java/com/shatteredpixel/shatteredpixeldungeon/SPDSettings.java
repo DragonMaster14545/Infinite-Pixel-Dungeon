@@ -400,7 +400,7 @@ public static void systemFont(boolean value){
 
 	public static final String KEY_SUPPORT_NAGGED= "support_nagged";
 	public static final String KEY_VICTORY_NAGGED= "victory_nagged";
-	public static final String KEY_RUBY	= "ruby_bank";
+	public static final String KEY_RUBY	= "ruby_bank_new";
 
 	public static void intro( boolean value ) {
 		put( KEY_INTRO, value );
