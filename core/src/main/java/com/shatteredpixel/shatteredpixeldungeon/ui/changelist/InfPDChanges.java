@@ -103,7 +103,8 @@ public class InfPDChanges {
         ));
 
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
-                "_-_ Fixed level generation becomes different when reset in some cases\n"
+                "_-_ Fixed level generation becomes different when reset in some cases\n" +
+                        "_-_ Fixed modifier buff being erased from hero when reviving"
         ));
 
         changes = new ChangeInfo("D", false, "");

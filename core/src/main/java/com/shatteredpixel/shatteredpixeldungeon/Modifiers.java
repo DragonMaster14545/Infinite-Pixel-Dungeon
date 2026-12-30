@@ -1242,6 +1242,10 @@ public class Modifiers {
 
     public static class ModBuff extends Buff implements Hero.Doom {
 
+        {
+            revivePersists = true;
+        }
+
         private float teleportProgress = 0f;
         private float drainFraction = 0f;
         private int floorKey = -1;
