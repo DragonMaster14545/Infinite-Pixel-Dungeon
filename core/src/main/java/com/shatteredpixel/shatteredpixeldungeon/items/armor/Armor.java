@@ -389,7 +389,7 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	public float evasionFactor( Char owner, float evasion ){
         if (testingNoArmDefSkill) return evasion;
 
-		if (hasGlyph(Stone.class, owner) && !((Stone)glyph).testingEvasion()){
+		if (hasGlyph(Stone.class, owner) && !Stone.testingEvasion()){
 			return 0;
 		}
 		
@@ -707,7 +707,9 @@ public class Armor extends EquipableItem implements EquipableItem.Tierable {
 	}
 
 	public boolean hasGlyph(Class<?extends Glyph> type, Char owner) {
-		return glyph != null && glyph.getClass() == type && owner.buff(MagicImmune.class) == null;
+		if (glyph == null || owner.buff(MagicImmune.class) != null) return false;
+		if (glyph.getClass() == type) return true;
+		return glyph instanceof Constellation && ((Constellation) glyph).holds(type);
 	}
 
 	//these are not used to process specific glyph effects, so magic immune doesn't affect them

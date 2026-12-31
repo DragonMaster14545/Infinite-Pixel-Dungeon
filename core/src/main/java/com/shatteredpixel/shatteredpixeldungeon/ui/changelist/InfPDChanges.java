@@ -140,7 +140,8 @@ public class InfPDChanges {
         changes.addButton(new ChangeButton(new Image(Assets.Sprites.SPINNER, 144, 0, 16, 16), "Fixes",
                 "_-_ Fixed level generation becomes different when reset in some cases\n" +
                         "_-_ Fixed modifier buff being erased from hero when reviving\n" +
-                        "_-_ Fixed bugs related to arena level"
+                        "_-_ Fixed bugs related to arena level\n" +
+                        "_-_ Fixed constellation glyph only looks for its top-level (first socketed glyph) instead of all (note that some glyphs are not socketable and it is not a bug)"
         ));
 
         changes = new ChangeInfo("D", false, "");

@@ -70,8 +70,8 @@ public class Constellation extends Armor.Glyph {
 	public static boolean socketable( Armor.Glyph g ) {
 		if ( g == null || g.curse() || g instanceof Constellation ) return false;
 		Class<?> c = g.getClass();
-		return !( c == Stone.class || c == Flow.class || c == Obfuscation.class || c == Swiftness.class
-				|| c == Camouflage.class || c == AntiMagic.class || c == Brimstone.class || c == Frostbite.class );
+		return !( c == Flow.class || c == Obfuscation.class || c == Swiftness.class
+				|| c == Camouflage.class || c == Brimstone.class || c == Frostbite.class );
 	}
 
 	public boolean canInsert( Armor.Glyph g ) {
