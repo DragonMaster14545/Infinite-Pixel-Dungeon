@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.GlyphTracker;
 import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.EnchantBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeEnhance;
+import com.shatteredpixel.shatteredpixeldungeon.levels.WaveArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -2416,6 +2417,7 @@ if (!Dungeon.level.visited[cell] && !Dungeon.level.mapped[cell]
 		}
 
 		if (Modifiers.noRevive()) ankh = null;
+		if (ankh == null && WaveArenaLevel.interceptDeath(this)) return;
 
 		if (ankh != null) {
 			interrupt();

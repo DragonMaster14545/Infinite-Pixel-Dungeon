@@ -1,6 +1,5 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
-
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
@@ -12,26 +11,21 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc;
 import com.shatteredpixel.shatteredpixeldungeon.items.TicketToWaveArena;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.EtherealChains;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.EquipmentBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Barricade;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.WornShortsword;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.levels.WaveArenaLevel;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.FileUtils;
 
 import java.io.IOException;
-import java.util.Iterator;
-
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class ArenaInventory {
 
@@ -39,14 +33,31 @@ public class ArenaInventory {
     private static Bundle savedQuickslot = null;
     private static boolean active = false;
     private static Hero stashOwner = null;
+    private static BigInteger goldAtEntry = BigInteger.ZERO;
+    private static long runId = 0L;
+
+    public static int depth;
+    public static int branch;
+    public static int pos;
 
     public static boolean isActive(){
         return active;
     }
 
-    public static int depth;
-    public static int branch;
-    public static int pos;
+    public static boolean hasStash(){
+        ensureLoaded();
+        return active && stashedBelongings != null;
+    }
+
+    public static long runId(){
+        ensureLoaded();
+        return active ? runId : 0L;
+    }
+
+    public static BigInteger goldAtEntry(){
+        ensureLoaded();
+        return goldAtEntry;
+    }
 
     private static String file() {
         return "arena_inventory_" + GamesInProgress.curSlot + ".dat";
@@ -59,6 +70,8 @@ public class ArenaInventory {
             b.put( "depth", depth );
             b.put( "branch", branch );
             b.put( "pos", pos );
+            b.put( "gold", goldAtEntry.toString() );
+            b.put( "run", runId );
             b.put( "belongings", stashedBelongings );
             b.put( "quickslot", savedQuickslot );
             FileUtils.bundleToFile( file(), b );
@@ -74,8 +87,19 @@ public class ArenaInventory {
         }
     }
 
+    private static void clearMemory(){
+        stashedBelongings = null;
+        savedQuickslot = null;
+        stashOwner = null;
+        active = false;
+        goldAtEntry = BigInteger.ZERO;
+        runId = 0L;
+    }
+
     public static void ensureLoaded() {
-        if (active && stashedBelongings != null) return;
+        Hero hero = Dungeon.hero;
+        if (active && stashedBelongings != null && stashOwner == hero) return;
+        clearMemory();
         try {
             if (!FileUtils.fileExists( file() )) return;
             Bundle b = FileUtils.bundleFromFile( file() );
@@ -88,21 +112,21 @@ public class ArenaInventory {
             depth = b.getInt( "depth" );
             branch = b.getInt( "branch" );
             pos = b.getInt( "pos" );
-            stashOwner = Dungeon.hero;
+            runId = b.contains( "run" ) ? b.getLong( "run" ) : 0L;
+            String g = b.contains( "gold" ) ? b.getString( "gold" ) : "";
+            goldAtEntry = g.isEmpty() ? Dungeon.gold : new BigInteger( g );
+            stashOwner = hero;
             active = true;
         } catch (Exception e) {
+            clearMemory();
             Game.reportException( e );
         }
     }
 
-    public static void stashAndStart( Hero hero ){
+    public static void stashAndStart( Hero hero, int fromDepth, int fromBranch, int fromPos ){
         ensureLoaded();
-        if (active && stashOwner == hero) return;
-
-        if (active) {
-            stashedBelongings = null;
-            savedQuickslot = null;
-            active = false;
+        if (active && stashedBelongings != null) {
+            restore( hero, true, false );
         }
 
         Bundle b = new Bundle();
@@ -110,21 +134,21 @@ public class ArenaInventory {
 
         Bundle bq = new Bundle();
         Dungeon.quickslot.storePlaceholders( bq );
+
         stashedBelongings = b;
         savedQuickslot = bq;
         stashOwner = hero;
         active = true;
+        depth = fromDepth;
+        branch = fromBranch;
+        pos = fromPos;
+        goldAtEntry = Dungeon.gold;
+        runId = System.currentTimeMillis() ^ (ThreadLocalRandom.current().nextLong() & 0xFFFFFFL);
+        if (runId == 0L) runId = 1L;
         persist();
 
         forceUnequipAll( hero );
-
-        hero.belongings.backpack.clear();
-        hero.belongings.weapon = null;
-        hero.belongings.armor = null;
-        hero.belongings.secondWep = null;
-        hero.belongings.rings = new ArrayList<>();
-        hero.belongings.artifacts = new ArrayList<>();
-        hero.belongings.miscs = new ArrayList<>();
+        wipe( hero );
 
         Dungeon.quickslot.reset();
         QuickSlotButton.reset();
@@ -133,38 +157,52 @@ public class ArenaInventory {
         GLog.w( Messages.get( ArenaInventory.class, "stashed" ) );
     }
 
+    private static void wipe( Hero hero ){
+        hero.belongings.backpack.clear();
+        hero.belongings.weapon = null;
+        hero.belongings.armor = null;
+        hero.belongings.secondWep = null;
+        hero.belongings.rings = new ArrayList<>();
+        hero.belongings.artifacts = new ArrayList<>();
+        hero.belongings.miscs = new ArrayList<>();
+    }
+
     private static void giveStarterKit( Hero hero ){
-        new Dagger().identify().collect();
-        new ClothArmor().identify().collect();
+        Dagger dagger = new Dagger();
+        dagger.identify();
+        hero.belongings.weapon = dagger;
+        dagger.activate( hero );
+
+        ClothArmor armor = new ClothArmor();
+        armor.identify();
+        hero.belongings.armor = armor;
+        armor.activate( hero );
+
         new Barricade().quantity(BigInteger.valueOf(2)).collect();
         new SmallRation().collect();
         new TicketToWaveArena().collect();
 
-        // separate chains lol, I every ethereal chains to be removed from inventory after going back to normal depth.
         EtherealChains.WaveEternalChains chains = new EtherealChains.WaveEternalChains();
         chains.collect();
         chains.identify();
         Dungeon.quickslot.setSlot(0, chains);
     }
 
-    public static void restoreAndMerge( Hero hero ){
-        ensureLoaded();
-        if (!active || stashedBelongings == null) return;
+    public static boolean restoreAndMerge( Hero hero ){
+        return restore( hero, true, true );
+    }
 
-        if (stashOwner != hero) {
-            GLog.n( Messages.get( ArenaInventory.class, "stash_mismatch" ) );
-            stashedBelongings = null;
-            savedQuickslot = null;
-            stashOwner = null;
-            active = false;
-            clearFile();
-            return;
-        }
+    public static boolean restoreForDeath( Hero hero ){
+        return restore( hero, false, true );
+    }
+
+    private static boolean restore( Hero hero, boolean merge, boolean announce ){
+        ensureLoaded();
+        if (!active || stashedBelongings == null) return false;
 
         EtherealChains.WaveEternalChains chains = hero.belongings.getItem(EtherealChains.WaveEternalChains.class);
         if (chains != null) chains.detach(hero.belongings.backpack);
         Buff.detach( hero, WaveArenaLevel.WaveCountdown.class );
-        forceUnequipAll( hero );
 
         ArrayList<Item> earned = new ArrayList<>( hero.belongings.backpack.items );
         if (hero.belongings.weapon != null)    earned.add( hero.belongings.weapon );
@@ -173,19 +211,10 @@ public class ArenaInventory {
         earned.addAll( hero.belongings.rings );
         earned.addAll( hero.belongings.artifacts );
         earned.addAll( hero.belongings.miscs );
+        earned.removeAll( java.util.Collections.singleton( null ) );
 
-        removeKit( earned, Dagger.class, 1 );
-        removeKit( earned, ClothArmor.class, 1 );
-        removeKit( earned, Barricade.class, 2 );
-        removeKit( earned, SmallRation.class, 1 );
-
-        hero.belongings.backpack.clear();
-        hero.belongings.weapon = null;
-        hero.belongings.armor = null;
-        hero.belongings.secondWep = null;
-        hero.belongings.rings = new ArrayList<>();
-        hero.belongings.artifacts = new ArrayList<>();
-        hero.belongings.miscs = new ArrayList<>();
+        forceUnequipAll( hero );
+        wipe( hero );
 
         hero.belongings.restoreFromBundle( stashedBelongings );
 
@@ -193,35 +222,53 @@ public class ArenaInventory {
         Dungeon.quickslot.restorePlaceholders( savedQuickslot );
         QuickSlotButton.reset();
 
-        for (Item item : earned) {
-            if (item == null) continue;
-            if (!item.collect( hero.belongings.backpack )) {
-                Dungeon.level.drop( item, hero.pos ).sprite.drop();
+        if (merge) {
+            removeKit( earned, Dagger.class, 1 );
+            removeKit( earned, ClothArmor.class, 1 );
+            removeKit( earned, Barricade.class, 2 );
+            removeKit( earned, SmallRation.class, 1 );
+            removeAll( earned, TicketToWaveArena.class );
+            removeAll( earned, EtherealChains.WaveEternalChains.class );
+
+            for (Item item : earned) {
+                if (!item.collect( hero.belongings.backpack )) {
+                    hero.belongings.backpack.items.add( item );
+                }
             }
+        } else {
+            Dungeon.gold = goldAtEntry;
         }
 
-        stashedBelongings = null;
-        savedQuickslot = null;
-        stashOwner = null;
-        active = false;
+        clearMemory();
         clearFile();
 
-        GLog.p( Messages.get( ArenaInventory.class, "restored" ) );
+        if (announce) {
+            GLog.p( Messages.get( ArenaInventory.class, merge ? "restored" : "restored_death" ) );
+        }
+        return true;
+    }
+
+    private static void removeAll( ArrayList<Item> earned, Class<?> cls ){
+        for (int i = earned.size() - 1; i >= 0; i--) {
+            if (earned.get( i ).getClass() == cls) earned.remove( i );
+        }
     }
 
     private static void removeKit( ArrayList<Item> earned, Class<?> cls, int count ){
-        for (Iterator<Item> it = earned.iterator(); it.hasNext() && count > 0; ) {
-            Item item = it.next();
-            if (item == null || item.getClass() != cls) continue;
-            BigInteger have = item.quantity();
-            BigInteger take = BigInteger.valueOf( count );
-            if (have.compareTo( take ) > 0) {
-                item.quantity( have.subtract( take ) );
-                count = 0;
-            } else {
-                count -= have.intValue();
-                it.remove();
+        while (count > 0) {
+            Item weakest = null;
+            for (Item item : earned) {
+                if (item.getClass() != cls) continue;
+                if (weakest == null || item.level().compareTo( weakest.level() ) < 0) weakest = item;
             }
+            if (weakest == null) return;
+            BigInteger have = weakest.quantity();
+            if (have.compareTo( BigInteger.valueOf( count ) ) > 0) {
+                weakest.quantity( have.subtract( BigInteger.valueOf( count ) ) );
+                return;
+            }
+            count -= have.intValue();
+            earned.remove( weakest );
         }
     }
 
@@ -247,10 +294,7 @@ public class ArenaInventory {
     }
 
     public static void reset(){
-        stashedBelongings = null;
-        savedQuickslot = null;
-        stashOwner = null;
-        active = false;
+        clearMemory();
         clearFile();
     }
 }

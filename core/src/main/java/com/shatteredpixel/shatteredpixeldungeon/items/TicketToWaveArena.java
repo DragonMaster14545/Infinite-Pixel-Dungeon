@@ -28,14 +28,18 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.levels.ArenaInventory;
+import com.shatteredpixel.shatteredpixeldungeon.levels.WaveArenaLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.WaveRecord;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
-import com.watabou.utils.Bundle;
 
 import java.util.ArrayList;
 
@@ -57,70 +61,86 @@ public class TicketToWaveArena extends Item{
     }
 
     private static final String AC_USE = "USE";
+    private static final String AC_CALL = "CALL";
+
+    private static WaveArenaLevel arena() {
+        return Dungeon.branch == Dungeon.BRANCH_WAVE_ARENA && Dungeon.level instanceof WaveArenaLevel
+                ? (WaveArenaLevel) Dungeon.level : null;
+    }
 
     @Override
     public ArrayList<String> actions(Hero hero ) {
         ArrayList<String> actions = super.actions(hero);
         actions.add(AC_USE);
+        WaveArenaLevel arena = arena();
+        if (arena != null && arena.canCall()) actions.add(AC_CALL);
         return actions;
+    }
+
+    @Override
+    public String desc() {
+        return Messages.get(this, "desc") + "\n\n" + Messages.get(this, "best", WaveRecord.best());
     }
 
     @Override
     public void execute(Hero hero, String action) {
         super.execute(hero, action);
         if (action.equals(AC_USE)){
-            if (Dungeon.branch != Dungeon.BRANCH_WAVE_ARENA){
-                ArenaInventory.depth = Dungeon.depth;
-                ArenaInventory.branch = Dungeon.branch;
-                ArenaInventory.pos = hero.pos;
-                try {
-                    Dungeon.saveLevel(GamesInProgress.curSlot);
-                } catch (Exception e){
-                    Game.reportException(e);
-                }
-                InterlevelScene.curTransition = new LevelTransition(Dungeon.level, -1, LevelTransition.Type.BRANCH_EXIT, 29, Dungeon.BRANCH_WAVE_ARENA, LevelTransition.Type.BRANCH_ENTRANCE);
-                InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
-                Game.switchScene( InterlevelScene.class );
-                detach(hero.belongings.backpack);
-                Catalog.countUse(getClass());
-                ArenaInventory.stashAndStart( hero );
+            if (arena() == null) {
+                enter(hero);
             } else {
-                ArenaInventory.ensureLoaded();
-                boolean known = ArenaInventory.depth > 0;
-                InterlevelScene.mode = InterlevelScene.Mode.RETURN;
-                InterlevelScene.returnDepth = known ? ArenaInventory.depth : 1;
-                InterlevelScene.returnBranch = known ? ArenaInventory.branch : Dungeon.BRANCH_NORMAL;
-                InterlevelScene.returnPos = known ? ArenaInventory.pos : -1;
-                Game.switchScene( InterlevelScene.class );
-                detach(hero.belongings.backpack);
-                ArenaInventory.restoreAndMerge( hero );
+                leave(hero);
+            }
+        } else if (action.equals(AC_CALL)) {
+            WaveArenaLevel arena = arena();
+            if (arena != null && arena.canCall()) {
+                arena.callWave();
+                GLog.i(Messages.get(this, "called"));
+                hero.spendAndNext(1f);
             }
         }
     }
 
-    private static final String DEPTH	= "depth";
-    private static final String BRANCH	= "branch";
-    private static final String POS		= "pos";
-
-    @Override
-    public void storeInBundle( Bundle bundle ) {
-        super.storeInBundle( bundle );
-        bundle.put( DEPTH, ArenaInventory.depth );
-        bundle.put( BRANCH, ArenaInventory.branch );
-        if (ArenaInventory.depth != -1) {
-            bundle.put( POS, ArenaInventory.pos);
+    private void enter(Hero hero) {
+        boolean okBranch = Dungeon.branch == Dungeon.BRANCH_NORMAL || Dungeon.branch == Dungeon.BRANCH_QUESTS;
+        if (!okBranch || !Dungeon.interfloorTeleportAllowed()) {
+            GLog.w(Messages.get(this, "cant_use"));
+            return;
         }
+        int fromDepth = Dungeon.depth;
+        int fromBranch = Dungeon.branch;
+        int fromPos = hero.pos;
+        try {
+            Dungeon.saveLevel(GamesInProgress.curSlot);
+        } catch (Exception e){
+            Game.reportException(e);
+        }
+        detach(hero.belongings.backpack);
+        Catalog.countUse(getClass());
+        ArenaInventory.stashAndStart(hero, fromDepth, fromBranch, fromPos);
+        InterlevelScene.curTransition = new LevelTransition(Dungeon.level, -1, LevelTransition.Type.BRANCH_EXIT, 29, Dungeon.BRANCH_WAVE_ARENA, LevelTransition.Type.BRANCH_ENTRANCE);
+        InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
+        Game.switchScene( InterlevelScene.class );
     }
 
-    @Override
-    public void restoreFromBundle( Bundle bundle ) {
-        super.restoreFromBundle(bundle);
-        ArenaInventory.depth	= bundle.getInt( DEPTH );
-        if (bundle.contains(BRANCH))
-            ArenaInventory.branch	= bundle.getInt( BRANCH );
-        else
-            ArenaInventory.branch = Dungeon.BRANCH_NORMAL;
-        ArenaInventory.pos	= bundle.getInt( POS );
+    private void leave(Hero hero) {
+        WaveArenaLevel arena = arena();
+        if (arena.waveActive()) {
+            GLog.w(Messages.get(this, "no_leave"));
+            return;
+        }
+        boolean known = ArenaInventory.hasStash();
+        int rd = known ? ArenaInventory.depth : Math.max(1, Statistics.deepestFloor);
+        int rb = known ? ArenaInventory.branch : Dungeon.BRANCH_NORMAL;
+        int rp = known ? ArenaInventory.pos : -1;
+        arena.finishRun(hero);
+        detach(hero.belongings.backpack);
+        ArenaInventory.restoreAndMerge(hero);
+        InterlevelScene.mode = InterlevelScene.Mode.RETURN;
+        InterlevelScene.returnDepth = rd > 0 ? rd : 1;
+        InterlevelScene.returnBranch = rb;
+        InterlevelScene.returnPos = rp;
+        Game.switchScene( InterlevelScene.class );
     }
 
     @Override

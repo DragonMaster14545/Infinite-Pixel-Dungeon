@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.cycle.CycleHooks;
 import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyDrops;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
+import com.shatteredpixel.shatteredpixeldungeon.levels.WaveArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -883,11 +884,13 @@ public abstract class Mob extends Char {
 				}
 
 				Statistics.enemiesSlain++;
-				TypeMastery.onKill();
-				RarityAscension.onKill();
-				Tasks.onEnemySlain();
-				SeasonalTasks.onEnemySlain();
-				if (Char.hasProp(this, Property.BOSS)) SeasonalTasks.onBossSlain();
+				if (Dungeon.branch != Dungeon.BRANCH_WAVE_ARENA) {
+					TypeMastery.onKill();
+					RarityAscension.onKill();
+					Tasks.onEnemySlain();
+					SeasonalTasks.onEnemySlain();
+					if (Char.hasProp(this, Property.BOSS)) SeasonalTasks.onBossSlain();
+				}
 				Badges.validateMonstersSlain();
 				Statistics.qualifiedForNoKilling = false;
 				Bestiary.setSeen(getClass());
@@ -1011,6 +1014,10 @@ public abstract class Mob extends Char {
 	}
 
 	public void rollToDropLoot(){
+		if (Dungeon.branch == Dungeon.BRANCH_WAVE_ARENA){
+			WaveArenaLevel.rollLoot(this);
+			return;
+		}
 		CurrencyDrops.onMobDeath( this );
 
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);

@@ -82,6 +82,7 @@ public class Achievements {
 			new Def( "reactor", COMBAT, EVENT, AchievementMath.PATTERN, 5 ),
 			new Def( "disarmer", COMBAT, EVENT, AchievementMath.PATTERN, 3 ),
 
+			new Def( "waver", COMBAT, RECORD, AchievementMath.LINEAR, 10 ),
 			new Def( "diver", EXPLORE, RECORD, AchievementMath.LINEAR, 3 ),
 			new Def( "cycler", EXPLORE, RECORD, AchievementMath.LINEAR, 1 ),
 			new Def( "floors", EXPLORE, EVENT, AchievementMath.PATTERN, 10 ),
@@ -455,6 +456,13 @@ public class Achievements {
 			default: break;
 		}
 		sync();
+	}
+
+	public static void onWave( int wave ) {
+		if ( wave <= 0 || !counts() ) return;
+		record( "waver", BigInteger.valueOf( wave ) );
+		sync();
+		flush();
 	}
 
 	public static void onDepth( int depth ) {

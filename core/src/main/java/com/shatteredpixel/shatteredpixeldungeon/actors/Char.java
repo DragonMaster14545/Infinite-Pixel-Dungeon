@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ConquestZone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.DanceFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ElementZone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.cycle.CycleHooks;
+import com.shatteredpixel.shatteredpixeldungeon.levels.WaveArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -762,6 +763,7 @@ public abstract class Char extends Actor {
 		}
 
 		dmg = Modifiers.takenDamage(this, dmg, src);
+		dmg = WaveArenaLevel.scaleIncoming(this, dmg, src);
 		dmg = CycleHooks.incoming(this, dmg, src);
 
 		if(isInvulnerable(src.getClass())){

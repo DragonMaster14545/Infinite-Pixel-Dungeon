@@ -708,7 +708,7 @@ public class Dungeon {
 	}
 
 	public static boolean interfloorTeleportAllowed(){
-		if (Dungeon.branch == BRANCH_ARENA || Dungeon.branch == BRANCH_BLACK || Dungeon.branch == BRANCH_PORTABLE)
+		if (Dungeon.branch == BRANCH_ARENA || Dungeon.branch == BRANCH_BLACK || Dungeon.branch == BRANCH_PORTABLE || Dungeon.branch == BRANCH_WAVE_ARENA)
 			//no
 			return false;
 		if (Dungeon.level.locked
