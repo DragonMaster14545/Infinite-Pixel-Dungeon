@@ -363,8 +363,12 @@ public class Achievements {
 	public static ArrayList<Integer> titleLevels( Def d ) {
 		ArrayList<Integer> list = new ArrayList<>();
 		long lvl = state( d ).level;
-		if ( lvl >= 1 ) list.add( 1 );
-		if ( lvl >= 5 ) list.add( 5 );
+		if ( lvl <= 25 ) {
+			for (int l = 1; l <= lvl; l++) list.add( l );
+			return list;
+		}
+		list.add( 1 );
+		list.add( 5 );
 		long[] seeds = { 10, 25, 50 };
 		for (long mult = 1; mult <= 100000000L; mult *= 10) {
 			for (long seed : seeds) {
@@ -372,6 +376,7 @@ public class Achievements {
 				if ( v <= lvl ) list.add( (int) v );
 			}
 		}
+		if ( list.isEmpty() || list.get( list.size() - 1 ) != (int) lvl ) list.add( (int) lvl );
 		return list;
 	}
 
