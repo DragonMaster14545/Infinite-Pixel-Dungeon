@@ -29,8 +29,8 @@ public class CardPack extends Item {
 		super.execute( hero, action );
 		if ( action.equals( AC_OPEN ) ) {
 			detach( hero.belongings.backpack );
-			hero.spend( 1f );
-			hero.busy();
+			hero.sprite.operate( hero.pos );
+			hero.spendAndNext( 1f );
 			DuelRewards.openPack( Math.min( 3, Math.max( 0, Dungeon.depth ) / 6 ) );
 		}
 	}

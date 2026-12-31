@@ -142,9 +142,11 @@ public class DuelRewards {
 	public static void pickCard( Opponents.Opp opp, int tier ) {
 		float[] w = { 55 - tier * 8, 30, 12 + tier * 4 + ( opp.boss ? 8 : 0 ), 3 + tier * 2 + ( opp.boss ? 6 : 0 ) };
 		final ArrayList<Card> offer = new ArrayList<>();
+		int tries = 0;
 		while ( offer.size() < 3 ) {
 			Card c = Cards.pick( w, true, CardCollection.heroKey() );
-			if ( !offer.contains( c ) ) offer.add( c );
+			tries++;
+			if ( !offer.contains( c ) || tries > 60 ) offer.add( c );
 		}
 		StringBuilder msg = new StringBuilder( Messages.get( WndDuel.class, "pick_body" ) );
 		String[] names = new String[4];
