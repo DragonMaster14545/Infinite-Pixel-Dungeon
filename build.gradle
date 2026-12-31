@@ -21,7 +21,7 @@ allprojects {
         appName = 'Infinite Pixel Dungeon'
         appPackageName = 'com.dragonmaster14545.infinitepixeldungeon.com'
 
-        appVersionCode = 715
+        appVersionCode = 716
         appVersionName = 'InfPD-0.2.1e'
 
         appJavaCompatibility = JavaVersion.VERSION_11
