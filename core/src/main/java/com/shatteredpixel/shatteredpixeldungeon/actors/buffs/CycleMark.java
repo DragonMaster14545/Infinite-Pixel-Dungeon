@@ -104,13 +104,14 @@ public class CycleMark extends ChampionEnemy {
 		immMag = CycleScale.immunity( cycle, Random.Int( CycleScale.IMMUNITY_ROLL_MAX + 1 ) );
 
 		if (!minion) {
+			boolean withAffixes = CycleScale.rollsAffixes( cycle, boss, Random.Float() );
 			ArrayList<Integer> pool = new ArrayList<>();
 			for (int i = 0; i < Affix.COUNT; i++) {
 				if (boss && (i == Affix.SUMMONER || i == Affix.TELEPORTER)) continue;
 				pool.add( i );
 			}
 			Collections.shuffle( pool, new java.util.Random( Random.Long() ) );
-			int n = Math.min( pool.size(), CycleScale.affixCount( cycle ) );
+			int n = withAffixes ? Math.min( pool.size(), CycleScale.affixCount( cycle ) ) : 0;
 			affixes = new int[n];
 			for (int i = 0; i < n; i++) affixes[i] = pool.get( i );
 			if (n > 0) color = Affix.COLOR[affixes[0]];

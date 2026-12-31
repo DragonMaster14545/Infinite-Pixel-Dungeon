@@ -166,6 +166,15 @@ public final class Elements {
 		return Math.min( POWER_CAP, p );
 	}
 
+	public static boolean hasSource( Hero h, int e ) {
+		if (h.belongings.weapon() instanceof Weapon) {
+			Weapon w = (Weapon) h.belongings.weapon();
+			if (w.enchantment != null && enchantElement( w.enchantment ) == e) return true;
+		}
+		ElementImbue imbue = h.buff( ElementImbue.class );
+		return imbue != null && imbue.element == e;
+	}
+
 	public static int enchantElement( Weapon.Enchantment en ) {
 		if (en instanceof Blazing || en instanceof Scorching) return FIRE;
 		if (en instanceof Blooming) return POISON;

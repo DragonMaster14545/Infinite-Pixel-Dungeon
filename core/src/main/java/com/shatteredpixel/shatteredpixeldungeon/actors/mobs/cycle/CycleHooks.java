@@ -199,6 +199,7 @@ public final class CycleHooks {
 		if (attacker instanceof Hero) {
 			Hero h = (Hero) attacker;
 			for (int e = 0; e < Elements.COUNT; e++) {
+				if (!Elements.hasSource( h, e )) continue;
 				int p = Elements.heroPower( h, e );
 				if (p <= 0) continue;
 				int chance = Math.min( HERO_PROC_CAP, HERO_PROC_BASE + p / 2 );

@@ -21,6 +21,9 @@ public final class CycleScale {
 	public static final double GROWTH_SPEED_CAP = 3.0;
 
 	public static final int AFFIX_MAX = 6;
+	public static final int AFFIX_CHANCE_BASE = 35;
+	public static final int AFFIX_CHANCE_PER_CYCLE = 10;
+	public static final int AFFIX_CHANCE_CAP = 100;
 	public static final int IMMUNITY_ROLL_MAX = 3;
 	public static final int IMMUNITY_PER_CYCLE = 2;
 	public static final int IMMUNITY_CAP = 99;
@@ -33,6 +36,13 @@ public final class CycleScale {
 	public static int affixCount( int cycle ) {
 		if (cycle < MIN_CYCLE) return 0;
 		return Math.min( AFFIX_MAX, 1 + (cycle - MIN_CYCLE) / 2 );
+	}
+
+	public static boolean rollsAffixes( int cycle, boolean boss, float roll ) {
+		if (cycle < MIN_CYCLE) return false;
+		if (boss) return true;
+		int pct = Math.min( AFFIX_CHANCE_CAP, AFFIX_CHANCE_BASE + AFFIX_CHANCE_PER_CYCLE * (cycle - MIN_CYCLE) );
+		return roll * 100f < pct;
 	}
 
 	public static int immunity( int cycle, int roll ) {
