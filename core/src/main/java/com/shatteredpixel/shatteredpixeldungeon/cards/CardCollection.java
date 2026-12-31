@@ -262,7 +262,7 @@ public class CardCollection {
 		for (int pass = 0; pass < 2 && deck.size() < 20; pass++) {
 			for (Card c : pool) {
 				if ( deck.size() >= 20 ) break;
-				int cap = c.rarity == Card.Rarity.LEGENDARY ? 1 : 2;
+				int cap = c.rarity.ordinal() >= Card.Rarity.LEGENDARY.ordinal() ? 1 : 2;
 				int u = used.containsKey( c.id ) ? used.get( c.id ) : 0;
 				if ( u >= cap || u >= count( c.id ) ) continue;
 				if ( pass == 0 && u > 0 ) continue;
@@ -323,7 +323,7 @@ public class CardCollection {
 	public void win( int tier ) {
 		load();
 		wins++;
-		if ( tier >= unlockedTier && unlockedTier < 3 ) unlockedTier = tier + 1;
+		if ( tier >= unlockedTier ) unlockedTier = tier + 1;
 		save();
 	}
 

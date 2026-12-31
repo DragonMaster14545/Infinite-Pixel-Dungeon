@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.cards.CardCollection;
 import com.shatteredpixel.shatteredpixeldungeon.cards.Cards;
 import com.shatteredpixel.shatteredpixeldungeon.cards.DuelRewards;
+import com.shatteredpixel.shatteredpixeldungeon.cards.Endless;
 import com.shatteredpixel.shatteredpixeldungeon.cards.Opponents;
 import com.shatteredpixel.shatteredpixeldungeon.cards.Relics;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
@@ -442,11 +443,20 @@ public class WndCards extends Window {
 	private void chooseTier( final Opponents.Opp o ) {
 		int max = CardCollection.INSTANCE.unlockedTier;
 		String[] names = new String[max + 1];
-		for (int i = 0; i <= max; i++) names[i] = m( "t" + i );
+		for (int i = 0; i <= max; i++) names[i] = Opponents.tierName( i );
 		GameScene.show( new WndPagedChoice( m( "o_" + o.id ), m( "choose_tier" ), names, new WndPagedChoice.Callback() {
 			@Override
-			public void onChoose( int index ) {
-				chooseMode( o, index );
+			public void onChoose( final int index ) {
+				if ( Opponents.endless( index ) ) {
+					GameScene.show( new WndOptions( Opponents.tierName( index ), m( "endless_body", Endless.summary( Opponents.endlessLevel( index ) ) ), m( "endless_fight" ), m( "close" ) ) {
+						@Override
+						protected void onSelect( int choice ) {
+							if ( choice == 0 ) chooseMode( o, index );
+						}
+					} );
+				} else {
+					chooseMode( o, index );
+				}
 			}
 		} ) );
 	}

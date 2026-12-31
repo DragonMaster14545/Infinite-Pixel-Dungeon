@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.cards;
 
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndDuel;
 import java.util.ArrayList;
 
 public class Opponents {
@@ -38,9 +40,42 @@ public class Opponents {
 		}
 	}
 
-	public static final float[] HP_MULT = { 0.7f, 1.1f, 1.7f, 2.8f };
-	public static final float[] DMG_MULT = { 0.8f, 1f, 1.45f, 2.1f };
-	public static final float[] REWARD_MULT = { 0.7f, 1f, 1.8f, 3f };
+	public static final float[] HP_MULT = { 0.7f, 1.1f, 1.7f, 2.8f, 4f, 6f };
+	public static final float[] DMG_MULT = { 0.8f, 1f, 1.45f, 2.1f, 2.8f, 3.6f };
+	public static final float[] REWARD_MULT = { 0.7f, 1f, 1.8f, 3f, 5f, 8f };
+	public static final int LAST_FIXED_TIER = 5;
+
+	public static boolean endless( int tier ) {
+		return tier > LAST_FIXED_TIER;
+	}
+
+	public static int endlessLevel( int tier ) {
+		return Math.max( 0, tier - LAST_FIXED_TIER );
+	}
+
+	public static float hpMult( int tier ) {
+		if ( !endless( tier ) ) return HP_MULT[Math.max( 0, tier )];
+		return HP_MULT[LAST_FIXED_TIER] * ( 1f + 0.2f * endlessLevel( tier ) );
+	}
+
+	public static float dmgMult( int tier ) {
+		if ( !endless( tier ) ) return DMG_MULT[Math.max( 0, tier )];
+		return DMG_MULT[LAST_FIXED_TIER] * ( 1f + 0.08f * endlessLevel( tier ) );
+	}
+
+	public static float rewardMult( int tier ) {
+		if ( !endless( tier ) ) return REWARD_MULT[Math.max( 0, tier )];
+		return REWARD_MULT[LAST_FIXED_TIER] * ( 1f + 0.3f * endlessLevel( tier ) );
+	}
+
+	public static int qualityTier( int tier ) {
+		return Math.min( tier, LAST_FIXED_TIER ) + endlessLevel( tier ) / 3;
+	}
+
+	public static String tierName( int tier ) {
+		if ( endless( tier ) ) return Messages.get( WndDuel.class, "t_endless", Endless.roman( endlessLevel( tier ) ) );
+		return Messages.get( WndDuel.class, "t" + Math.max( 0, tier ) );
+	}
 	public static float depthHp( int depth ) {
 		return 1f + Math.min( 1.5f, Math.max( 0, depth - 1 ) * 0.03f );
 	}
@@ -91,6 +126,26 @@ public class Opponents {
 				m( atk( 18 ), vuln( 3 ), atk( 10, 3 ), drain( 20 ), str( 3 ) ) ) );
 		ALL.add( new Opp( "yog", 260, true, 20, m( poison( 8 ), atk( 12, 2 ), wound( 2 ), atk( 26 ), weak( 3 ) ),
 				m( atk( 10, 4 ), poison( 12 ), vuln( 3 ), atk( 34 ), drain( 18 ) ) ) );
+		ALL.add( new Opp( "swarm", 34, false, 1, m( atk( 3, 4 ), blk( 6 ), wound( 1 ), atk( 5, 3 ) ), null ) );
+		ALL.add( new Opp( "snake", 36, false, 2, m( poison( 5 ), atk( 9 ), weak( 2 ), atk( 11 ) ), null ) );
+		ALL.add( new Opp( "slime", 54, false, 3, m( blk( 8 ), atk( 8 ), heal( 6 ), atkblk( 7, 6 ) ), null ) );
+		ALL.add( new Opp( "gnoll_guard", 56, false, 4, m( blk( 12 ), atk( 12 ), frail( 2 ), atkblk( 9, 8 ) ), null ) );
+		ALL.add( new Opp( "piranha", 42, false, 5, m( atk( 4, 3 ), drain( 7 ), atk( 12 ), wound( 1 ) ), null ) );
+		ALL.add( new Opp( "wraith", 50, false, 6, m( weak( 2 ), drain( 9 ), vuln( 2 ), atk( 15 ) ), null ) );
+		ALL.add( new Opp( "mimic", 66, false, 7, m( blk( 14 ), atk( 16 ), wound( 2 ), atk( 10, 2 ) ), null ) );
+		ALL.add( new Opp( "guard", 62, false, 8, m( atk( 11 ), blk( 12 ), str( 2 ), atkblk( 10, 8 ), weak( 2 ) ), null ) );
+		ALL.add( new Opp( "gnoll_sapper", 58, false, 9, m( poison( 6 ), atk( 14 ), vuln( 2 ), atk( 6, 3 ) ), null ) );
+		ALL.add( new Opp( "statue", 80, false, 10, m( blk( 18 ), atk( 18 ), frail( 3 ), atk( 24 ) ), null ) );
+		ALL.add( new Opp( "rat_king", 130, true, 8, m( atk( 7, 2 ), str( 2 ), wound( 2 ), blk( 12 ), atk( 15 ) ),
+				m( atk( 6, 4 ), wound( 3 ), atk( 22 ), poison( 8 ), str( 2 ) ) ) );
+		ALL.add( new Opp( "ripper", 170, true, 13, m( atk( 15 ), drain( 10 ), str( 2 ), atk( 8, 3 ) ),
+				m( atk( 12, 3 ), drain( 16 ), vuln( 3 ), atk( 28 ) ) ) );
+		ALL.add( new Opp( "dm200", 210, true, 17, m( blk( 20 ), atk( 18 ), atkblk( 14, 14 ), frail( 2 ), atk( 26 ) ),
+				m( atk( 10, 4 ), atkblk( 22, 18 ), str( 3 ), atk( 36 ) ) ) );
+		ALL.add( new Opp( "imp", 250, true, 22, m( poison( 9 ), atk( 16 ), weak( 3 ), drain( 14 ), atk( 10, 3 ) ),
+				m( atk( 14, 3 ), vuln( 3 ), poison( 14 ), atk( 32 ), drain( 20 ) ) ) );
+		ALL.add( new Opp( "fungal_queen", 300, true, 28, m( poison( 10 ), blk( 20 ), atk( 18 ), wound( 3 ), atkblk( 16, 12 ) ),
+				m( poison( 16 ), atk( 12, 4 ), str( 3 ), atk( 38 ), drain( 22 ) ) ) );
 	}
 
 	public static int index( Opp o ) {

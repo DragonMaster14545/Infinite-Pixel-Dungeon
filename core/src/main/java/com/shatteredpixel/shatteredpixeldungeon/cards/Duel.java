@@ -80,6 +80,14 @@ public class Duel {
 	private boolean attackedThisTurn = false;
 	private boolean revived = false;
 	private boolean enemyActing = false;
+	public final Endless mods;
+	public int enemySkip = 0;
+	public int blockPlay = 0;
+	public int atkPoison = 0;
+	private int recurThisTurn = 0;
+	private boolean rolling = false;
+	private int chaliceStr = 0;
+	private boolean secondWindUsed = false;
 
 	public Duel( Opponents.Opp opp, int tier, boolean elite, List<Card> deck, int playerMax, Collection<String> relicIds, int depth ) {
 		this.opp = opp;
@@ -87,16 +95,48 @@ public class Duel {
 		this.depth = Math.max( 1, depth );
 		this.elite = elite && !opp.boss;
 		if ( relicIds != null ) relics.addAll( relicIds );
+		mods = Endless.forLevel( Opponents.endlessLevel( tier ) );
+		int extraWounds = mods.wounds;
 		p.hp = p.max = playerMax + ( has( "vigor" ) ? 12 : 0 );
-		float hpMult = Opponents.HP_MULT[tier] * Opponents.depthHp( this.depth ) * ( this.elite ? Opponents.ELITE_HP : 1f );
+		if ( has( "glass_cannon" ) ) {
+			p.max = Math.max( 10, p.max - 15 );
+			p.hp = p.max;
+			p.str += 2;
+		}
+		if ( has( "heavy_pack" ) ) {
+			p.max += 20;
+			p.hp = p.max;
+			handSize = Math.max( 3, handSize - 1 );
+		}
+		if ( has( "ruby_ring" ) ) {
+			maxEnergy += 1;
+			extraWounds += 2;
+		}
+		if ( has( "ancient_idol" ) ) {
+			maxEnergy += 1;
+			e.str += 2;
+		}
+		float hpMult = Opponents.hpMult( tier ) * Opponents.depthHp( this.depth ) * ( this.elite ? Opponents.ELITE_HP : 1f );
 		e.hp = e.max = Math.max( 1, Math.round( opp.hp * hpMult ) );
 		if ( this.elite ) e.str += 1;
+		e.str += mods.enemyStr;
+		p.weak += mods.startWeak;
+		p.vuln += mods.startVuln;
+		handSize = Math.max( 3, handSize - mods.handPenalty );
+		if ( has( "opening_hex" ) ) {
+			e.vuln += 2;
+			e.weak += 2;
+		}
+		if ( has( "ghost_veil" ) ) ward += 1;
+		if ( has( "spiked_greaves" ) ) thorns += 1;
+		if ( has( "quiver" ) ) drawTurn += 1;
 		if ( has( "whetstone" ) ) p.str += 1;
 		if ( has( "ember" ) ) e.poison += 4;
 		if ( has( "thorn_ring" ) ) thorns += 2;
 		if ( has( "scholar" ) ) handSize += 1;
 		if ( has( "aegis" ) ) blockKeep = 8;
 		drawPile.addAll( deck );
+		for (int i = 0; i < extraWounds; i++) drawPile.add( Cards.get( "wound" ) );
 		Collections.shuffle( drawPile, rnd );
 		ArrayList<Card> inn = new ArrayList<>();
 		for (Iterator<Card> it = drawPile.iterator(); it.hasNext(); ) {
@@ -109,6 +149,7 @@ public class Duel {
 		drawPile.addAll( inn );
 		intent = scaled( drawMove() );
 		next = scaled( drawMove() );
+		if ( mods.level > 0 ) say( Messages.get( WndDuel.class, "l_endless", Endless.roman( mods.level ) ) );
 		startPlayerTurn();
 	}
 
@@ -132,7 +173,7 @@ public class Duel {
 	}
 
 	private Opponents.Move scaled( Opponents.Move m ) {
-		float f = Opponents.DMG_MULT[tier] * Opponents.depthDmg( depth ) * ( elite ? Opponents.ELITE_DMG : 1f );
+		float f = Opponents.dmgMult( tier ) * Opponents.depthDmg( depth ) * ( elite ? Opponents.ELITE_DMG : 1f );
 		switch ( m.type ) {
 			case ATK: case DRAIN: case ATKBLK:
 				return new Opponents.Move( m.type, Math.max( 1, Math.round( m.v * f ) ), m.hits, m.v2 );
@@ -303,12 +344,17 @@ public class Duel {
 			say( Messages.get( WndDuel.class, "l_fatigue" ) );
 		}
 		cardsThisTurn = 0;
+		recurThisTurn = 0;
 		attackedThisTurn = false;
 		freeNext = 0;
-		if ( !keepBlock ) p.block = Math.min( p.block, blockKeep );
+		if ( mods.rampEvery > 0 && turn > 1 && turn % mods.rampEvery == 0 ) e.str += mods.rampAmount;
+		if ( has( "frost_bead" ) && turn % 3 == 0 ) e.weak += 2;
+		if ( !keepBlock ) p.block = Math.min( p.block, has( "ironwood_staff" ) ? Math.max( blockKeep, p.block / 4 ) : blockKeep );
 		energy = maxEnergy + energyNext;
 		energyNext = 0;
 		if ( turn == 1 && has( "lantern" ) ) energy += 1;
+		if ( has( "hourglass" ) && turn % 3 == 0 ) energy += 1;
+		if ( turn == 1 && has( "war_banner" ) ) p.str += 2;
 		if ( p.poison > 0 ) {
 			p.hp -= p.poison;
 			fx( FX_PLAYER_POISON, p.poison );
@@ -319,12 +365,22 @@ public class Duel {
 		p.str += strTurn;
 		if ( blockTurn > 0 ) gainBlock( blockTurn );
 		if ( has( "seal" ) ) p.block += 3;
+		if ( has( "spiked_greaves" ) ) p.block += 2;
+		if ( has( "bulwark_ring" ) ) p.block += Math.max( 1, p.max / 10 );
 		if ( turn == 1 && has( "anchor" ) ) p.block += 10;
 		heal( healTurn + ( has( "moss" ) ? 2 : 0 ) );
 		if ( poisonTurn > 0 ) e.poison += poisonTurn;
 		if ( has( "spirit_bow" ) ) e.poison += 2;
 		draw( handSize + drawTurn + ( turn == 1 && has( "satchel" ) ? 2 : 0 ) );
 		if ( has( "rat_crown" ) ) addToHand( Cards.get( "rat_token" ) );
+		if ( has( "shiv_sheath" ) ) addToHand( Cards.get( "shiv" ) );
+		if ( has( "gambler_dice" ) ) {
+			switch ( rnd.nextInt( 3 ) ) {
+				case 0: energy += 1; break;
+				case 1: draw( 2 ); break;
+				default: gainBlock( 8 ); break;
+			}
+		}
 	}
 
 	public int costOf( Card c ) {
@@ -360,9 +416,17 @@ public class Duel {
 			case PER_DEBUFF: base += c.spv * debuffTypes( e ); break;
 			case OPENER: if ( cardsThisTurn == 0 ) base += c.spv; break;
 			case DETONATE: base = e.poison * c.spv; break;
+			case PER_POISON: base += e.poison * c.spv; break;
+			case PER_EXHAUST: base += exhausted.size() * c.spv; break;
+			case STR_SCALE: base += Math.max( 0, p.str ) * c.spv; break;
+			case RANDOM_DMG: if ( rolling ) base += rnd.nextInt( c.spv + 1 ); break;
 			default: break;
 		}
 		if ( c.kind == Card.Kind.ATTACK && base > 0 && !attackedThisTurn && has( "shadow_cloak" ) ) base += 4;
+		if ( c.kind == Card.Kind.ATTACK && base > 0 ) {
+			if ( has( "sharp_edge" ) ) base += 1;
+			if ( has( "bloodied_blade" ) ) base += 2;
+		}
 		return base;
 	}
 
@@ -382,13 +446,27 @@ public class Duel {
 			energy -= costOf( c );
 		}
 		if ( freeNext > 0 ) freeNext--;
+		if ( has( "lucky_clover" ) && !c.isX() && c.cost > 0 && rnd.nextFloat() < 0.15f ) energy += c.cost;
 		say( Messages.get( WndDuel.class, "l_play", c.name() ) );
 		Card prev = last;
 		apply( c, x, prev, false );
 		last = c;
-		if ( c.kind == Card.Kind.POWER || c.exhaust || c.origin == Card.Origin.TOKEN ) exhausted.add( c ); else discard.add( c );
+		if ( c.kind == Card.Kind.POWER || c.exhaust || c.origin == Card.Origin.TOKEN ) {
+			exhausted.add( c );
+		} else if ( c.sp == Card.Sp.RECUR && recurThisTurn < 2 && !over ) {
+			recurThisTurn++;
+			addToHand( c );
+		} else {
+			discard.add( c );
+		}
 		cardsThisTurn++;
 		totalPlayed++;
+		if ( !over && blockPlay > 0 ) gainBlock( blockPlay );
+		if ( !over && cardsThisTurn == 5 && has( "war_drum" ) ) p.str += 1;
+		if ( !over && totalPlayed % 6 == 0 && has( "echo_stone" ) ) {
+			fx( FX_ENEMY_HIT, 10 );
+			damageEnemy( 10 );
+		}
 		if ( !over && totalPlayed % 3 == 0 && has( "rapier_grip" ) ) draw( 1 );
 		checkEnd();
 		return true;
@@ -401,8 +479,14 @@ public class Duel {
 			if ( checkEnd() ) return;
 		}
 		if ( c.block > 0 ) gainBlock( c.block );
+		rolling = true;
 		int base = baseDamage( c );
+		rolling = false;
 		if ( c.sp == Card.Sp.DETONATE ) e.poison = 0;
+		if ( c.kind == Card.Kind.ATTACK && base > 0 && has( "bloodied_blade" ) && !repeat ) {
+			p.hp = Math.max( 1, p.hp - 1 );
+			fx( FX_PLAYER_HIT, 1 );
+		}
 		int hits = c.sp == Card.Sp.X_ATTACK ? x : c.hits;
 		if ( c.kind == Card.Kind.ATTACK && !repeat ) attackedThisTurn = true;
 		int reps = 1;
@@ -417,12 +501,18 @@ public class Duel {
 			}
 		}
 		if ( c.sp == Card.Sp.LIFESTEAL ) heal( dealt );
+		if ( dealt > 0 && c.kind == Card.Kind.ATTACK && has( "bloodstone" ) ) heal( 1 );
+		if ( c.kind == Card.Kind.ATTACK && base > 0 && atkPoison > 0 ) {
+			e.poison += atkPoison;
+			fx( FX_ENEMY_POISON, atkPoison );
+		}
 		e.vuln += c.vuln;
 		e.weak += c.weak;
 		e.frail += c.frail;
 		if ( c.poison > 0 ) {
-			e.poison += c.poison;
-			fx( FX_ENEMY_POISON, c.poison );
+			int pz = c.poison + ( has( "venom_flask" ) ? 2 : 0 );
+			e.poison += pz;
+			fx( FX_ENEMY_POISON, pz );
 		}
 		p.str += c.str;
 		heal( c.heal );
@@ -463,6 +553,27 @@ public class Duel {
 			case FREE_NEXT: freeNext += c.spv; break;
 			case BLOCK_KEEP: keepBlock = true; break;
 			case DOUBLE_NEXT: doubleNext = true; break;
+			case TRIPLE_BLOCK: {
+				int add = Math.min( p.block * 2, 1998 );
+				p.block += add;
+				fx( FX_PLAYER_BLOCK, add );
+				break;
+			}
+			case SHRED: e.str = Math.max( -6, e.str - c.spv ); break;
+			case FREEZE:
+				if ( opp.boss ) e.weak += 2; else enemySkip++;
+				break;
+			case MAXHP:
+				p.max += c.spv;
+				p.hp += c.spv;
+				fx( FX_PLAYER_HEAL, c.spv );
+				break;
+			case BLOCK_PLAY: blockPlay += c.spv; break;
+			case ATK_POISON: atkPoison += c.spv; break;
+			case STRIP:
+				e.block = 0;
+				if ( e.str > 0 ) e.str = 0;
+				break;
 			case DOUBLE_BLOCK: {
 				int add = Math.min( p.block, 999 );
 				p.block += add;
@@ -475,6 +586,7 @@ public class Duel {
 
 	private int hit( Fighter from, Fighter to, int base ) {
 		int dmg = calc( from, to, base );
+		if ( from == p && to == e && has( "executioner" ) && e.hp * 10 <= e.max * 3 ) dmg = dmg * 3 / 2;
 		int soak = Math.min( to.block, dmg );
 		to.block -= soak;
 		int through = dmg - soak;
@@ -497,6 +609,10 @@ public class Duel {
 			won = true;
 			say( Messages.get( WndDuel.class, "l_win" ) );
 			return true;
+		}
+		if ( p.hp > 0 && !secondWindUsed && has( "second_wind_relic" ) && p.hp * 10 <= p.max * 3 ) {
+			secondWindUsed = true;
+			heal( Math.max( 1, p.max / 5 ) );
 		}
 		if ( p.hp <= 0 ) {
 			if ( has( "phoenix" ) && !revived ) {
@@ -523,9 +639,12 @@ public class Duel {
 		}
 		hand.clear();
 		hand.addAll( keep );
+		if ( has( "shield_charm" ) && energy > 0 ) gainBlock( energy * 4 );
+		if ( has( "salve" ) && p.hp * 2 < p.max ) heal( 3 );
 		e.block = 0;
+		if ( mods.enemyRegenPct > 0 ) healEnemy( Math.max( 1, e.max * mods.enemyRegenPct / 100 ) );
 		if ( e.poison > 0 ) {
-			int pd = e.poison;
+			int pd = e.poison + ( has( "plague_mask" ) ? 2 : 0 );
 			fx( FX_ENEMY_POISON, pd );
 			damageEnemy( pd );
 			e.poison--;
@@ -546,6 +665,11 @@ public class Duel {
 
 	private void enemyAct() {
 		Opponents.Move m = intent;
+		if ( enemySkip > 0 ) {
+			enemySkip--;
+			say( Messages.get( WndDuel.class, "l_frozen" ) );
+			return;
+		}
 		enemyActing = true;
 		say( Messages.get( WndDuel.class, "l_enemy", moveText( m ) ) );
 		switch ( m.type ) {
@@ -558,6 +682,14 @@ public class Duel {
 				}
 				for (int h = 0; h < m.hits && !over; h++) {
 					int through = hit( e, p, m.v );
+					if ( through > 0 && mods.poisonOnHit > 0 ) {
+						p.poison += mods.poisonOnHit;
+						fx( FX_PLAYER_POISON, mods.poisonOnHit );
+					}
+					if ( through > 0 && has( "blood_chalice" ) && chaliceStr < 5 ) {
+						chaliceStr++;
+						p.str += 1;
+					}
 					if ( m.type == Opponents.T.DRAIN ) healEnemy( through );
 					if ( thorns > 0 ) damageEnemy( thorns );
 					if ( p.hp <= 0 || e.hp <= 0 ) break;
@@ -577,6 +709,7 @@ public class Duel {
 				for (int i = 0; i < m.v; i++) discard.add( Cards.get( "wound" ) );
 				break;
 		}
+		if ( mods.enemyBlockPerAct > 0 ) gainEnemyBlock( mods.enemyBlockPerAct );
 		enemyActing = false;
 	}
 

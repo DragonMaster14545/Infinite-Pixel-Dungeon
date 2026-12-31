@@ -253,7 +253,7 @@ public class WndDuel extends Window {
 		enemyCy = y + box / 3f;
 		float tx = x + box + 4;
 		int tw = (int) ( width - box - 4 );
-		String tag = m( "t" + d.tier ) + ( d.elite ? ", " + m( "elite" ) : "" );
+		String tag = Opponents.tierName( d.tier ) + ( d.elite ? ", " + m( "elite" ) : "" );
 		int nameColor = d.opp.boss ? 0xFFAA55 : ( d.elite ? 0xFF77DD : 0xFF9999 );
 		text( m( "o_" + d.opp.id ) + " (" + tag + ")", 6, tx, y, tw, 1, nameColor );
 		float by = y + 9;

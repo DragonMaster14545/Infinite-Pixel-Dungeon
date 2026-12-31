@@ -63,7 +63,8 @@ public class DuelRewards {
 	}
 
 	public static int dustFor( Opponents.Opp opp, int tier, boolean elite, boolean paid ) {
-		int base = ( 6 + 4 * tier ) * ( opp.boss ? 3 : elite ? 2 : 1 );
+		int base = Math.round( ( 6 + 4 * Math.min( tier, Opponents.LAST_FIXED_TIER ) ) * ( 1f + 0.1f * Opponents.endlessLevel( tier ) ) ) * ( opp.boss ? 3 : elite ? 2 : 1 );
+		if ( CardCollection.INSTANCE.activeRelics( CardCollection.heroKey() ).contains( "dust_pouch" ) ) base = Math.round( base * 1.3f );
 		return paid ? base : Math.max( 1, base / 4 );
 	}
 
@@ -94,7 +95,8 @@ public class DuelRewards {
 	private static void rollRelic( Opponents.Opp opp, int tier, boolean elite ) {
 		CardCollection cc = CardCollection.INSTANCE;
 		boolean guaranteed = opp.boss && cc.firstBossWin( opp.id, tier );
-		float chance = opp.boss ? 0.35f + 0.1f * tier : elite ? 0.25f + 0.1f * tier : 0f;
+		int qt = Math.min( 8, Opponents.qualityTier( tier ) );
+		float chance = opp.boss ? Math.min( 0.95f, 0.35f + 0.1f * qt ) : elite ? Math.min( 0.9f, 0.25f + 0.1f * qt ) : 0f;
 		if ( !guaranteed && RND.nextFloat() >= chance ) return;
 		ArrayList<String> pool = cc.unownedRelics();
 		if ( pool.isEmpty() ) {
@@ -108,7 +110,8 @@ public class DuelRewards {
 	}
 
 	private static void loot( Hero hero, Opponents.Opp opp, int tier, boolean elite ) {
-		float mult = Opponents.REWARD_MULT[tier] * ( opp.boss ? 2.5f : 1f ) * ( elite ? Opponents.ELITE_REWARD : 1f );
+		int qt = Math.min( 8, Opponents.qualityTier( tier ) );
+		float mult = Opponents.rewardMult( tier ) * ( opp.boss ? 2.5f : 1f ) * ( elite ? Opponents.ELITE_REWARD : 1f );
 		if ( CardCollection.INSTANCE.activeRelics( CardCollection.heroKey() ).contains( "purse" ) ) mult *= 1.3f;
 		Gold base = new Gold();
 		base.random();
@@ -117,7 +120,7 @@ public class DuelRewards {
 		BigInteger en = Big.of( Math.max( 1, Math.round( ( 5 + Dungeon.depth * 2 ) * mult ) ) );
 		Dungeon.energy = Dungeon.energy.add( en );
 		GLog.p( Messages.get( WndDuel.class, "r_energy", en.toString() ) );
-		int items = ( opp.boss ? 2 : 0 ) + ( elite ? 1 : 0 ) + 1 + tier / 2;
+		int items = ( opp.boss ? 2 : 0 ) + ( elite ? 1 : 0 ) + 1 + qt / 2;
 		for (int i = 0; i < items; i++) {
 			Item it = Generator.random();
 			if ( it != null ) {
@@ -127,40 +130,49 @@ public class DuelRewards {
 			}
 		}
 		switch ( RND.nextInt( 4 ) ) {
-			case 0: Buff.prolong( hero, Haste.class, 20f + 10f * tier ); break;
-			case 1: Buff.affect( hero, Barrier.class ).incShield( Big.round( Big.dec( hero.HT ).multiply( Big.dec( 0.15 + 0.1 * tier ) ) ).max( BigInteger.ONE ) ); break;
-			case 2: Buff.prolong( hero, Recharging.class, 20f + 10f * tier ); break;
-			default: Buff.prolong( hero, Invisibility.class, 15f + 5f * tier ); break;
+			case 0: Buff.prolong( hero, Haste.class, 20f + 10f * qt ); break;
+			case 1: Buff.affect( hero, Barrier.class ).incShield( Big.round( Big.dec( hero.HT ).multiply( Big.dec( Math.min( 1.5, 0.15 + 0.1 * qt ) ) ) ).max( BigInteger.ONE ) ); break;
+			case 2: Buff.prolong( hero, Recharging.class, 20f + 10f * qt ); break;
+			default: Buff.prolong( hero, Invisibility.class, 15f + 5f * qt ); break;
 		}
 		GLog.p( Messages.get( WndDuel.class, "r_buff" ) );
-		if ( tier >= 1 && RND.nextFloat() < Math.min( 0.9f, 0.15f * tier * ( opp.boss ? 2 : 1 ) * ( elite ? 1.3f : 1f ) ) ) {
+		if ( tier >= 1 && RND.nextFloat() < Math.min( 0.9f, 0.15f * qt * ( opp.boss ? 2 : 1 ) * ( elite ? 1.3f : 1f ) ) ) {
 			new ScrollOfUpgrade().identify().doPickUp( hero );
 			GLog.p( Messages.get( WndDuel.class, "r_upgrade" ) );
 		}
 	}
 
 	public static void pickCard( Opponents.Opp opp, int tier ) {
-		float[] w = { 55 - tier * 8, 30, 12 + tier * 4 + ( opp.boss ? 8 : 0 ), 3 + tier * 2 + ( opp.boss ? 6 : 0 ) };
+		int qt = Math.min( 12, Opponents.qualityTier( tier ) );
+		float b = opp.boss ? 1f : 0f;
+		float[] w = {
+				Math.max( 12f, 55 - qt * 8 ), 30, 12 + qt * 4 + b * 8, 3 + qt * 2 + b * 6,
+				qt >= 3 ? ( qt - 2 ) * 1.2f + b * 2f : 0f,
+				qt >= 4 ? ( qt - 3 ) * 0.8f + b * 1f : 0f,
+				qt >= 5 ? ( qt - 4 ) * 0.5f + b * 0.5f : 0f
+		};
+		boolean lens = CardCollection.INSTANCE.activeRelics( CardCollection.heroKey() ).contains( "curio_lens" );
+		final int count = lens ? 4 : 3;
 		final ArrayList<Card> offer = new ArrayList<>();
 		int tries = 0;
-		while ( offer.size() < 3 ) {
+		while ( offer.size() < count ) {
 			Card c = Cards.pick( w, true, CardCollection.heroKey() );
 			tries++;
 			if ( !offer.contains( c ) || tries > 60 ) offer.add( c );
 		}
 		StringBuilder msg = new StringBuilder( Messages.get( WndDuel.class, "pick_body" ) );
-		String[] names = new String[4];
-		for (int i = 0; i < 3; i++) {
+		String[] names = new String[count + 1];
+		for (int i = 0; i < count; i++) {
 			Card c = offer.get( i );
 			msg.append( "\n\n" ).append( c.name() ).append( " [" ).append( c.costText() ).append( "] " ).append( c.rarityName() ).append( ": " ).append( c.desc() );
 			names[i] = c.name();
 		}
-		final int skipDust = 3 + 2 * tier;
-		names[3] = Messages.get( WndDuel.class, "skip_dust", skipDust );
+		final int skipDust = 3 + 2 * Math.min( tier, 8 );
+		names[count] = Messages.get( WndDuel.class, "skip_dust", skipDust );
 		GameScene.show( new WndOptions( Messages.get( WndDuel.class, "pick_title" ), msg.toString(), names ) {
 			@Override
 			protected void onSelect( int index ) {
-				if ( index < 3 ) {
+				if ( index < count ) {
 					Card c = offer.get( index );
 					CardCollection.INSTANCE.add( c.id );
 					GLog.p( Messages.get( WndDuel.class, "got_card", c.name() ) );

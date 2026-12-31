@@ -7,7 +7,7 @@ public class Card {
 
 	public enum Kind { ATTACK, SKILL, POWER, CURSE }
 
-	public enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY }
+	public enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY, MYTHICAL, UNREAL, OPTIMISTIC }
 
 	public enum Origin { CLASSIC, BEAST, ITEM, CLASS, CURSE, TOKEN }
 
@@ -15,7 +15,9 @@ public class Card {
 		NONE, DOUBLE_POISON, DOUBLE_STR, BLOCK_TO_DMG, X_ATTACK, GAMBLE, LOWHP, COPY_LAST, CLEANSE, EXHAUST_DRAW,
 		STR_TURN, BLOCK_TURN, DRAW_TURN, THORNS, POISON_TURN, HEAL_TURN, ENERGY_MAX, UNPLAYABLE,
 		PER_PLAY, PER_DEBUFF, OPENER, DETONATE, ADD_TOKEN, WARD, ENERGY_NEXT, FREE_NEXT, BLOCK_KEEP, DOUBLE_NEXT,
-		DOUBLE_BLOCK, LIFESTEAL
+		DOUBLE_BLOCK, LIFESTEAL,
+		PER_POISON, PER_EXHAUST, STR_SCALE, TRIPLE_BLOCK, SHRED, FREEZE, MAXHP, BLOCK_PLAY, ATK_POISON, RECUR,
+		RANDOM_DMG, STRIP
 	}
 
 	public String id;
@@ -130,8 +132,11 @@ public class Card {
 			case OPENER:
 				u.spv += 3;
 				return u;
-			case THORNS:
+			case THORNS: case RANDOM_DMG:
 				u.spv += 2;
+				return u;
+			case PER_POISON: case PER_EXHAUST: case STR_SCALE: case SHRED: case MAXHP: case BLOCK_PLAY: case ATK_POISON:
+				u.spv += 1;
 				return u;
 			case DETONATE:
 				u.spv += 1;
@@ -141,7 +146,7 @@ public class Card {
 				u.spv += 1;
 				return u;
 			case DRAW_TURN: case ENERGY_MAX: case BLOCK_TO_DMG: case DOUBLE_POISON: case DOUBLE_STR: case COPY_LAST:
-			case DOUBLE_BLOCK: case BLOCK_KEEP: case DOUBLE_NEXT:
+			case DOUBLE_BLOCK: case BLOCK_KEEP: case DOUBLE_NEXT: case TRIPLE_BLOCK: case FREEZE: case RECUR: case STRIP:
 				if ( cost > 0 ) u.cost = cost - 1;
 				else if ( exhaust ) u.exhaust = false;
 				else u.draw += 1;
@@ -211,6 +216,16 @@ public class Card {
 			case OPENER: s += spv * 0.6f; break;
 			case LOWHP: s += spv * 0.5f; break;
 			case BLOCK_TO_DMG: s += 10f; break;
+			case PER_POISON: case PER_EXHAUST: case STR_SCALE: s += spv * 4f; break;
+			case TRIPLE_BLOCK: s += 16f; break;
+			case SHRED: s += spv * 5f; break;
+			case FREEZE: s += 18f; break;
+			case MAXHP: s += spv * 1.5f; break;
+			case BLOCK_PLAY: s += spv * 8f; break;
+			case ATK_POISON: s += spv * 7f; break;
+			case RECUR: s += 9f; break;
+			case RANDOM_DMG: s += spv * 0.5f; break;
+			case STRIP: s += 7f; break;
 			default: s += 8f; break;
 		}
 		float c = cost <= 0 ? 0.7f : cost;
@@ -252,6 +267,9 @@ public class Card {
 		switch ( sp ) {
 			case NONE: case BLOCK_TO_DMG: case X_ATTACK: case LOWHP:
 				break;
+			case TRIPLE_BLOCK: case FREEZE: case RECUR: case STRIP:
+				d.append( Messages.get( WndDuel.class, "d_sp_" + sp.name().toLowerCase() ) ).append( ' ' );
+				break;
 			case ADD_TOKEN:
 				d.append( Messages.get( WndDuel.class, "d_sp_add_token", spv, Messages.get( WndDuel.class, "c_" + token ) ) ).append( ' ' );
 				break;
@@ -274,6 +292,9 @@ public class Card {
 
 	public int rarityColor() {
 		switch ( rarity ) {
+			case MYTHICAL: return 0xFF55CC;
+			case UNREAL: return 0x55FFEE;
+			case OPTIMISTIC: return 0xFFF066;
 			case UNCOMMON: return 0x66DD66;
 			case RARE: return 0x6699FF;
 			case LEGENDARY: return 0xFFAA33;

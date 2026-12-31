@@ -7,7 +7,11 @@ public class Relics {
 
 	public static final String[] GENERAL = {
 			"vigor", "lantern", "anchor", "satchel", "whetstone", "ember", "aegis", "moss", "thorn_ring", "phoenix",
-			"crystal_ball", "purse", "scholar"
+			"crystal_ball", "purse", "scholar",
+			"bloodstone", "war_drum", "hourglass", "venom_flask", "shield_charm", "ruby_ring", "glass_cannon", "salve", "sharp_edge", "opening_hex",
+			"spiked_greaves", "quiver", "echo_stone", "lucky_clover", "plague_mask", "frost_bead", "ironwood_staff", "war_banner", "second_wind_relic",
+			"heavy_pack", "shiv_sheath", "bulwark_ring", "executioner", "ghost_veil", "gambler_dice", "blood_chalice", "curio_lens", "dust_pouch",
+			"bloodied_blade", "ancient_idol"
 	};
 
 	public static final String[] CLASS = { "seal", "focus_staff", "shadow_cloak", "spirit_bow", "rapier_grip", "rat_crown" };
@@ -44,6 +48,13 @@ public class Relics {
 			case "thorn_ring": return 150;
 			case "satchel": case "aegis": case "crystal_ball": return 170;
 			case "scholar": return 260;
+			case "bloodstone": case "sharp_edge": case "salve": case "shield_charm": return 140;
+			case "venom_flask": case "plague_mask": case "dust_pouch": case "curio_lens": return 160;
+			case "war_drum": case "hourglass": case "spiked_greaves": case "frost_bead": case "opening_hex": case "bulwark_ring": return 180;
+			case "glass_cannon": case "ruby_ring": case "heavy_pack": case "bloodied_blade": case "blood_chalice": return 200;
+			case "echo_stone": case "lucky_clover": case "ironwood_staff": case "war_banner": case "shiv_sheath": case "gambler_dice": return 230;
+			case "quiver": case "executioner": case "ghost_veil": case "second_wind_relic": return 280;
+			case "ancient_idol": return 600;
 			case "phoenix": return 320;
 			default: return 200;
 		}
