@@ -134,6 +134,32 @@ public class WndJournal extends WndTabbed {
 	public static int last_index = 0;
     private static WndJournal INSTANCE = null;
 
+	private static final int TABS_PER_ROW = 5;
+	private static final int TAB_ROW_HEIGHT = 26;
+	private static final int TAB_OVERLAP = 8;
+
+	@Override
+	protected int tabHeight() {
+		return TAB_ROW_HEIGHT * 2 - TAB_OVERLAP;
+	}
+
+	@Override
+	public void layoutTabs() {
+		int fullWidth = width + chrome.marginHor() - 2;
+		float tabWidth = (fullWidth - (TABS_PER_ROW - 1)) / (float) TABS_PER_ROW;
+		for (int i = 0; i < tabs.size(); i++) {
+			Tab tab = tabs.get( i );
+			int row = i / TABS_PER_ROW;
+			int col = i % TABS_PER_ROW;
+			tab.setSize( tabWidth, TAB_ROW_HEIGHT );
+			tab.setPos( -chrome.marginLeft() + 1 + col * (tabWidth + 1), height + row * (TAB_ROW_HEIGHT - TAB_OVERLAP) );
+			PixelScene.align( tab );
+		}
+		for (int i = tabs.size() - 1; i >= 0; i--) {
+			bringToFront( tabs.get( i ) );
+		}
+	}
+
 	public WndJournal(){ this(-1); }
 
 	public WndJournal( int openTab ){
