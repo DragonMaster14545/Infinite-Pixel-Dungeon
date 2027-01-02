@@ -40,8 +40,6 @@ import java.util.ArrayList;
 
 public class PracticeLevel extends Level {
 
-	public static final int REGEN_TURNS = Integer.MAX_VALUE - 1;
-
 	private static final int BLOCK = 22;
 	private static final int BIG_W = 50;
 	private static final int OFF = BIG_W + 1;
@@ -320,42 +318,9 @@ public class PracticeLevel extends Level {
 		}
 	}
 
-	private Actor regen;
-
 	@Override
 	public Actor addRespawner() {
-		if (regen == null) {
-			regen = new Regenerator();
-			Actor.addDelayed(regen, 1f);
-		} else {
-			Actor.add(regen);
-		}
-		return regen;
-	}
-
-	private static class Regenerator extends Actor {
-
-		{
-			actPriority = BUFF_PRIO;
-		}
-
-		@Override
-		protected boolean act() {
-			spend(TICK);
-			if (!Dungeon.practice || Dungeon.hero == null || !Dungeon.hero.isAlive()) return true;
-			Dungeon.practiceTurns++;
-			if (Dungeon.practiceTurns == 9500) {
-				GLog.p("The level will reset in around 500 turns, please reset immediately or prepare to it.");
-			}
-			if (Dungeon.practiceTurns >= REGEN_TURNS) {
-				Dungeon.practiceTurns = 0;
-				Dungeon.practiceGen++;
-				GLog.w(Messages.get(PracticeLevel.class, "regen"));
-				InterlevelScene.mode = InterlevelScene.Mode.RESET;
-				Game.switchScene(InterlevelScene.class);
-			}
-			return true;
-		}
+		return null;
 	}
 
 	private ArrayList<Integer> cells(int[] rect, int skipRows) {
