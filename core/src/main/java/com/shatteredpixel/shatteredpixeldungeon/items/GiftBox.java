@@ -7,6 +7,7 @@ import com.badlogic.gdx.utils.Base64Coder;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.cards.CustomCards;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.VaultLink;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
@@ -414,6 +415,7 @@ public class GiftBox extends ShulkerBox {
 	private static void redeemText( VaultLink link, String text, Runnable after ) {
 		GiftBox box = new GiftBox();
 		String id;
+		String[] cardLines = new String[0];
 		try {
 			Bundle b = Bundle.read( new ByteArrayInputStream( open( text ).getBytes( StandardCharsets.UTF_8 ) ) );
 			if (!MAGIC.equals( b.getString( "magic" ) )) throw new IOException();
@@ -425,19 +427,26 @@ public class GiftBox extends ShulkerBox {
 			box.color = b.getInt("color");
 			box.boxGifted = true;
 			box.pack.restore( b, PACK );
+			if (b.contains( "cards" )) {
+				String[] got = b.getStringArray( "cards" );
+				if (got != null) cardLines = got;
+			}
 			if (id == null || id.isEmpty()) throw new IOException();
-			for (Bundlable x : b.getCollection( "items" ) ) {
-				if (x instanceof Item && !( x instanceof Bag ) && !( x instanceof ShulkerBox )) {
-					if (box.contents.size() >= BASE_CAPACITY) break;
-					if (isEquipment( (Item) x )) ( (Item) x ).gifted = true;
-					box.add( (Item) x );
+			if (b.contains( "items" )) {
+				for (Bundlable x : b.getCollection( "items" ) ) {
+					if (x instanceof Item && !( x instanceof Bag ) && !( x instanceof ShulkerBox )) {
+						if (box.contents.size() >= BASE_CAPACITY) break;
+						if (isEquipment( (Item) x )) ( (Item) x ).gifted = true;
+						box.add( (Item) x );
+					}
 				}
 			}
 		} catch (IOException | RuntimeException e) {
 			GLog.w( Messages.get( GiftBox.class, "redeem_bad" ) );
 			return;
 		}
-		if (box.contents.isEmpty() && box.pack.isEmpty()) {
+		boolean hasBox = !box.contents.isEmpty() || !box.pack.isEmpty();
+		if (!hasBox && cardLines.length == 0) {
 			GLog.w( Messages.get( GiftBox.class, "redeem_bad" ) );
 			return;
 		}
@@ -445,20 +454,26 @@ public class GiftBox extends ShulkerBox {
 			GLog.w( Messages.get( GiftBox.class, "redeem_used" ) );
 			return;
 		}
-		if (BigInteger.valueOf( VaultStore.boxes().size() ).compareTo( link.slots() ) >= 0) {
-			GLog.w( Messages.get( GiftBox.class, "redeem_no_room" ) );
-			return;
+		if (hasBox) {
+			if (BigInteger.valueOf( VaultStore.boxes().size() ).compareTo( link.slots() ) >= 0) {
+				GLog.w( Messages.get( GiftBox.class, "redeem_no_room" ) );
+				return;
+			}
+			VaultStore.boxes().add( box );
+			if (!VaultStore.save()) {
+				VaultStore.boxes().remove( box );
+				GLog.n( Messages.get( GiftBox.class, "redeem_failed" ) );
+				return;
+			}
 		}
-		VaultStore.boxes().add( box );
-		if (!VaultStore.save()) {
-			VaultStore.boxes().remove( box );
-			GLog.n( Messages.get( GiftBox.class, "redeem_failed" ) );
-			return;
-		}
+		int cardCount = cardLines.length > 0 ? CustomCards.importDefs( cardLines ) : 0;
 		markUsed( id );
-		VaultStore.log( VaultStore.LOG_TRANSFER_IN, box.name() );
-		VaultStore.sync();
-		GLog.p( Messages.get( GiftBox.class, "redeem_done", box.contents.size() ) );
+		if (hasBox) {
+			VaultStore.log( VaultStore.LOG_TRANSFER_IN, box.name() );
+			VaultStore.sync();
+			GLog.p( Messages.get( GiftBox.class, "redeem_done", box.contents.size() ) );
+		}
+		if (cardCount > 0) GLog.p( Messages.get( GiftBox.class, "redeem_cards", cardCount ) );
 		if (after != null) after.run();
 	}
 

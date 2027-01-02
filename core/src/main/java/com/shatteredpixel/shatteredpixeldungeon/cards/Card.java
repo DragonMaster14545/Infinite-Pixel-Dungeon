@@ -7,7 +7,7 @@ public class Card {
 
 	public enum Kind { ATTACK, SKILL, POWER, CURSE }
 
-	public enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY, MYTHICAL, UNREAL, OPTIMISTIC }
+	public enum Rarity { COMMON, UNCOMMON, RARE, LEGENDARY, MYTHICAL, UNREAL, OPTIMISTIC, CUSTOM }
 
 	public enum Origin { CLASSIC, BEAST, ITEM, CLASS, CURSE, TOKEN }
 
@@ -22,7 +22,10 @@ public class Card {
 
 	public String id;
 	public String baseId;
+	public static final int MAX_LEVEL = 3;
+
 	public boolean plus = false;
+	public int level = 0;
 	public final Kind kind;
 	public final Rarity rarity;
 	public final Origin origin;
@@ -46,6 +49,16 @@ public class Card {
 	public int spv = 0;
 	public String token = null;
 	public String lock = null;
+	public int dmg2 = 0;
+	public int hits2 = 1;
+	public Sp sp2 = Sp.NONE;
+	public int spv2 = 0;
+	public String token2 = null;
+	public String fuseA = null;
+	public String fuseB = null;
+	public String customName = null;
+	public String customDesc = null;
+	public String art = null;
 
 	public Card( String id, Kind kind, Rarity rarity, Origin origin, int cost ) {
 		this.id = id;
@@ -79,6 +92,7 @@ public class Card {
 		Card c = new Card( id, kind, rarity, origin, cost );
 		c.baseId = baseId;
 		c.plus = plus;
+		c.level = level;
 		c.dmg = dmg;
 		c.hits = hits;
 		c.block = block;
@@ -98,25 +112,58 @@ public class Card {
 		c.spv = spv;
 		c.token = token;
 		c.lock = lock;
+		c.dmg2 = dmg2;
+		c.hits2 = hits2;
+		c.sp2 = sp2;
+		c.spv2 = spv2;
+		c.token2 = token2;
+		c.fuseA = fuseA;
+		c.fuseB = fuseB;
+		c.customName = customName;
+		c.customDesc = customDesc;
+		c.art = art;
 		return c;
 	}
 
+	public boolean has( Sp s ) {
+		return sp == s || sp2 == s;
+	}
+
+	public boolean fused() {
+		return fuseA != null;
+	}
+
+	public boolean custom() {
+		return rarity == Rarity.CUSTOM;
+	}
+
 	public boolean playable() {
-		return kind != Kind.CURSE && sp != Sp.UNPLAYABLE;
+		return kind != Kind.CURSE && !has( Sp.UNPLAYABLE );
 	}
 
 	public boolean isX() {
-		return sp == Sp.X_ATTACK;
+		return has( Sp.X_ATTACK );
+	}
+
+	public static String suffix( int lvl ) {
+		StringBuilder b = new StringBuilder();
+		for (int i = 0; i < lvl; i++) b.append( '+' );
+		return b.toString();
 	}
 
 	public boolean canUpgrade() {
-		return !plus && kind != Kind.CURSE && origin != Origin.TOKEN && sp != Sp.UNPLAYABLE;
+		return level < MAX_LEVEL && !fused() && !custom() && kind != Kind.CURSE && origin != Origin.TOKEN && !has( Sp.UNPLAYABLE );
+	}
+
+	public String nextId() {
+		return baseId + suffix( level + 1 );
 	}
 
 	public Card makeUpgrade() {
 		Card u = copy();
 		u.plus = true;
-		u.id = baseId + "+";
+		u.level = level + 1;
+		u.id = baseId + suffix( u.level );
 		if ( cost >= 3 && sp != Sp.X_ATTACK ) {
 			u.cost = cost - 1;
 			return u;
@@ -189,6 +236,16 @@ public class Card {
 
 	public float score() {
 		if ( !playable() ) return -100f;
+		float c = cost <= 0 ? 0.7f : cost;
+		return rawScore() / c;
+	}
+
+	private float rawScore() {
+		if ( fused() ) {
+			Card a = Cards.get( fuseA );
+			Card b = Cards.get( fuseB );
+			if ( a != null && b != null ) return a.rawScore() + b.rawScore();
+		}
 		float s = 0f;
 		int h = sp == Sp.X_ATTACK ? 3 : Math.max( 1, hits );
 		s += dmg * h;
@@ -228,16 +285,26 @@ public class Card {
 			case STRIP: s += 7f; break;
 			default: s += 8f; break;
 		}
-		float c = cost <= 0 ? 0.7f : cost;
-		return s / c;
+		return s;
 	}
 
 	public String baseName() {
+		if ( fused() ) {
+			Card a = Cards.get( fuseA );
+			Card b = Cards.get( fuseB );
+			return ( a == null ? "?" : a.baseName() ) + " & " + ( b == null ? "?" : b.baseName() );
+		}
+		if ( customName != null ) return customName;
 		return Messages.get( WndDuel.class, "c_" + baseId );
 	}
 
 	public String name() {
-		return baseName() + ( plus ? "+" : "" );
+		if ( fused() ) {
+			Card a = Cards.get( fuseA );
+			Card b = Cards.get( fuseB );
+			return ( a == null ? "?" : a.name() ) + " & " + ( b == null ? "?" : b.name() );
+		}
+		return baseName() + suffix( level );
 	}
 
 	public String costText() {
@@ -246,6 +313,12 @@ public class Card {
 	}
 
 	public String desc() {
+		if ( fused() ) {
+			Card a = Cards.get( fuseA );
+			Card b = Cards.get( fuseB );
+			return ( a == null ? "" : a.desc() ) + " + " + ( b == null ? "" : b.desc() );
+		}
+		if ( customDesc != null && !customDesc.isEmpty() ) return customDesc;
 		StringBuilder d = new StringBuilder();
 		if ( dmg > 0 || sp == Sp.BLOCK_TO_DMG ) {
 			if ( sp == Sp.BLOCK_TO_DMG ) d.append( Messages.get( WndDuel.class, "d_blockdmg" ) ).append( ' ' );
@@ -298,6 +371,7 @@ public class Card {
 			case UNCOMMON: return 0x66DD66;
 			case RARE: return 0x6699FF;
 			case LEGENDARY: return 0xFFAA33;
+			case CUSTOM: return 0xFF4444;
 			default: return 0xFFFFFF;
 		}
 	}

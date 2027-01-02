@@ -14,7 +14,6 @@ public class CardCollection {
 
 	public static final CardCollection INSTANCE = new CardCollection();
 
-	public static final int MAX_DECK = 30;
 	public static final int MIN_DECK = 8;
 	public static final int SLOTS = 3;
 	private static final String FILE = "card_collection.dat";
@@ -40,10 +39,11 @@ public class CardCollection {
 	private void load() {
 		if ( loaded ) return;
 		loaded = true;
-		for (int i = 0; i < SLOTS; i++) decks.add( new ArrayList<String>() );
 		try {
 			if ( FileUtils.fileExists( FILE ) ) {
 				Bundle b = FileUtils.bundleFromFile( FILE );
+				int n = b.contains( "deckcount" ) ? Math.max( 1, b.getInt( "deckcount" ) ) : SLOTS;
+				for (int i = 0; i < n; i++) decks.add( new ArrayList<String>() );
 				String[] ids = b.contains( "ids" ) ? b.getStringArray( "ids" ) : new String[0];
 				int[] counts = b.contains( "counts" ) ? b.getIntArray( "counts" ) : new int[0];
 				for (int i = 0; i < Math.min( ids.length, counts.length ); i++) {
@@ -51,7 +51,7 @@ public class CardCollection {
 				}
 				String[] d0 = b.contains( "deck0" ) ? b.getStringArray( "deck0" ) : ( b.contains( "deck" ) ? b.getStringArray( "deck" ) : new String[0] );
 				for (String s : d0) if ( Cards.get( s ) != null ) decks.get( 0 ).add( s );
-				for (int k = 1; k < SLOTS; k++) {
+				for (int k = 1; k < decks.size(); k++) {
 					boolean has = b.contains( "deck" + k );
 					if ( has ) {
 						for (String s : b.getStringArray( "deck" + k )) if ( Cards.get( s ) != null ) decks.get( k ).add( s );
@@ -59,7 +59,7 @@ public class CardCollection {
 						fillStarter( decks.get( k ) );
 					}
 				}
-				active = Math.max( 0, Math.min( SLOTS - 1, b.getInt( "active" ) ) );
+				active = Math.max( 0, Math.min( decks.size() - 1, b.getInt( "active" ) ) );
 				wins = b.getInt( "wins" );
 				unlockedTier = b.getInt( "tier" );
 				dust = b.getInt( "dust" );
@@ -75,6 +75,8 @@ public class CardCollection {
 		} catch (IOException e) {
 			ShatteredPixelDungeon.reportException( e );
 		}
+		decks.clear();
+		for (int i = 0; i < SLOTS; i++) decks.add( new ArrayList<String>() );
 		starter();
 	}
 
@@ -112,7 +114,8 @@ public class CardCollection {
 		for (int i = 0; i < ids.length; i++) counts[i] = owned.get( ids[i] );
 		b.put( "ids", ids );
 		b.put( "counts", counts );
-		for (int i = 0; i < SLOTS; i++) b.put( "deck" + i, decks.get( i ).toArray( new String[0] ) );
+		b.put( "deckcount", decks.size() );
+		for (int i = 0; i < decks.size(); i++) b.put( "deck" + i, decks.get( i ).toArray( new String[0] ) );
 		b.put( "active", active );
 		b.put( "wins", wins );
 		b.put( "tier", unlockedTier );
@@ -150,9 +153,35 @@ public class CardCollection {
 		return decks.get( active );
 	}
 
+	public int deckCount() {
+		load();
+		return decks.size();
+	}
+
+	public int newDeck() {
+		load();
+		ArrayList<String> d = new ArrayList<>();
+		fillStarter( d );
+		decks.add( d );
+		active = decks.size() - 1;
+		validate();
+		save();
+		return active;
+	}
+
+	public boolean deleteDeck( int slot ) {
+		load();
+		if ( decks.size() <= 1 || slot < 0 || slot >= decks.size() ) return false;
+		decks.remove( slot );
+		if ( active >= decks.size() ) active = decks.size() - 1;
+		else if ( slot < active ) active--;
+		save();
+		return true;
+	}
+
 	public void setActive( int slot ) {
 		load();
-		if ( slot < 0 || slot >= SLOTS || slot == active ) return;
+		if ( slot < 0 || slot >= decks.size() || slot == active ) return;
 		active = slot;
 		save();
 	}
@@ -183,7 +212,7 @@ public class CardCollection {
 	public int maxUse( String id ) {
 		load();
 		int m = 0;
-		for (int i = 0; i < SLOTS; i++) m = Math.max( m, inDeck( i, id ) );
+		for (int i = 0; i < decks.size(); i++) m = Math.max( m, inDeck( i, id ) );
 		return m;
 	}
 
@@ -215,7 +244,7 @@ public class CardCollection {
 	public boolean canAddToDeck( String id, String heroKey ) {
 		load();
 		ArrayList<String> deck = decks.get( active );
-		if ( deck.size() >= MAX_DECK || inDeck( id ) >= count( id ) ) return false;
+		if ( inDeck( id ) >= count( id ) ) return false;
 		Card c = Cards.get( id );
 		if ( c == null || c.origin == Card.Origin.CURSE || c.origin == Card.Origin.TOKEN ) return false;
 		return Cards.usable( c, heroKey );
@@ -298,7 +327,7 @@ public class CardCollection {
 
 	public int deckSize( int slot ) {
 		load();
-		return slot < 0 || slot >= SLOTS ? 0 : decks.get( slot ).size();
+		return slot < 0 || slot >= decks.size() ? 0 : decks.get( slot ).size();
 	}
 
 	public int usableDeckSize( String heroKey ) {
@@ -313,6 +342,10 @@ public class CardCollection {
 		load();
 		ArrayList<Card> out = new ArrayList<>();
 		for (Card c : Cards.everything()) if ( count( c.id ) > 0 && c.origin != Card.Origin.CURSE && c.origin != Card.Origin.TOKEN ) out.add( c );
+		for (String id : new ArrayList<>( owned.keySet() )) {
+			Card c = Cards.get( id );
+			if ( c != null && ( c.fused() || c.custom() ) && count( id ) > 0 ) out.add( c );
+		}
 		return out;
 	}
 
@@ -336,7 +369,7 @@ public class CardCollection {
 
 	public boolean canCraft( Card c, String heroKey ) {
 		load();
-		if ( c.plus || c.origin == Card.Origin.CURSE || c.origin == Card.Origin.TOKEN ) return false;
+		if ( c.plus || c.fused() || c.custom() || c.origin == Card.Origin.CURSE || c.origin == Card.Origin.TOKEN ) return false;
 		if ( c.origin == Card.Origin.CLASS ) return c.lock != null && c.lock.equals( heroKey );
 		if ( c.origin == Card.Origin.BEAST ) return seen.contains( c.id );
 		return true;
@@ -367,7 +400,7 @@ public class CardCollection {
 		if ( c == null || !c.canUpgrade() || count( id ) <= 0 ) return null;
 		int cost = Cards.upgradeCost( c );
 		if ( dust < cost ) return null;
-		String up = c.id + "+";
+		String up = c.nextId();
 		if ( Cards.get( up ) == null ) return null;
 		boolean wasInActive = inDeck( id ) > 0;
 		int before = decks.get( active ).size();
@@ -386,6 +419,7 @@ public class CardCollection {
 		Card c = Cards.get( id );
 		if ( c == null || spare( id ) <= 0 ) return 0;
 		int v = Cards.dustValue( c );
+		if ( v <= 0 ) return 0;
 		int left = count( id ) - 1;
 		if ( left <= 0 ) owned.remove( id ); else owned.put( id, left );
 		dust += v;
@@ -418,6 +452,31 @@ public class CardCollection {
 		dust += total;
 		save();
 		return total;
+	}
+
+	public String fuse( String idA, String idB ) {
+		load();
+		Card a = Cards.get( idA );
+		Card b = Cards.get( idB );
+		if ( a == null || b == null || Cards.fuseProblem( a, b ) != null ) return null;
+		if ( idA.equals( idB ) ? count( idA ) < 2 : ( count( idA ) < 1 || count( idB ) < 1 ) ) return null;
+		int cost = Cards.fuseCost( a, b );
+		if ( dust < cost ) return null;
+		Card f = Cards.fuse( a, b );
+		if ( f == null ) return null;
+		dust -= cost;
+		consume( idA );
+		consume( idB );
+		owned.put( f.id, count( f.id ) + 1 );
+		seen.add( f.baseId );
+		validate();
+		save();
+		return f.id;
+	}
+
+	private void consume( String id ) {
+		int left = count( id ) - 1;
+		if ( left <= 0 ) owned.remove( id ); else owned.put( id, left );
 	}
 
 	public boolean ownsRelic( String id ) {

@@ -15,11 +15,16 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndCardText;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndDuel;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.utils.Bundle;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Random;
 
 public class DuelRewards {
@@ -193,5 +198,38 @@ public class DuelRewards {
 			if ( isNew ) msg.append( " " ).append( Messages.get( WndDuel.class, "new_card" ) );
 		}
 		GameScene.show( new com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage( msg.toString() ) );
+	}
+
+	public static void openPacks( int tier, int n ) {
+		if ( n <= 1 ) {
+			openPack( tier );
+			return;
+		}
+		LinkedHashMap<String, Integer> counts = new LinkedHashMap<>();
+		HashSet<String> fresh = new HashSet<>();
+		for (int i = 0; i < n; i++) {
+			for (String id : Cards.pack( 3, tier, CardCollection.heroKey() )) {
+				if ( CardCollection.INSTANCE.add( id ) ) fresh.add( id );
+				counts.put( id, counts.containsKey( id ) ? counts.get( id ) + 1 : 1 );
+			}
+		}
+		ArrayList<Card> list = new ArrayList<>();
+		for (String id : counts.keySet()) list.add( Cards.get( id ) );
+		Collections.sort( list, new Comparator<Card>() {
+			@Override
+			public int compare( Card a, Card b ) {
+				int r = b.rarity.ordinal() - a.rarity.ordinal();
+				return r != 0 ? r : a.name().compareToIgnoreCase( b.name() );
+			}
+		} );
+		StringBuilder msg = new StringBuilder( Messages.get( WndDuel.class, "packs_body", n ) );
+		for (Card c : list) {
+			msg.append( "\n" ).append( c.name() );
+			int k = counts.get( c.id );
+			if ( k > 1 ) msg.append( " x" ).append( k );
+			msg.append( " [" ).append( c.costText() ).append( "] " ).append( c.rarityName() );
+			if ( fresh.contains( c.id ) ) msg.append( " " ).append( Messages.get( WndDuel.class, "new_card" ) );
+		}
+		GameScene.show( new WndCardText( Messages.get( WndDuel.class, "packs_title", n ), msg.toString() ) );
 	}
 }

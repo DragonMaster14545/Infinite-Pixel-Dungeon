@@ -21,10 +21,14 @@ public class Duel {
 		public int weak;
 		public int frail;
 		public int poison;
+		public int pvuln;
 	}
 
 	public static final int HAND_LIMIT = 10;
 	public static final int FATIGUE_TURN = 20;
+	public static final int DOOM_EVERY = 10;
+	public static final int DOOM_ADD = 2;
+	public static final float DOOM_STEP = 0.05f;
 
 	public static final int FX_ENEMY_HIT = 0;
 	public static final int FX_PLAYER_HIT = 1;
@@ -230,6 +234,7 @@ public class Duel {
 		float d = base + from.str;
 		if ( from.weak > 0 ) d *= 0.75f;
 		if ( to.vuln > 0 ) d *= 1.5f;
+		if ( to.pvuln > 0 ) d *= 1f + DOOM_STEP * to.pvuln;
 		return Math.max( 0, (int) d );
 	}
 
@@ -339,6 +344,11 @@ public class Duel {
 
 	private void startPlayerTurn() {
 		turn++;
+		if ( turn % DOOM_EVERY == 0 ) {
+			p.pvuln += DOOM_ADD;
+			e.pvuln += DOOM_ADD;
+			say( Messages.get( WndDuel.class, "l_doom", DOOM_ADD, p.pvuln ) );
+		}
 		if ( turn > FATIGUE_TURN ) {
 			e.str += 1;
 			say( Messages.get( WndDuel.class, "l_fatigue" ) );
@@ -407,19 +417,21 @@ public class Duel {
 		return n;
 	}
 
-	private int baseDamage( Card c ) {
-		int base = c.dmg;
-		switch ( c.sp ) {
+	private int baseDamage( Card c, int pk ) {
+		int base = pk == 1 ? c.dmg : c.dmg2;
+		Card.Sp sp = pk == 1 ? c.sp : c.sp2;
+		int spv = pk == 1 ? c.spv : c.spv2;
+		switch ( sp ) {
 			case BLOCK_TO_DMG: base = p.block; break;
-			case LOWHP: if ( p.hp * 2 <= p.max ) base += c.spv; break;
-			case PER_PLAY: base += c.spv * cardsThisTurn; break;
-			case PER_DEBUFF: base += c.spv * debuffTypes( e ); break;
-			case OPENER: if ( cardsThisTurn == 0 ) base += c.spv; break;
-			case DETONATE: base = e.poison * c.spv; break;
-			case PER_POISON: base += e.poison * c.spv; break;
-			case PER_EXHAUST: base += exhausted.size() * c.spv; break;
-			case STR_SCALE: base += Math.max( 0, p.str ) * c.spv; break;
-			case RANDOM_DMG: if ( rolling ) base += rnd.nextInt( c.spv + 1 ); break;
+			case LOWHP: if ( p.hp * 2 <= p.max ) base += spv; break;
+			case PER_PLAY: base += spv * cardsThisTurn; break;
+			case PER_DEBUFF: base += spv * debuffTypes( e ); break;
+			case OPENER: if ( cardsThisTurn == 0 ) base += spv; break;
+			case DETONATE: base = e.poison * spv; break;
+			case PER_POISON: base += e.poison * spv; break;
+			case PER_EXHAUST: base += exhausted.size() * spv; break;
+			case STR_SCALE: base += Math.max( 0, p.str ) * spv; break;
+			case RANDOM_DMG: if ( rolling ) base += rnd.nextInt( spv + 1 ); break;
 			default: break;
 		}
 		if ( c.kind == Card.Kind.ATTACK && base > 0 && !attackedThisTurn && has( "shadow_cloak" ) ) base += 4;
@@ -431,7 +443,8 @@ public class Duel {
 	}
 
 	public int previewHit( Card c ) {
-		int base = baseDamage( c );
+		int base = baseDamage( c, 1 );
+		if ( base <= 0 ) base = baseDamage( c, 2 );
 		return base <= 0 ? 0 : calc( p, e, base );
 	}
 
@@ -453,7 +466,7 @@ public class Duel {
 		last = c;
 		if ( c.kind == Card.Kind.POWER || c.exhaust || c.origin == Card.Origin.TOKEN ) {
 			exhausted.add( c );
-		} else if ( c.sp == Card.Sp.RECUR && recurThisTurn < 2 && !over ) {
+		} else if ( c.has( Card.Sp.RECUR ) && recurThisTurn < 2 && !over ) {
 			recurThisTurn++;
 			addToHand( c );
 		} else {
@@ -480,29 +493,35 @@ public class Duel {
 		}
 		if ( c.block > 0 ) gainBlock( c.block );
 		rolling = true;
-		int base = baseDamage( c );
+		int base1 = baseDamage( c, 1 );
+		int base2 = baseDamage( c, 2 );
 		rolling = false;
-		if ( c.sp == Card.Sp.DETONATE ) e.poison = 0;
-		if ( c.kind == Card.Kind.ATTACK && base > 0 && has( "bloodied_blade" ) && !repeat ) {
+		if ( c.has( Card.Sp.DETONATE ) ) e.poison = 0;
+		boolean anyDmg = base1 > 0 || base2 > 0;
+		if ( c.kind == Card.Kind.ATTACK && anyDmg && has( "bloodied_blade" ) && !repeat ) {
 			p.hp = Math.max( 1, p.hp - 1 );
 			fx( FX_PLAYER_HIT, 1 );
 		}
-		int hits = c.sp == Card.Sp.X_ATTACK ? x : c.hits;
 		if ( c.kind == Card.Kind.ATTACK && !repeat ) attackedThisTurn = true;
 		int reps = 1;
-		if ( doubleNext && c.kind == Card.Kind.ATTACK && base > 0 && !repeat ) {
+		if ( doubleNext && c.kind == Card.Kind.ATTACK && anyDmg && !repeat ) {
 			reps = 2;
 			doubleNext = false;
 		}
 		int dealt = 0;
 		for (int r = 0; r < reps; r++) {
-			for (int h = 0; h < hits && e.hp > 0; h++) {
-				if ( base > 0 ) dealt += hit( p, e, base );
+			for (int pk = 1; pk <= 2; pk++) {
+				int base = pk == 1 ? base1 : base2;
+				Card.Sp psp = pk == 1 ? c.sp : c.sp2;
+				int hits = psp == Card.Sp.X_ATTACK ? x : ( pk == 1 ? c.hits : c.hits2 );
+				for (int h = 0; h < hits && e.hp > 0; h++) {
+					if ( base > 0 ) dealt += hit( p, e, base );
+				}
 			}
 		}
-		if ( c.sp == Card.Sp.LIFESTEAL ) heal( dealt );
+		if ( c.has( Card.Sp.LIFESTEAL ) ) heal( dealt );
 		if ( dealt > 0 && c.kind == Card.Kind.ATTACK && has( "bloodstone" ) ) heal( 1 );
-		if ( c.kind == Card.Kind.ATTACK && base > 0 && atkPoison > 0 ) {
+		if ( c.kind == Card.Kind.ATTACK && anyDmg && atkPoison > 0 ) {
 			e.poison += atkPoison;
 			fx( FX_ENEMY_POISON, atkPoison );
 		}
@@ -518,7 +537,12 @@ public class Duel {
 		heal( c.heal );
 		energy += c.energy;
 		draw( c.draw );
-		switch ( c.sp ) {
+		applySp( c, c.sp, c.spv, c.token, prev );
+		applySp( c, c.sp2, c.spv2, c.token2, prev );
+	}
+
+	private void applySp( Card c, Card.Sp sp, int spv, String tok, Card prev ) {
+		switch ( sp ) {
 			case DOUBLE_POISON: e.poison *= 2; break;
 			case DOUBLE_STR: p.str *= 2; break;
 			case GAMBLE: {
@@ -529,28 +553,28 @@ public class Duel {
 				break;
 			}
 			case COPY_LAST:
-				if ( prev != null && prev.kind != Card.Kind.POWER && prev.sp != Card.Sp.COPY_LAST && prev.origin != Card.Origin.TOKEN ) apply( prev, 0, null, true );
+				if ( prev != null && prev.kind != Card.Kind.POWER && !prev.has( Card.Sp.COPY_LAST ) && prev.origin != Card.Origin.TOKEN ) apply( prev, 0, null, true );
 				break;
 			case CLEANSE: p.weak = 0; p.vuln = 0; p.frail = 0; p.poison = 0; break;
 			case EXHAUST_DRAW:
 				if ( !hand.isEmpty() ) exhausted.add( hand.remove( rnd.nextInt( hand.size() ) ) );
-				draw( c.spv );
+				draw( spv );
 				break;
-			case STR_TURN: strTurn += c.spv; break;
-			case BLOCK_TURN: blockTurn += c.spv; break;
-			case DRAW_TURN: drawTurn += c.spv; break;
-			case THORNS: thorns += c.spv; break;
-			case POISON_TURN: poisonTurn += c.spv; break;
-			case HEAL_TURN: healTurn += c.spv; break;
-			case ENERGY_MAX: maxEnergy += c.spv; break;
+			case STR_TURN: strTurn += spv; break;
+			case BLOCK_TURN: blockTurn += spv; break;
+			case DRAW_TURN: drawTurn += spv; break;
+			case THORNS: thorns += spv; break;
+			case POISON_TURN: poisonTurn += spv; break;
+			case HEAL_TURN: healTurn += spv; break;
+			case ENERGY_MAX: maxEnergy += spv; break;
 			case ADD_TOKEN: {
-				Card t = Cards.get( c.token );
-				for (int i = 0; i < c.spv; i++) addToHand( t );
+				Card t = Cards.get( tok );
+				for (int i = 0; i < spv; i++) addToHand( t );
 				break;
 			}
-			case WARD: ward += c.spv; break;
-			case ENERGY_NEXT: energyNext += c.spv; break;
-			case FREE_NEXT: freeNext += c.spv; break;
+			case WARD: ward += spv; break;
+			case ENERGY_NEXT: energyNext += spv; break;
+			case FREE_NEXT: freeNext += spv; break;
 			case BLOCK_KEEP: keepBlock = true; break;
 			case DOUBLE_NEXT: doubleNext = true; break;
 			case TRIPLE_BLOCK: {
@@ -559,17 +583,17 @@ public class Duel {
 				fx( FX_PLAYER_BLOCK, add );
 				break;
 			}
-			case SHRED: e.str = Math.max( -6, e.str - c.spv ); break;
+			case SHRED: e.str = Math.max( -6, e.str - spv ); break;
 			case FREEZE:
 				if ( opp.boss ) e.weak += 2; else enemySkip++;
 				break;
 			case MAXHP:
-				p.max += c.spv;
-				p.hp += c.spv;
-				fx( FX_PLAYER_HEAL, c.spv );
+				p.max += spv;
+				p.hp += spv;
+				fx( FX_PLAYER_HEAL, spv );
 				break;
-			case BLOCK_PLAY: blockPlay += c.spv; break;
-			case ATK_POISON: atkPoison += c.spv; break;
+			case BLOCK_PLAY: blockPlay += spv; break;
+			case ATK_POISON: atkPoison += spv; break;
 			case STRIP:
 				e.block = 0;
 				if ( e.str > 0 ) e.str = 0;
@@ -720,6 +744,7 @@ public class Duel {
 		if ( f.weak > 0 ) parts.add( Messages.get( WndDuel.class, "s_weak", f.weak ) );
 		if ( f.frail > 0 ) parts.add( Messages.get( WndDuel.class, "s_frail", f.frail ) );
 		if ( f.poison > 0 ) parts.add( Messages.get( WndDuel.class, "s_poison", f.poison ) );
+		if ( f.pvuln > 0 ) parts.add( Messages.get( WndDuel.class, "s_doom", f.pvuln ) );
 		if ( f == p ) {
 			if ( thorns > 0 ) parts.add( Messages.get( WndDuel.class, "s_thorns", thorns ) );
 			if ( ward > 0 ) parts.add( Messages.get( WndDuel.class, "s_ward", ward ) );

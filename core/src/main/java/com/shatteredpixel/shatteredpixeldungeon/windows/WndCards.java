@@ -36,7 +36,11 @@ public class WndCards extends Window {
 	private static final int TITLE_H = 11;
 	private static final int HEAD_H = 24;
 	private static final int SORTS = 5;
-	private static final int SHOWS = 9;
+	private static final int SHOWS = 11;
+	private static final int NAV_H = 14;
+	private static final int COLS = 4;
+	private static final int ROWS = 4;
+	private static final int PER_PAGE = COLS * ROWS;
 	private static final int A_ADD = 0;
 	private static final int A_REMOVE = 1;
 	private static final int A_UP = 2;
@@ -45,18 +49,25 @@ public class WndCards extends Window {
 
 	private static int sortMode = 0;
 	private static int showMode = 0;
+	private static int page = 0;
 
 	private final boolean wide;
 	private final int w;
 	private final int listW;
 	private final float listH;
+	private final float cellW;
+	private final float cellH;
+	private final float gridX;
+	private final float gridY;
 	private final float headX;
 	private final float headY;
 	private final int headW;
-	private final ScrollPane pane;
-	private final Component content;
+	private Component grid;
+	private RedButton prevBtn;
+	private RedButton nextBtn;
+	private RenderedTextBlock pageText;
 	private final ArrayList<Card> rows = new ArrayList<>();
-	private final RedButton[] slotBtns = new RedButton[CardCollection.SLOTS];
+	private final RedButton[] slotBtns = new RedButton[3];
 	private RenderedTextBlock header;
 	private RedButton sortBtn;
 	private RedButton showBtn;
@@ -83,11 +94,14 @@ public class WndCards extends Window {
 		} else {
 			lw = w;
 			float fixed = TITLE_H + GAP + HEAD_H + GAP + 2 * ( SMALL_H + GAP ) + GAP + 2 * BTN_H + GAP;
-			lh = Math.max( ROW_H * 4, Math.min( ROW_H * 9, maxH - fixed ) );
+			lh = Math.max( 4 * 24 + 3 + NAV_H + GAP, Math.min( 4 * 38 + 3 + NAV_H + GAP, maxH - fixed ) );
 			h = (int) Math.ceil( fixed + lh );
 		}
 		listW = lw;
 		listH = lh;
+		cellW = ( lw - ( COLS - 1 ) ) / (float) COLS;
+		cellH = Math.max( 22, Math.min( 40, ( lh - NAV_H - GAP - ( ROWS - 1 ) ) / ROWS ) );
+		gridX = 0;
 		resize( w, h );
 
 		float rx = wide ? lw + 2 * GAP : 0;
@@ -103,16 +117,26 @@ public class WndCards extends Window {
 		float y = headY + HEAD_H + GAP;
 
 		float third = ( rw - 2 * GAP ) / 3f;
-		for (int i = 0; i < CardCollection.SLOTS; i++) {
-			final int slot = i;
-			slotBtns[i] = button( "", 6, rx + i * ( third + GAP ), y, third, SMALL_H, new Runnable() {
-				@Override
-				public void run() {
-					CardCollection.INSTANCE.setActive( slot );
-					refresh();
-				}
-			} );
-		}
+		slotBtns[0] = button( "", 6, rx, y, third, SMALL_H, new Runnable() {
+			@Override
+			public void run() {
+				deckPicker();
+			}
+		} );
+		slotBtns[1] = button( "", 6, rx + third + GAP, y, third, SMALL_H, new Runnable() {
+			@Override
+			public void run() {
+				CardCollection.INSTANCE.newDeck();
+				page = 0;
+				refresh();
+			}
+		} );
+		slotBtns[2] = button( "", 6, rx + 2 * ( third + GAP ), y, third, SMALL_H, new Runnable() {
+			@Override
+			public void run() {
+				deleteDeckPrompt();
+			}
+		} );
 		y += SMALL_H + GAP;
 
 		float half = ( rw - GAP ) / 2f;
@@ -132,42 +156,51 @@ public class WndCards extends Window {
 		} );
 		y += SMALL_H + GAP;
 
-		pane = new ScrollPane( new Component() ) {
+		gridY = wide ? 0 : y;
+		grid = new Component();
+		add( grid );
+		float navY = gridY + ROWS * ( cellH + 1 ) - 1 + GAP;
+		float nb = ( listW - 2 * GAP ) / 4f;
+		prevBtn = button( "<", 7, 0, navY, nb, NAV_H, new Runnable() {
 			@Override
-			public void onClick( float x, float yy ) {
-				if ( x < 0 || x > listW || yy < 0 ) return;
-				int index = (int) ( yy / ROW_H );
-				if ( index >= 0 && index < rows.size() ) cardMenu( rows.get( index ) );
+			public void run() {
+				page = Math.max( 0, page - 1 );
+				refresh();
 			}
-		};
-		add( pane );
-		content = pane.content();
-		if ( wide ) {
-			pane.setRect( 0, 0, listW, listH );
-		} else {
-			pane.setRect( 0, y, listW, listH );
-			y += listH + GAP;
-		}
+		} );
+		nextBtn = button( ">", 7, listW - nb, navY, nb, NAV_H, new Runnable() {
+			@Override
+			public void run() {
+				page++;
+				refresh();
+			}
+		} );
+		pageText = PixelScene.renderTextBlock( "", 6 );
+		add( pageText );
+		if ( !wide ) y += listH + GAP;
 
-		String[] names = { "duel", "forge", "relics", "buy_pack", "deck_tools", "close" };
+		String[] names = { "b_duel", "b_forge", "b_relics", "b_packs", "b_deck", "b_tools", "b_info", "b_close" };
 		Runnable[] acts = {
 				new Runnable() { @Override public void run() { chooseOpponent(); } },
 				new Runnable() { @Override public void run() { forgeMenu(); } },
 				new Runnable() { @Override public void run() { relicMenu(); } },
 				new Runnable() { @Override public void run() { buyPack(); } },
+				new Runnable() { @Override public void run() { deckMenu(); } },
 				new Runnable() { @Override public void run() { deckTools(); } },
+				new Runnable() { @Override public void run() { infoMenu(); } },
 				new Runnable() { @Override public void run() { WndCards.this.hide(); } }
 		};
 		for (int i = 0; i < names.length; i++) {
 			if ( wide ) {
-				float bw = ( rw - GAP ) / 2f;
-				float bx = rx + ( i % 2 ) * ( bw + GAP );
-				float by = h - 3 * BTN_H - 2 * GAP + ( i / 2 ) * ( BTN_H + GAP );
-				button( m( names[i] ), 7, bx, by, bw, BTN_H, acts[i] );
+				float bw = ( rw - 2 * GAP ) / 3f;
+				float bx = rx + ( i % 3 ) * ( bw + GAP );
+				float by = h - 3 * BTN_H - 2 * GAP + ( i / 3 ) * ( BTN_H + GAP );
+				button( m( names[i] ), 6, bx, by, bw, BTN_H, acts[i] );
 			} else {
-				float bx = ( i % 3 ) * ( third + GAP );
-				float by = y + ( i / 3 ) * ( BTN_H + GAP );
-				button( m( names[i] ), 7, bx, by, third, BTN_H, acts[i] );
+				float bw = ( w - 3 * GAP ) / 4f;
+				float bx = ( i % 4 ) * ( bw + GAP );
+				float by = y + ( i / 4 ) * ( BTN_H + GAP );
+				button( m( names[i] ), 6, bx, by, bw, BTN_H, acts[i] );
 			}
 		}
 
@@ -213,7 +246,9 @@ public class WndCards extends Window {
 			case 5: return c.origin == Card.Origin.BEAST;
 			case 6: return c.origin == Card.Origin.ITEM;
 			case 7: return c.origin == Card.Origin.CLASS;
-			case 8: return c.plus;
+			case 8: return c.level > 0;
+			case 9: return c.fused();
+			case 10: return c.custom();
 			default: return true;
 		}
 	}
@@ -255,7 +290,7 @@ public class WndCards extends Window {
 		String hero = CardCollection.heroKey();
 		collect( cc );
 		int locked = Math.max( 0, cc.deckSize() - cc.usableDeckSize( hero ) );
-		String deckText = "#" + ( cc.active + 1 ) + " " + cc.deckSize() + "/" + CardCollection.MAX_DECK + ( locked > 0 ? " (" + m( "locked_n", locked ) + ")" : "" );
+		String deckText = "#" + ( cc.active + 1 ) + " " + cc.deckSize() + ( locked > 0 ? " (" + m( "locked_n", locked ) + ")" : "" );
 		if ( header != null ) {
 			remove( header );
 			header.destroy();
@@ -263,40 +298,36 @@ public class WndCards extends Window {
 		header = CardArt.clamp( m( "hall_header", deckText, cc.dust, cc.wins, cc.ownedKinds(), DuelRewards.paidLeft(), DuelRewards.PAID_PER_FLOOR ), 6, headW, 3 );
 		header.setPos( headX, headY );
 		add( header );
-		for (int i = 0; i < CardCollection.SLOTS; i++) {
-			slotBtns[i].text( fitIn( m( "slot_btn", i + 1, cc.deckSize( i ) ), slotBtns[i].width(), 6 ) );
-			slotBtns[i].textColor( i == cc.active ? 0xFFDD44 : 0xFFFFFF );
-		}
+		slotBtns[0].text( fitIn( m( "slot_pick", cc.active + 1, cc.deckSize() ), slotBtns[0].width(), 6 ) );
+		slotBtns[0].textColor( 0xFFDD44 );
+		slotBtns[1].text( fitIn( m( "slot_new" ), slotBtns[1].width(), 6 ) );
+		slotBtns[2].text( fitIn( m( "slot_delete" ), slotBtns[2].width(), 6 ) );
+		slotBtns[2].textColor( cc.deckCount() > 1 ? 0xFFFFFF : 0x888888 );
 		sortBtn.text( fitIn( m( "sort_label", m( "sort_" + sortMode ) ), sortBtn.width(), 6 ) );
 		showBtn.text( fitIn( m( "show_label", m( "show_" + showMode ) ), showBtn.width(), 6 ) );
 
-		float scrollY = content.camera != null ? content.camera.scroll.y : 0;
-		ListRefresh.clear( content );
-		for (int i = 0; i < rows.size(); i++) {
-			Card c = rows.get( i );
-			boolean usable = Cards.usable( c, hero );
-			ColorBlock bg = new ColorBlock( listW, ROW_H - 1, i % 2 == 0 ? 0x99404A52 : 0x99363F46 );
-			bg.x = 0;
-			bg.y = i * ROW_H;
-			content.add( bg );
-			ColorBlock stripe = new ColorBlock( 2, ROW_H - 1, 0xFF000000 | c.rarityColor() );
-			stripe.x = 0;
-			stripe.y = i * ROW_H;
-			content.add( stripe );
-			Image art = CardArt.card( c );
-			CardArt.place( art, 4, i * ROW_H, ROW_H - 1 );
-			if ( !usable ) art.alpha( 0.45f );
-			content.add( art );
-			String s = WndPagedChoice.fit( "[" + c.costText() + "] " + c.name(), listW - 62 ) + " x" + cc.count( c.id ) + " (" + cc.inDeck( c.id ) + ")";
-			RenderedTextBlock label = PixelScene.renderTextBlock( s, 6 );
-			label.maxWidth( listW - 24 );
-			label.hardlight( usable ? c.rarityColor() : 0x808080 );
-			label.setPos( 23, i * ROW_H + ( ROW_H - 1 - label.height() ) / 2f );
-			content.add( label );
+		int pages = Math.max( 1, ( rows.size() + PER_PAGE - 1 ) / PER_PAGE );
+		if ( page >= pages ) page = pages - 1;
+		if ( page < 0 ) page = 0;
+		ListRefresh.clear( grid );
+		int from = page * PER_PAGE;
+		for (int k = 0; k < PER_PAGE && from + k < rows.size(); k++) {
+			final Card c = rows.get( from + k );
+			CardCell cell = new CardCell( c, Cards.usable( c, hero ), cc.count( c.id ), cc.inDeck( c.id ), new Runnable() {
+				@Override
+				public void run() {
+					cardMenu( c );
+				}
+			} );
+			cell.setRect( gridX + ( k % COLS ) * ( cellW + 1 ), gridY + ( k / COLS ) * ( cellH + 1 ), cellW, cellH );
+			grid.add( cell );
 		}
-		content.setSize( listW, Math.max( ROW_H, rows.size() * ROW_H ) );
-		pane.setSize( listW, listH );
-		pane.scrollTo( 0, scrollY );
+		prevBtn.enable( page > 0 );
+		nextBtn.enable( page < pages - 1 );
+		pageText.text( m( "page_of", page + 1, pages, rows.size() ) );
+		float navY = gridY + ROWS * ( cellH + 1 ) - 1 + GAP;
+		float nb = ( listW - 2 * GAP ) / 4f;
+		pageText.setPos( nb + GAP + ( listW - 2 * nb - 2 * GAP - pageText.width() ) / 2f, navY + ( NAV_H - pageText.height() ) / 2f );
 	}
 
 	private String kindName( Card c ) {
@@ -309,8 +340,9 @@ public class WndCards extends Window {
 		StringBuilder body = new StringBuilder();
 		body.append( c.rarityName() ).append( ", " ).append( kindName( c ) ).append( "  [" ).append( c.costText() ).append( "]\n" ).append( c.desc() );
 		if ( c.lock != null ) body.append( "\n" ).append( c.lockName() );
+		if ( !c.fused() && !c.custom() ) body.append( "\n" ).append( m( "level_line", c.level, Card.MAX_LEVEL ) );
 		body.append( "\n\n" ).append( m( "owned_line", cc.count( c.id ), cc.inDeck( c.id ) ) );
-		Card up = c.canUpgrade() ? Cards.get( c.id + "+" ) : null;
+		Card up = Cards.nextLevel( c );
 		if ( up != null ) body.append( "\n" ).append( m( "upgrade_preview", up.desc() ) );
 
 		final ArrayList<String> labels = new ArrayList<>();
@@ -386,7 +418,7 @@ public class WndCards extends Window {
 	private void deckTools() {
 		final CardCollection cc = CardCollection.INSTANCE;
 		final String hero = CardCollection.heroKey();
-		GameScene.show( new WndOptions( m( "deck_tools" ), m( "deck_tools_body", cc.active + 1, cc.deckSize(), CardCollection.MAX_DECK ), m( "autofill" ), m( "reset_deck" ), m( "close" ) ) {
+		GameScene.show( new WndOptions( m( "deck_tools" ), m( "deck_tools_body", cc.active + 1, cc.deckSize() ), m( "autofill" ), m( "reset_deck" ), m( "close" ) ) {
 			@Override
 			protected void onSelect( int index ) {
 				if ( index == 0 ) {
@@ -483,17 +515,18 @@ public class WndCards extends Window {
 	private void forgeMenu() {
 		final CardCollection cc = CardCollection.INSTANCE;
 		final int spare = cc.spareDust();
-		GameScene.show( new WndOptions( m( "forge" ), m( "forge_body", cc.dust ), m( "forge_upgrade" ), m( "forge_craft" ), m( "forge_disenchant", spare ), m( "close" ) ) {
+		GameScene.show( new WndOptions( m( "forge" ), m( "forge_body", cc.dust ), m( "forge_upgrade" ), m( "forge_craft" ), m( "forge_fuse" ), m( "forge_disenchant", spare ), m( "close" ) ) {
 			@Override
 			protected boolean enabled( int index ) {
-				return index != 2 || spare > 0;
+				return index != 3 || spare > 0;
 			}
 
 			@Override
 			protected void onSelect( int index ) {
 				if ( index == 0 ) upgradeList();
 				else if ( index == 1 ) craftRarity();
-				else if ( index == 2 ) {
+				else if ( index == 2 ) fusePickA();
+				else if ( index == 3 ) {
 					confirm( m( "forge_disenchant", spare ), m( "disenchant_body", spare ), new Runnable() {
 						@Override
 						public void run() {
@@ -510,7 +543,7 @@ public class WndCards extends Window {
 	private void upgradeList() {
 		final CardCollection cc = CardCollection.INSTANCE;
 		final ArrayList<Card> list = new ArrayList<>();
-		for (Card c : cc.ownedCards()) if ( c.canUpgrade() && Cards.get( c.id + "+" ) != null ) list.add( c );
+		for (Card c : cc.ownedCards()) if ( Cards.nextLevel( c ) != null ) list.add( c );
 		if ( list.isEmpty() ) {
 			GLog.w( m( "nothing_to_upgrade" ) );
 			return;
@@ -535,7 +568,7 @@ public class WndCards extends Window {
 	private void confirmUpgrade( final Card c ) {
 		final CardCollection cc = CardCollection.INSTANCE;
 		final int cost = Cards.upgradeCost( c );
-		Card up = Cards.get( c.id + "+" );
+		Card up = Cards.nextLevel( c );
 		String body = m( "upgrade_from", c.desc() ) + "\n" + m( "upgrade_to", up == null ? "" : up.desc() ) + "\n\n" + m( "upgrade_cost", cost, cc.dust );
 		GameScene.show( new WndOptions( CardArt.card( c ), c.name(), body, m( "upgrade_do" ), m( "back" ) ) {
 			@Override
@@ -703,7 +736,20 @@ public class WndCards extends Window {
 	private void buyPack() {
 		final BigInteger gp = goldPrice();
 		final int ep = energyPrice();
-		GameScene.show( new WndOptions( m( "buy_pack" ), m( "pack_offer" ), m( "pay_gold", gp.toString() ), m( "pay_energy", ep ), m( "close" ) ) {
+		String[] labels = new String[10];
+		for (int i = 1; i <= 10; i++) labels[i - 1] = m( "pack_qty", i, gp.multiply( BigInteger.valueOf( i ) ).toString(), ep * i );
+		GameScene.show( new WndPagedChoice( m( "buy_pack" ), m( "pack_qty_body" ), labels, new WndPagedChoice.Callback() {
+			@Override
+			public void onChoose( int index ) {
+				buyPackPay( index + 1, gp, ep );
+			}
+		} ) );
+	}
+
+	private void buyPackPay( final int n, final BigInteger gp1, final int ep1 ) {
+		final BigInteger gp = gp1.multiply( BigInteger.valueOf( n ) );
+		final int ep = ep1 * n;
+		GameScene.show( new WndOptions( m( "buy_pack" ), m( "pack_offer_n", n ), m( "pay_gold", gp.toString() ), m( "pay_energy", ep ), m( "close" ) ) {
 			@Override
 			protected void onSelect( int index ) {
 				int tier = Math.min( 3, Math.max( 0, Dungeon.depth ) / 6 );
@@ -722,8 +768,177 @@ public class WndCards extends Window {
 				} else {
 					return;
 				}
-				DuelRewards.openPack( tier );
+				DuelRewards.openPacks( tier, n );
 				refresh();
+			}
+		} );
+	}
+
+	private void deckMenu() {
+		final CardCollection cc = CardCollection.INSTANCE;
+		final String hero = CardCollection.heroKey();
+		java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
+		for (String id : cc.deck()) counts.put( id, counts.containsKey( id ) ? counts.get( id ) + 1 : 1 );
+		final ArrayList<Card> list = new ArrayList<>();
+		for (String id : counts.keySet()) {
+			Card c = Cards.get( id );
+			if ( c != null ) list.add( c );
+		}
+		if ( list.isEmpty() ) {
+			GLog.w( m( "deck_empty" ) );
+			return;
+		}
+		Collections.sort( list, new Comparator<Card>() {
+			@Override
+			public int compare( Card a, Card b ) {
+				int r = costKey( a ) - costKey( b );
+				return r != 0 ? r : a.name().compareToIgnoreCase( b.name() );
+			}
+		} );
+		String[] labels = new String[list.size()];
+		for (int i = 0; i < labels.length; i++) {
+			Card c = list.get( i );
+			labels[i] = m( "deck_line", counts.get( c.id ), c.costText(), c.name() );
+		}
+		GameScene.show( new WndPagedChoice( m( "deck_menu_title", cc.active + 1 ), m( "deck_menu_body", cc.deckSize(), list.size() ), labels, new WndPagedChoice.Callback() {
+			@Override
+			public void onChoose( int index ) {
+				cardMenu( list.get( index ) );
+			}
+		} ) );
+	}
+
+	private void infoMenu() {
+		final String[] topics = { "basics", "turn", "cards", "status", "rarity", "upgrade", "fuse", "packs", "dust", "relics", "tiers", "doom", "custom" };
+		String[] labels = new String[topics.length];
+		for (int i = 0; i < labels.length; i++) labels[i] = m( "info_" + topics[i] + "_t" );
+		GameScene.show( new WndPagedChoice( m( "info_title" ), m( "info_body" ), labels, new WndPagedChoice.Callback() {
+			@Override
+			public void onChoose( int index ) {
+				String t = topics[index];
+				GameScene.show( new WndCardText( m( "info_" + t + "_t" ), m( "info_" + t + "_b" ), new Runnable() {
+					@Override
+					public void run() {
+						infoMenu();
+					}
+				} ) );
+			}
+		} ) );
+	}
+
+	private void fusePickA() {
+		final CardCollection cc = CardCollection.INSTANCE;
+		final ArrayList<Card> list = new ArrayList<>();
+		for (Card c : cc.ownedCards()) if ( Cards.fuseable( c ) ) list.add( c );
+		if ( list.size() < 1 ) {
+			GLog.w( m( "fuse_none" ) );
+			return;
+		}
+		Collections.sort( list, new Comparator<Card>() {
+			@Override
+			public int compare( Card a, Card b ) {
+				int r = b.rarity.ordinal() - a.rarity.ordinal();
+				return r != 0 ? r : a.name().compareToIgnoreCase( b.name() );
+			}
+		} );
+		String[] labels = new String[list.size()];
+		for (int i = 0; i < labels.length; i++) labels[i] = m( "fuse_line", list.get( i ).name(), cc.count( list.get( i ).id ) );
+		GameScene.show( new WndPagedChoice( m( "forge_fuse" ), m( "fuse_a_body", cc.dust ), labels, new WndPagedChoice.Callback() {
+			@Override
+			public void onChoose( int index ) {
+				fusePickB( list.get( index ) );
+			}
+		} ) );
+	}
+
+	private void fusePickB( final Card a ) {
+		final CardCollection cc = CardCollection.INSTANCE;
+		final ArrayList<Card> list = new ArrayList<>();
+		for (Card c : cc.ownedCards()) {
+			if ( !Cards.fuseable( c ) || Cards.fuseProblem( a, c ) != null ) continue;
+			if ( c.id.equals( a.id ) && cc.count( c.id ) < 2 ) continue;
+			list.add( c );
+		}
+		if ( list.isEmpty() ) {
+			GLog.w( m( "fuse_none" ) );
+			fusePickA();
+			return;
+		}
+		Collections.sort( list, new Comparator<Card>() {
+			@Override
+			public int compare( Card x, Card y ) {
+				int r = y.rarity.ordinal() - x.rarity.ordinal();
+				return r != 0 ? r : x.name().compareToIgnoreCase( y.name() );
+			}
+		} );
+		String[] labels = new String[list.size()];
+		for (int i = 0; i < labels.length; i++) labels[i] = m( "fuse_line", list.get( i ).name(), cc.count( list.get( i ).id ) );
+		GameScene.show( new WndPagedChoice( m( "forge_fuse" ), m( "fuse_b_body", a.name() ), labels, new WndPagedChoice.Callback() {
+			@Override
+			public void onChoose( int index ) {
+				confirmFuse( a, list.get( index ) );
+			}
+		} ) );
+	}
+
+	private void deckPicker() {
+		final CardCollection cc = CardCollection.INSTANCE;
+		String[] labels = new String[cc.deckCount()];
+		for (int i = 0; i < labels.length; i++) labels[i] = m( "slot_line", i + 1, cc.deckSize( i ), i == cc.active ? m( "slot_active" ) : "" );
+		GameScene.show( new WndPagedChoice( m( "slot_title" ), m( "slot_body", cc.deckCount() ), labels, new WndPagedChoice.Callback() {
+			@Override
+			public void onChoose( int index ) {
+				cc.setActive( index );
+				page = 0;
+				refresh();
+			}
+		} ) );
+	}
+
+	private void deleteDeckPrompt() {
+		final CardCollection cc = CardCollection.INSTANCE;
+		if ( cc.deckCount() <= 1 ) {
+			GLog.w( m( "slot_last" ) );
+			return;
+		}
+		final int slot = cc.active;
+		GameScene.show( new WndOptions( m( "slot_delete" ), m( "slot_delete_body", slot + 1, cc.deckSize() ), m( "slot_delete_yes" ), m( "back" ) ) {
+			@Override
+			protected void onSelect( int index ) {
+				if ( index == 0 ) {
+					CardCollection.INSTANCE.deleteDeck( slot );
+					page = 0;
+					refresh();
+				}
+			}
+		} );
+	}
+
+	private void confirmFuse( final Card a, final Card b ) {
+		final CardCollection cc = CardCollection.INSTANCE;
+		final Card f = Cards.fuse( a, b );
+		if ( f == null ) {
+			GLog.w( m( "fuse_bad" ) );
+			return;
+		}
+		final int cost = Cards.fuseCost( a, b );
+		String body = f.rarityName() + ", " + kindName( f ) + "  [" + f.costText() + "]\n" + f.desc() + "\n\n" + m( "fuse_cost", cost, cc.dust );
+		GameScene.show( new WndOptions( CardArt.card( f ), f.name(), body, m( "fuse_do" ), m( "back" ) ) {
+			@Override
+			protected boolean enabled( int index ) {
+				return index != 0 || cc.dust >= cost;
+			}
+
+			@Override
+			protected void onSelect( int index ) {
+				if ( index == 0 ) {
+					String id = cc.fuse( a.id, b.id );
+					if ( id != null ) GLog.p( m( "fused", Cards.get( id ).name() ) );
+					else GLog.w( m( "cannot_afford_dust" ) );
+					refresh();
+				} else {
+					fusePickB( a );
+				}
 			}
 		} );
 	}

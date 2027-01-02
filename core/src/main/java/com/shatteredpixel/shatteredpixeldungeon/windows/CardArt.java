@@ -1,6 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.cards.Cards;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTileSheet;
 import com.shatteredpixel.shatteredpixeldungeon.cards.Card;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -38,9 +40,14 @@ public class CardArt {
 	private static final HashMap<String, Integer> ITEMS = new HashMap<>();
 	private static final HashMap<String, Integer> RELICS = new HashMap<>();
 	private static final HashMap<String, String> OPPONENTS = new HashMap<>();
+	private static final HashMap<String, Spec> TILES = new HashMap<>();
 
 	private static void mob( String id, String asset, int w, int h, int index ) {
 		MOBS.put( id, new Spec( asset, w, h, index ) );
+	}
+
+	private static void tile( String id, String asset, int index ) {
+		TILES.put( id, new Spec( asset, 16, 16, index ) );
 	}
 
 	private static void item( int sprite, String... ids ) {
@@ -331,6 +338,175 @@ public class CardArt {
 		item( ItemSpriteSheet.ARTIFACT_SANDALS, "k_plague_horde" );
 		item( ItemSpriteSheet.CROWN, "k_king_of_rats" );
 
+		item( ItemSpriteSheet.GREATSWORD, "excalibur" );
+		item( ItemSpriteSheet.STARHAMMER, "mjolnir" );
+		item( ItemSpriteSheet.GREATAXE, "godslayer_axe" );
+		item( ItemSpriteSheet.WAR_SCYTHE, "reaper_scythe" );
+		item( ItemSpriteSheet.GLAIVE, "storm_glaive" );
+		item( ItemSpriteSheet.PHANTDAGGER, "phantom_edge" );
+		item( ItemSpriteSheet.SEARING_SLASHER, "sunfire_blade" );
+		item( ItemSpriteSheet.SPIRIT_BOW, "viper_fang" );
+		item( ItemSpriteSheet.ARTIFACT_CHALICE3, "blood_moon" );
+		item( ItemSpriteSheet.GREEDSTAFF, "gilded_greed" );
+		item( ItemSpriteSheet.GREATSHIELD, "tower_shield" );
+		item( ItemSpriteSheet.ARMOR_PLATE, "dragon_scale" );
+		item( ItemSpriteSheet.GAUNTLETS, "gauntlets_of_might" );
+		item( ItemSpriteSheet.ARTIFACT_HORN2, "war_banner_prime" );
+		item( ItemSpriteSheet.ARTIFACT_ROSE2, "phoenix_rise" );
+		item( ItemSpriteSheet.ARTIFACT_CHALICE2, "holy_grail" );
+		item( ItemSpriteSheet.ARTIFACT_SHOES, "sandals_of_hermes" );
+		item( ItemSpriteSheet.ARTIFACT_BOOTS, "seven_league" );
+		item( ItemSpriteSheet.ARTIFACT_CLOAK, "cloak_of_shadows" );
+		item( ItemSpriteSheet.ARTIFACT_ARMBAND, "armband_of_the_assassin" );
+		item( ItemSpriteSheet.ARTIFACT_TALISMAN, "talisman_of_luck" );
+		item( ItemSpriteSheet.ARTIFACT_SPELLBOOK, "spellbook_of_ruin" );
+		item( ItemSpriteSheet.ARTIFACT_TOOLKIT, "toolkit_of_ages" );
+		item( ItemSpriteSheet.ARTIFACT_HOURGLASS, "hourglass_of_fate" );
+		item( ItemSpriteSheet.ARTIFACT_ROSE1, "rose_of_thorns" );
+		item( ItemSpriteSheet.ARTIFACT_HORN3, "horn_of_plenty" );
+		item( ItemSpriteSheet.ARTIFACT_CHAINS, "chains_of_binding" );
+		item( ItemSpriteSheet.ARTIFACT_BEACON, "beacon_of_hope" );
+		item( ItemSpriteSheet.ELIXIR_DRAGON, "elixir_of_the_dragon" );
+		item( ItemSpriteSheet.ELIXIR_MIGHT, "elixir_of_the_titan" );
+		item( ItemSpriteSheet.ELIXIR_AQUA, "aqua_blessing" );
+		item( ItemSpriteSheet.SCROLL_KAUNAN, "scroll_of_ruin" );
+		item( ItemSpriteSheet.SCROLL_LAGUZ, "scroll_of_dread" );
+		item( ItemSpriteSheet.SCROLL_YNGVI, "scroll_of_the_void" );
+		item( ItemSpriteSheet.BREW_INFERNAL, "infernal_brew" );
+		item( ItemSpriteSheet.BREW_BLIZZARD, "blizzard_brew" );
+		item( ItemSpriteSheet.THROWING_HAMMER, "worldbreaker" );
+		item( ItemSpriteSheet.RUNIC_BLADE, "eclipse_edge" );
+		item( ItemSpriteSheet.WAR_HAMMER, "godfall" );
+		item( ItemSpriteSheet.KATANA, "sovereign_blade" );
+		item( ItemSpriteSheet.SPEAR, "seraph_spear" );
+		item( ItemSpriteSheet.LONGSWORD, "dragonbane" );
+		item( ItemSpriteSheet.FIRINGWHIP, "hellfire_whip" );
+		item( ItemSpriteSheet.GROWTHSWORD, "verdant_edge" );
+		item( ItemSpriteSheet.WAND_LIGHTNING, "lightning_lance" );
+		item( ItemSpriteSheet.SHURIKEN, "shuriken_storm" );
+		item( ItemSpriteSheet.WAND_BLAST_WAVE, "meteor_swarm" );
+		item( ItemSpriteSheet.WAND_DISINTEGRATION, "annihilation_ray" );
+		item( ItemSpriteSheet.WAND_PRISMATIC_LIGHT, "prismatic_burst" );
+		item( ItemSpriteSheet.WAND_CORROSION, "acid_deluge" );
+		item( ItemSpriteSheet.WAND_LIVING_EARTH, "earthshatter" );
+		item( ItemSpriteSheet.WAND_AVALANCHE, "avalanche_call" );
+		item( ItemSpriteSheet.WAND_FROST, "frost_lance" );
+		item( ItemSpriteSheet.WAND_FIREBOLT, "starfire_bolt" );
+		item( ItemSpriteSheet.ARMOR_WARRIOR, "war_of_ages" );
+		item( ItemSpriteSheet.ARMOR_MAGE, "archmage_regalia" );
+		item( ItemSpriteSheet.ARMOR_ROGUE, "nightstalker_garb" );
+		item( ItemSpriteSheet.ARMOR_HUNTRESS, "wild_warden_mantle" );
+		item( ItemSpriteSheet.ARMOR_DUELIST, "blade_saint_robe" );
+		item( ItemSpriteSheet.ARMOR_SCALE, "scale_of_ages" );
+		item( ItemSpriteSheet.ARMOR_MAIL, "chain_of_mastery" );
+		item( ItemSpriteSheet.ROUND_SHIELD, "aegis_of_dawn" );
+		item( ItemSpriteSheet.RING_GARNET, "ring_of_wealth" );
+		item( ItemSpriteSheet.RING_RUBY, "ring_of_valor" );
+		item( ItemSpriteSheet.RING_TOPAZ, "ring_of_haste" );
+		item( ItemSpriteSheet.RING_EMERALD, "ring_of_elements" );
+		item( ItemSpriteSheet.RING_AMETHYST, "ring_of_arcana" );
+		item( ItemSpriteSheet.RING_OPAL, "ring_of_tenacity" );
+		item( ItemSpriteSheet.RING_TOURMALINE, "ring_of_furor" );
+		item( ItemSpriteSheet.RING_SAPPHIRE, "ring_of_force" );
+		item( ItemSpriteSheet.RING_QUARTZ, "ring_of_might" );
+		item( ItemSpriteSheet.SUNDIAL, "sundial_of_aeons" );
+		item( ItemSpriteSheet.MIMIC_TOOTH, "tooth_of_the_mimic" );
+		item( ItemSpriteSheet.BLOOD_VIAL, "blood_vial_prime" );
+		item( ItemSpriteSheet.SALT_CUBE, "salt_cube" );
+		item( ItemSpriteSheet.WONDROUS_RESIN, "wondrous_resin" );
+		item( ItemSpriteSheet.PETRIFIED_SEED, "petrified_seed" );
+		item( ItemSpriteSheet.MOSSY_CLUMP, "mossy_clump" );
+		item( ItemSpriteSheet.EYE_OF_NEWT, "eye_of_the_storm" );
+		item( ItemSpriteSheet.CLOAK_SCRAP, "ferret_tuft" );
+		item( ItemSpriteSheet.DARK_RUNIC, "void_cleaver" );
+		item( ItemSpriteSheet.BOOMERANG, "rift_walker" );
+		item( ItemSpriteSheet.FORCE_CUBE, "singularity" );
+		item( ItemSpriteSheet.GEO_BOULDER, "event_horizon" );
+		item( ItemSpriteSheet.RAPIER, "chrono_slash" );
+		item( ItemSpriteSheet.UNSTABLE_SPELL, "pandemonium" );
+		item( ItemSpriteSheet.SHARD, "glass_requiem" );
+		item( ItemSpriteSheet.TRIDENT, "tidal_crush" );
+		item( ItemSpriteSheet.SAI, "thousand_cuts" );
+		item( ItemSpriteSheet.TOMAHAWK, "headsman" );
+		item( ItemSpriteSheet.INCENDIARY_DART, "plague_comet" );
+		item( ItemSpriteSheet.SCROLL_MANNAZ, "soul_drain" );
+		item( ItemSpriteSheet.SCROLL_NAUDIZ, "mirror_edge" );
+		item( ItemSpriteSheet.BOLAS, "star_chain" );
+		item( ItemSpriteSheet.SCROLL_BERKANAN, "divine_judgement" );
+		item( ItemSpriteSheet.SKULL, "lich_touch" );
+		item( ItemSpriteSheet.STONE_CLAIRVOYANCE, "oracle_sight" );
+		item( ItemSpriteSheet.WILD_ENERGY, "temporal_surge" );
+		item( ItemSpriteSheet.SCROLL_CREUCH, "grand_reset" );
+		item( ItemSpriteSheet.STONE_SLEEP, "stasis_field" );
+		item( ItemSpriteSheet.STONE_DISARM, "null_zone" );
+		item( ItemSpriteSheet.SCROLL_SOWILO, "mass_mirror" );
+		item( ItemSpriteSheet.PHASE_SHIFT, "time_skip" );
+		item( ItemSpriteSheet.STONE_SHOCK, "overcharge" );
+		item( ItemSpriteSheet.ARTIFACT_CAPE, "doppelganger" );
+		item( ItemSpriteSheet.SANDBAG, "endless_wall" );
+		item( ItemSpriteSheet.DBL_BOMB, "bomb_of_ages" );
+		item( ItemSpriteSheet.ARCANE_BOMB, "arcane_blast" );
+		item( ItemSpriteSheet.HOLY_BOMB, "holy_smite" );
+		item( ItemSpriteSheet.SHOCK_BOMB, "thunder_clap" );
+		item( ItemSpriteSheet.FROST_BOMB, "frostbite_bomb" );
+		item( ItemSpriteSheet.REGROWTH_BOMB, "regrowth_surge" );
+		item( ItemSpriteSheet.FLASHBANG, "flashbang" );
+		item( ItemSpriteSheet.SHRAPNEL_BOMB, "shrapnel_storm" );
+		item( ItemSpriteSheet.RECLAIM_TRAP, "reclaim_the_fallen" );
+		item( ItemSpriteSheet.SUMMON_ELE, "summon_the_primal" );
+		item( ItemSpriteSheet.AMULET, "hope_eternal" );
+		item( ItemSpriteSheet.CROWN, "rising_sun" );
+		item( ItemSpriteSheet.PETAL, "silver_lining" );
+		item( ItemSpriteSheet.CLOVER, "lucky_break" );
+		item( ItemSpriteSheet.ANKH, "second_chance" );
+		item( ItemSpriteSheet.BERRY, "dawn_chorus" );
+		item( ItemSpriteSheet.CLEANSING_DART, "clear_skies" );
+		item( ItemSpriteSheet.GOLDEN_KEY, "golden_hour" );
+		item( ItemSpriteSheet.GAMBLER, "fortunes_favor" );
+		item( ItemSpriteSheet.HOLY_DART, "blessed_blade" );
+		item( ItemSpriteSheet.RETURN_BEACON, "beacon_strike" );
+		item( ItemSpriteSheet.JAVELIN, "radiant_lance" );
+		item( ItemSpriteSheet.EXOTIC_RAIDO, "triumph" );
+		item( ItemSpriteSheet.SCROLL_TIWAZ, "vindication" );
+		item( ItemSpriteSheet.ARTIFACT_HORN4, "bright_future" );
+		item( ItemSpriteSheet.RING_DIAMOND, "steadfast_heart" );
+		item( ItemSpriteSheet.SCROLL_ISAZ, "kind_words" );
+		item( ItemSpriteSheet.TORCH, "lighthouse" );
+		item( ItemSpriteSheet.SEAL_SHARD, "northern_star" );
+		item( ItemSpriteSheet.POTION_JADE, "healing_rain" );
+		item( ItemSpriteSheet.CANDLE, "warm_hearth" );
+		item( ItemSpriteSheet.VANILLA_CAKE, "sweet_victory" );
+		item( ItemSpriteSheet.CANDY_CANE, "festival_cheer" );
+		item( ItemSpriteSheet.PUMPKIN_PIE, "birthday_wish" );
+		item( ItemSpriteSheet.PASTY, "picnic" );
+		item( ItemSpriteSheet.SUPPLY_RATION, "feast_of_heroes" );
+		item( ItemSpriteSheet.RAINBOW_POTION, "rainbow_brew" );
+		item( ItemSpriteSheet.SPARKLING_POTION, "sparkling_toast" );
+		item( ItemSpriteSheet.EASTER_EGG, "good_omen" );
+		item( ItemSpriteSheet.CHOC_AMULET, "choc_charm" );
+		item( ItemSpriteSheet.EXOTIC_KAUNAN, "fresh_start" );
+		item( ItemSpriteSheet.EXOTIC_LAGUZ, "friends_in_need" );
+		item( ItemSpriteSheet.EXOTIC_YNGVI, "happy_ending" );
+		item( ItemSpriteSheet.POTION_SILVER, "guardian_angel" );
+		item( ItemSpriteSheet.POTION_IVORY, "lifeline" );
+		item( ItemSpriteSheet.SEED_SUNGRASS, "morning_dew" );
+		item( ItemSpriteSheet.SEED_STARFLOWER, "bloom_of_hope" );
+		item( ItemSpriteSheet.SEED_EARTHROOT, "seed_of_tomorrow" );
+		item( ItemSpriteSheet.POTION_INDIGO, "clarity" );
+		item( ItemSpriteSheet.POTION_BISTRE, "earthen_embrace" );
+		item( ItemSpriteSheet.SHORTSWORD, "true_ending" );
+		item( ItemSpriteSheet.SCIMITAR, "promise_kept" );
+		item( ItemSpriteSheet.LIQUID_METAL, "all_is_well" );
+		item( ItemSpriteSheet.BEACON, "brighter_days" );
+		item( ItemSpriteSheet.EXOTIC_CREUCH, "endless_optimism" );
+		item( ItemSpriteSheet.BROKEN_STAFF, "stormcaller_staff" );
+		item( ItemSpriteSheet.RING_AGATE, "obsidian_aegis" );
+		item( ItemSpriteSheet.TELE_GRAB, "gravity_well" );
+		item( ItemSpriteSheet.EXOTIC_SOWILO, "abyssal_chorus" );
+		item( ItemSpriteSheet.ELIXIR_FEATHER, "tailwind" );
+		item( ItemSpriteSheet.POTION_AZURE, "gentle_rain" );
+		item( ItemSpriteSheet.EXOTIC_ODAL, "new_horizons" );
+
 		relic( ItemSpriteSheet.BLOOD_VIAL, "vigor" );
 		relic( ItemSpriteSheet.CANDLE, "lantern" );
 		relic( ItemSpriteSheet.ARTIFACT_CHAINS, "anchor" );
@@ -412,6 +588,33 @@ public class CardArt {
 		OPPONENTS.put( "imp", "imp" );
 		mob( "fungal_queen", Assets.Sprites.FUNGAL_SPINNER, 16, 16, 0 );
 		OPPONENTS.put( "fungal_queen", "fungal_queen" );
+
+		tile( "ancient_throne", Assets.Environment.TILES_CITY, DungeonTileSheet.PEDESTAL );
+		tile( "wellspring", Assets.Environment.TILES_SEWERS, DungeonTileSheet.WELL );
+		tile( "eternal_font", Assets.Environment.TILES_PRISON, DungeonTileSheet.WELL );
+		tile( "barricade_wall", Assets.Environment.TILES_CITY, DungeonTileSheet.FLAT_BARRICADE );
+		tile( "living_statue", Assets.Environment.TILES_HALLS, DungeonTileSheet.FLAT_STATUE );
+		tile( "bottomless_pit", Assets.Environment.TILES_SEWERS, DungeonTileSheet.CHASM );
+		tile( "fountain_of_youth", Assets.Environment.TILES_CAVES, DungeonTileSheet.WELL );
+		tile( "hanging_gardens", Assets.Environment.TILES_SEWERS, DungeonTileSheet.FLAT_HIGH_GRASS );
+		tile( "obsidian_gate", Assets.Environment.TILES_HALLS, DungeonTileSheet.FLAT_DOOR_LOCKED );
+		tile( "crystal_cavern", Assets.Environment.TILES_CAVES, DungeonTileSheet.FLAT_MINE_CRYSTAL );
+		tile( "tome_vault", Assets.Environment.TILES_CITY, DungeonTileSheet.FLAT_BOOKSHELF );
+		tile( "forgotten_altar", Assets.Environment.TILES_PRISON, DungeonTileSheet.PEDESTAL );
+		tile( "alchemist_vat", Assets.Environment.TILES_SEWERS, DungeonTileSheet.FLAT_ALCHEMY_POT );
+		tile( "ember_field", Assets.Environment.TILES_SEWERS, DungeonTileSheet.EMBERS );
+		tile( "deep_waters", Assets.Environment.TILES_CAVES, DungeonTileSheet.CHASM_WATER );
+		tile( "exit_portal", Assets.Environment.TILES_HALLS, DungeonTileSheet.EXIT );
+		tile( "entrance_gate", Assets.Environment.TILES_HALLS, DungeonTileSheet.ENTRANCE );
+		tile( "mine_boulder", Assets.Environment.TILES_CAVES, DungeonTileSheet.FLAT_MINE_BOULDER );
+		tile( "overgrown_ruin", Assets.Environment.TILES_SEWERS, DungeonTileSheet.FLAT_FURROWED_GRASS );
+		tile( "shattered_idol", Assets.Environment.TILES_PRISON, DungeonTileSheet.FLAT_STATUE_SP );
+		tile( "sunlit_meadow", Assets.Environment.TILES_SEWERS, DungeonTileSheet.GRASS );
+		tile( "open_door", Assets.Environment.TILES_CITY, DungeonTileSheet.FLAT_DOOR_OPEN );
+		tile( "clear_spring", Assets.Environment.TILES_CITY, DungeonTileSheet.WELL );
+		tile( "hall_of_heroes", Assets.Environment.TILES_HALLS, DungeonTileSheet.PEDESTAL );
+		tile( "sunken_treasure", Assets.Environment.TILES_PRISON, DungeonTileSheet.CHASM_WATER );
+		tile( "angel_statue", Assets.Environment.TILES_CITY, DungeonTileSheet.FLAT_STATUE );
 	}
 
 	private static int fallback( Card c ) {
@@ -430,6 +633,16 @@ public class CardArt {
 	}
 
 	public static Image card( Card c ) {
+		if ( c.fused() ) {
+			Card a = Cards.get( c.fuseA );
+			if ( a != null ) return card( a );
+		}
+		if ( c.art != null ) {
+			Card a = Cards.get( c.art );
+			if ( a != null && a != c ) return card( a );
+		}
+		Spec t = TILES.get( c.baseId );
+		if ( t != null ) return new Frame( t.asset, t.w, t.h, t.index );
 		if ( c.origin == Card.Origin.BEAST && MOBS.containsKey( c.baseId ) ) return mobImage( c.baseId );
 		Integer sprite = ITEMS.get( c.baseId );
 		int index = sprite != null ? sprite : fallback( c );
