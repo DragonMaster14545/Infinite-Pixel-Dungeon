@@ -85,6 +85,24 @@ public class InfPDChanges {
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
 
+        changes = new ChangeInfo("F", false, "");
+        changes.hardlight(0x00FFFF);
+        changeInfos.add(changes);
+
+        changes.addButton( new ChangeButton(Icons.get(Icons.PREFS), "Other Changes",
+                "_Card Game_\n\n" +
+                        "_-_ Made card list gridded\n" +
+                        "_-_ Made deck slots unlimited\n" +
+                        "_-_ Players now receive doom effect after every 10 turns\n" +
+                        "_-_ Added fusion system (no new effects, just combining cards)\n" +
+                        "_-_ You can now buy at most 10 card packs at once",
+                "_Literally Other Changes_\n\n" +
+                        "_-_ Winning a duel now gives an xp, instead of going by floor\n" +
+                        "_-_ You can now unlock premium and elite battlepass by luck\n" +
+                        "_-_ Currency list now goes like a boxed list\n" +
+                        "_-_ Title window from achievement tab is now paginated"
+        ));
+
         changes = new ChangeInfo("E", false, "");
         changes.hardlight(0x00FFFF);
         changeInfos.add(changes);
