@@ -297,6 +297,8 @@ public class ShopRoom extends SpecialRoom {
 		itemsToSpawn.add(new GambleBag());
 		itemsToSpawn.add(new GambleBag());
         itemsToSpawn.add(new BiggerGambleBag());
+		if (Random.Int(1000) == 0) itemsToSpawn.add(new PremiumBattlepassUnlocker());
+		if (Random.Int(15000) == 0) itemsToSpawn.add(new EliteBattlepassUnlocker());
 		itemsToSpawn.add(new CardPack().quantity(BigInteger.valueOf(Random.IntRange(3, 8))));
 		if (Badges.isUnlocked( Badges.Badge.KIT_UNLOCKED )) {
 			itemsToSpawn.add(new ShulkerBox());

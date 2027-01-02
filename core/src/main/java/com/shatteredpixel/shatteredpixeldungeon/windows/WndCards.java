@@ -295,7 +295,7 @@ public class WndCards extends Window {
 			remove( header );
 			header.destroy();
 		}
-		header = CardArt.clamp( m( "hall_header", deckText, cc.dust, cc.wins, cc.ownedKinds(), DuelRewards.paidLeft(), DuelRewards.PAID_PER_FLOOR ), 6, headW, 3 );
+		header = CardArt.clamp( m( "hall_header", deckText, cc.level(), cc.xpIntoLevel(), CardCollection.xpNeed( cc.level() ), cc.dust, cc.wins, cc.ownedKinds(), DuelRewards.paidLeft(), DuelRewards.PAID_PER_FLOOR ), 6, headW, 3 );
 		header.setPos( headX, headY );
 		add( header );
 		slotBtns[0].text( fitIn( m( "slot_pick", cc.active + 1, cc.deckSize() ), slotBtns[0].width(), 6 ) );

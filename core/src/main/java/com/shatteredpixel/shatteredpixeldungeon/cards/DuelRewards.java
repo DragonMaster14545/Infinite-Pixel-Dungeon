@@ -76,6 +76,10 @@ public class DuelRewards {
 	public static void give( Opponents.Opp opp, int tier, boolean elite ) {
 		CardCollection cc = CardCollection.INSTANCE;
 		cc.win( tier );
+		int xpGain = 1 + Math.min( tier, Opponents.LAST_FIXED_TIER ) + ( elite ? 1 : 0 ) + ( opp.boss ? 2 : 0 );
+		int up = cc.gainXp( xpGain );
+		GLog.p( Messages.get( WndDuel.class, "l_xp", xpGain ) );
+		if ( up > 0 ) GLog.p( Messages.get( WndDuel.class, "l_levelup", cc.level(), cc.heroMaxHp() ) );
 		Hero hero = Dungeon.hero;
 		boolean paid = false;
 		if ( hero != null && hero.isAlive() ) {

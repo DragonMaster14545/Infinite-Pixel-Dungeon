@@ -28,6 +28,10 @@ public class CardCollection {
 	private final HashSet<String> bossFirst = new HashSet<>();
 	public int active = 0;
 	public int wins = 0;
+	public int xp = 0;
+	public static final int BASE_HP = 55;
+	public static final int HP_PER_LEVEL = 5;
+	public static final int STR_EVERY = 10;
 	public int unlockedTier = 0;
 	public int dust = 0;
 	private boolean loaded = false;
@@ -61,6 +65,7 @@ public class CardCollection {
 				}
 				active = Math.max( 0, Math.min( decks.size() - 1, b.getInt( "active" ) ) );
 				wins = b.getInt( "wins" );
+				xp = b.contains( "xp" ) ? b.getInt( "xp" ) : wins;
 				unlockedTier = b.getInt( "tier" );
 				dust = b.getInt( "dust" );
 				if ( b.contains( "relics" ) ) for (String s : b.getStringArray( "relics" )) relicsOwned.add( s );
@@ -118,6 +123,7 @@ public class CardCollection {
 		for (int i = 0; i < decks.size(); i++) b.put( "deck" + i, decks.get( i ).toArray( new String[0] ) );
 		b.put( "active", active );
 		b.put( "wins", wins );
+		b.put( "xp", xp );
 		b.put( "tier", unlockedTier );
 		b.put( "dust", dust );
 		b.put( "relics", toArray( relicsOwned ) );
@@ -351,6 +357,49 @@ public class CardCollection {
 
 	public int ownedKinds() {
 		return ownedCards().size();
+	}
+
+	public static int xpNeed( int level ) {
+		return 3 + 2 * Math.max( 1, level );
+	}
+
+	public int level() {
+		load();
+		int l = 1;
+		int left = xp;
+		while ( left >= xpNeed( l ) ) {
+			left -= xpNeed( l );
+			l++;
+		}
+		return l;
+	}
+
+	public int xpIntoLevel() {
+		load();
+		int l = 1;
+		int left = xp;
+		while ( left >= xpNeed( l ) ) {
+			left -= xpNeed( l );
+			l++;
+		}
+		return left;
+	}
+
+	public int gainXp( int n ) {
+		load();
+		if ( n <= 0 ) return 0;
+		int before = level();
+		xp += n;
+		save();
+		return level() - before;
+	}
+
+	public int heroMaxHp() {
+		return BASE_HP + HP_PER_LEVEL * level();
+	}
+
+	public int heroStrength() {
+		return level() / STR_EVERY;
 	}
 
 	public void win( int tier ) {

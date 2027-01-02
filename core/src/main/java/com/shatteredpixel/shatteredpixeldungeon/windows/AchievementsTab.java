@@ -205,29 +205,29 @@ public class AchievementsTab extends Component {
 
 	private void openTitles( final Achievements.Def d ) {
 		final ArrayList<Integer> levels = Achievements.titleLevels( d );
-		ArrayList<String> options = new ArrayList<>();
-		for (int l : levels) {
-			options.add( Messages.get( AchievementsTab.class, "equip_option", Achievements.titleOf( d, l ) ) );
-		}
 		final boolean canRemove = Achievements.equippedTitle() != null;
-		if ( canRemove ) options.add( Messages.get( AchievementsTab.class, "unequip" ) );
-		options.add( Messages.get( AchievementsTab.class, "close" ) );
+		final int offset = canRemove ? 1 : 0;
+		String[] labels = new String[levels.size() + offset];
+		if ( canRemove ) labels[0] = Messages.get( AchievementsTab.class, "unequip" );
+		for (int i = 0; i < levels.size(); i++) {
+			labels[i + offset] = Messages.get( AchievementsTab.class, "equip_option", Achievements.titleOf( d, levels.get( i ) ) );
+		}
 
 		String body = Messages.get( AchievementsTab.class, "desc_" + d.id, Big.fmt( Achievements.nextTarget( d ) ) )
 				+ "\n\n" + Messages.get( AchievementsTab.class, "detail", Big.fmt( Achievements.total( d ) ), Achievements.level( d ) );
 		if ( levels.isEmpty() ) body += "\n" + Messages.get( AchievementsTab.class, "detail_locked" );
 
-		WndOptions w = new WndOptions( Achievements.name( d ), body, options.toArray( new String[0] ) ) {
+		WndPagedChoice w = new WndPagedChoice( Achievements.name( d ), body, labels, new WndPagedChoice.Callback() {
 			@Override
-			protected void onSelect( int index ) {
-				if ( index < levels.size() ) {
-					Achievements.equip( d.id, levels.get( index ) );
-				} else if ( canRemove && index == levels.size() ) {
+			public void onChoose( int index ) {
+				if ( canRemove && index == 0 ) {
 					Achievements.unequip();
+				} else if ( index - offset >= 0 && index - offset < levels.size() ) {
+					Achievements.equip( d.id, levels.get( index - offset ) );
 				}
 				AchievementsTab.this.dirty = true;
 			}
-		};
+		} );
 		if ( ShatteredPixelDungeon.scene() instanceof GameScene ) {
 			GameScene.show( w );
 		} else {

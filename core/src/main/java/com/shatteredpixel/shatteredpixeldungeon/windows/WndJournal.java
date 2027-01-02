@@ -129,7 +129,7 @@ public class WndJournal extends WndTabbed {
 	private BadgesTab badgesTab;
 	private GlobalNotesTab globalNotesTab;
 	private WikiTab wikiTab;
-	private WalletTab walletTab;
+	private WalletGrid walletTab;
 	private AchievementsTab achievementsTab;
 	public static int last_index = 0;
     private static WndJournal INSTANCE = null;
@@ -207,7 +207,7 @@ public class WndJournal extends WndTabbed {
 		wikiTab.setRect(0, 0, width, height);
 		wikiTab.updateList();
 
-		walletTab = new WalletTab();
+		walletTab = new WalletGrid();
 		walletTab.closer = new Runnable() { public void run() { WndJournal.this.hide(); } };
 		add(walletTab);
 		walletTab.setRect(0, 0, width, height);

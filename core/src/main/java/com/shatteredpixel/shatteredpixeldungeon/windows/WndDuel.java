@@ -92,7 +92,8 @@ public class WndDuel extends Window {
 		cc.ensureHero( hero );
 		relics = cc.activeRelics( hero );
 		int depth = Math.max( 1, Dungeon.depth );
-		d = new Duel( opp, tier, elite, cc.deckCards( hero ), 60 + depth, relics, depth );
+		d = new Duel( opp, tier, elite, cc.deckCards( hero ), cc.heroMaxHp(), relics, depth );
+		d.p.str += cc.heroStrength();
 		showNext = d.has( "crystal_ball" );
 		float camW = PixelScene.uiCamera.width;
 		float camH = PixelScene.uiCamera.height;
